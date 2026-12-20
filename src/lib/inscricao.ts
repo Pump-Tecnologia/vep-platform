@@ -44,7 +44,7 @@ export const inscricaoSchema = z.object({
     email: z.email().nullish(),
   }),
   participantes: z.array(participanteSchema).min(1).max(10),
-  forma: z.enum(["PIX", "CREDIT_CARD", "BOLETO"]),
+  forma: z.enum(["PIX", "CREDIT_CARD", "BOLETO", "DINHEIRO", "MAQUININHA"]),
   parcelas: z.number().int().min(1).max(21).default(1),
 });
 
@@ -93,8 +93,21 @@ async function upsertPessoa(
   return data.id as string;
 }
 
-export async function criarInscricao(input: InscricaoInput, meta: { ip?: string | null } = {}) {
+export interface MetaInscricao {
+  ip?: string | null;
+  origem?: "online" | "balcao";
+  vendedorId?: string | null; // obrigatório no balcão
+}
+
+const FORMAS_MANUAIS = ["DINHEIRO", "MAQUININHA"] as const;
+
+export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao = {}) {
   const db = supabaseAdmin();
+  const origem = meta.origem ?? "online";
+  const manual = (FORMAS_MANUAIS as readonly string[]).includes(input.forma);
+  if (manual && (origem !== "balcao" || !meta.vendedorId)) {
+    throw new InscricaoError("Pagamento em dinheiro ou maquininha só no balcão.");
+  }
 
   const { data: evento } = await db
     .from("eventos")
@@ -163,7 +176,8 @@ export async function criarInscricao(input: InscricaoInput, meta: { ip?: string 
     .insert({
       igreja_id: evento.igreja_id,
       comprador_id: compradorId,
-      origem: "online",
+      origem,
+      vendedor_id: meta.vendedorId ?? null,
       valor_centavos: total,
       expira_em: new Date(Date.now() + 3 * 864e5).toISOString(),
     })
@@ -212,19 +226,27 @@ export async function criarInscricao(input: InscricaoInput, meta: { ip?: string 
       }
     }
 
-    // Evento gratuito (ou só crianças isentas)
-    if (total === 0) {
-      const { data: pg } = await db
+    // Evento gratuito / só isentos, ou pagamento recebido em mãos no balcão
+    if (total === 0 || manual) {
+      const { data: pg, error: ePg } = await db
         .from("pagamentos")
-        .insert({ pedido_id: pedido.id, gateway: "manual", forma: "ISENTO", valor_centavos: 0 })
+        .insert({
+          pedido_id: pedido.id,
+          gateway: "manual",
+          forma: total === 0 ? "ISENTO" : input.forma,
+          valor_centavos: total,
+          recebido_por: meta.vendedorId ?? null,
+        })
         .select("id")
         .single();
-      await db.rpc("confirmar_pagamento", {
-        p_pagamento: pg!.id,
-        p_status: "confirmado",
-        p_valor_liquido: 0,
+      if (ePg) throw ePg;
+      const { error: eConf } = await db.rpc("confirmar_pagamento", {
+        p_pagamento: pg.id,
+        p_status: "recebido",
+        p_valor_liquido: total,
         p_pago_em: new Date().toISOString(),
       });
+      if (eConf) throw eConf;
       return { pedidoId: pedido.id, total, pagamento: null };
     }
 

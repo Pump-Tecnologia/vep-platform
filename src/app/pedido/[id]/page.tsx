@@ -7,34 +7,46 @@ import { AutoRefresh, CopiarPix } from "./cliente";
 
 export const metadata = { title: "Seu pedido" };
 
-export default function PedidoPage({ params }: PageProps<"/pedido/[id]">) {
+export default function PedidoPage({ params, searchParams }: PageProps<"/pedido/[id]">) {
   return (
     <main className="mx-auto w-full max-w-xl flex-1 p-4 sm:p-6">
       <Suspense fallback={<p className="p-6 text-slate-500">Carregando pedido…</p>}>
-        <Pedido params={params} />
+        <Pedido params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function Pedido({ params }: { params: PageProps<"/pedido/[id]">["params"] }) {
+async function Pedido({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/pedido/[id]">["params"];
+  searchParams: PageProps<"/pedido/[id]">["searchParams"];
+}) {
   const { id } = await params;
+  const balcao = (await searchParams).balcao === "1";
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = supabaseAdmin();
 
   const { data: pedido } = await db
     .from("pedidos")
     .select(
-      "id, status, valor_centavos, inscricoes(id, codigo, status, pessoas(nome), tipos_ingresso(nome), eventos(nome)), pagamentos(forma, status, invoice_url, pix_copia_cola, pix_qr_base64, parcelas, created_at)",
+      "id, status, valor_centavos, inscricoes(evento_id, id, codigo, status, pessoas(nome), tipos_ingresso(nome), eventos(nome)), pagamentos(forma, status, invoice_url, pix_copia_cola, pix_qr_base64, parcelas, created_at)",
     )
     .eq("id", id)
     .maybeSingle();
   if (!pedido) notFound();
 
-  type Insc = { id: string; codigo: string; status: string; pessoas: { nome: string }; tipos_ingresso: { nome: string }; eventos: { nome: string } };
+  type Insc = { evento_id: string; id: string; codigo: string; status: string; pessoas: { nome: string }; tipos_ingresso: { nome: string }; eventos: { nome: string } };
   const inscricoes = pedido.inscricoes as unknown as Insc[];
   const pagamento = [...(pedido.pagamentos ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
   const evento = inscricoes[0]?.eventos.nome ?? "Pedido";
+  const novaVenda = balcao && inscricoes[0] && (
+    <a href={`/admin/eventos/${inscricoes[0].evento_id}/balcao`} className="rounded-xl border border-slate-900 py-3 text-center font-semibold">
+      Nova venda no balcão
+    </a>
+  );
 
   if (pedido.status === "pago") {
     const qrs = await Promise.all(inscricoes.map((i) => QRCode.toDataURL(i.codigo, { margin: 1, width: 320 })));
@@ -52,6 +64,7 @@ async function Pedido({ params }: { params: PageProps<"/pedido/[id]">["params"] 
             <p className="text-sm text-slate-500">{i.tipos_ingresso.nome}</p>
           </div>
         ))}
+        {novaVenda}
       </div>
     );
   }
@@ -90,6 +103,7 @@ async function Pedido({ params }: { params: PageProps<"/pedido/[id]">["params"] 
         </a>
       )}
       <p className="text-center text-sm text-slate-500">Esta página atualiza sozinha quando o pagamento cair.</p>
+      {novaVenda}
     </div>
   );
 }
