@@ -5,6 +5,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { asaas, centavosParaReais, type BillingType } from "@/lib/asaas/client";
 import { cpfValido } from "@/lib/inscricao";
 import { responderErro } from "@/lib/api";
+import { MAX_PARCELAS_MAQUININHA } from "@/lib/loja/tipos";
+import { vendaOnlineAtiva } from "@/lib/loja/catalogo";
 
 type Db = ReturnType<typeof supabaseAdmin>;
 const soDigitos = (s: string) => s.replace(/\D/g, "");
@@ -23,7 +25,7 @@ const compradorSchema = z.object({
   email: z.email().nullish(),
 });
 
-/** Compra online (catálogo do app). À vista: sem parcelamento na loja. */
+/** Compra online (catálogo do app). Só quando lojas.venda_online = true. À vista. */
 export const pedidoOnlineSchema = z.object({
   igreja_slug: z.string(),
   comprador: compradorSchema,
@@ -36,6 +38,8 @@ export const pedidoBalcaoSchema = z.object({
   comprador: compradorSchema.partial({ cpf: true, telefone: true, email: true }).nullish(),
   itens: z.array(itemSchema).min(1).max(30),
   forma: z.enum(["PIX", "DINHEIRO", "MAQUININHA"]),
+  /** Só na maquininha (crédito). */
+  parcelas: z.number().int().min(1).max(MAX_PARCELAS_MAQUININHA).default(1),
   entregar_agora: z.boolean().default(true),
   observacao: z.string().trim().max(300).nullish(),
 });
@@ -96,10 +100,11 @@ async function registrarPagamentoManual(
   forma: "DINHEIRO" | "MAQUININHA" | "ISENTO",
   total: number,
   recebidoPor: string | null,
+  parcelas = 1,
 ) {
   const { data: pg, error } = await db
     .from("pagamentos")
-    .insert({ pedido_id: pedidoId, gateway: "manual", forma, valor_centavos: total, recebido_por: recebidoPor })
+    .insert({ pedido_id: pedidoId, gateway: "manual", forma, valor_centavos: total, recebido_por: recebidoPor, parcelas })
     .select("id")
     .single();
   if (error) throw error;
@@ -177,6 +182,7 @@ export async function criarPedidoOnline(input: z.infer<typeof pedidoOnlineSchema
     .eq("ativa", true)
     .maybeSingle();
   if (!igreja) throw new LojaError("Loja não encontrada.");
+  if (!(await vendaOnlineAtiva(igreja.id))) throw new LojaError("A loja desta igreja vende só no balcão por enquanto.");
 
   const compradorId = await upsertPessoa(db, input.comprador);
   await db
@@ -218,6 +224,7 @@ export async function criarPedidoBalcao(
   const db = supabaseAdmin();
   const c = input.comprador;
   if (input.forma === "PIX" && !c?.cpf) throw new LojaError("PIX pelo app precisa do CPF do comprador.");
+  if (input.parcelas > 1 && input.forma !== "MAQUININHA") throw new LojaError("Parcelamento só na maquininha.");
 
   const compradorId = c?.nome
     ? await upsertPessoa(db, { nome: c.nome, cpf: c.cpf, telefone: c.telefone, email: c.email })
@@ -250,7 +257,14 @@ export async function criarPedidoBalcao(
         descricao: `Loja (balcão) - pedido ${ped.codigo_retirada}`,
       });
     } else {
-      await registrarPagamentoManual(db, ped.pedido_id, ped.total === 0 ? "ISENTO" : input.forma, ped.total, vendedorId);
+      await registrarPagamentoManual(
+        db,
+        ped.pedido_id,
+        ped.total === 0 ? "ISENTO" : (input.forma as "DINHEIRO" | "MAQUININHA"),
+        ped.total,
+        vendedorId,
+        input.parcelas,
+      );
       if (input.entregar_agora) await marcarEntregue(ped.pedido_id, vendedorId);
     }
   } catch (err) {

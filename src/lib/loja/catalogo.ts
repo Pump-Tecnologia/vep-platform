@@ -6,7 +6,7 @@ import { CATEGORIAS, type Categoria, type ProdutoCatalogo } from "@/lib/loja/tip
 export * from "@/lib/loja/tipos";
 
 const COLUNAS =
-  "id, nome, descricao, foto_url, categoria, sob_encomenda, encomenda_ate, ativo, ordem, evento_id, variacoes(id, nome, valor_centavos, estoque, ativo, ordem, sku)";
+  "id, nome, descricao, foto_url, categoria, ativo, ordem, evento_id, variacoes(id, nome, valor_centavos, estoque, ativo, ordem, sku)";
 
 function ordenar(produtos: ProdutoCatalogo[]) {
   for (const p of produtos) p.variacoes.sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
@@ -31,6 +31,12 @@ export async function catalogoEquipe(igrejaId: string) {
   const { data, error } = await supabaseAdmin().from("produtos").select(COLUNAS).eq("igreja_id", igrejaId);
   if (error) throw error;
   return ordenar((data ?? []) as unknown as ProdutoCatalogo[]);
+}
+
+/** Venda online (catálogo + checkout no app) ligada para a igreja? Padrão: desligada, só PDV. */
+export async function vendaOnlineAtiva(igrejaId: string) {
+  const { data } = await supabaseAdmin().from("lojas").select("venda_online").eq("igreja_id", igrejaId).maybeSingle();
+  return !!data?.venda_online;
 }
 
 export async function igrejaPorSlug(slug: string) {
@@ -59,8 +65,6 @@ export const produtoSchema = z.object({
   descricao: z.string().trim().max(1000).nullish(),
   foto_url: z.url().nullish().or(z.literal("").transform(() => null)),
   categoria: z.enum(Object.keys(CATEGORIAS) as [Categoria, ...Categoria[]]),
-  sob_encomenda: z.boolean().default(false),
-  encomenda_ate: z.iso.datetime({ offset: true }).nullish(),
   ativo: z.boolean().default(true),
   ordem: z.number().int().min(0).max(999).default(0),
   evento_id: z.guid().nullish(),
@@ -89,8 +93,6 @@ export async function salvarProduto(igrejaId: string, input: ProdutoInput, produ
     descricao: input.descricao ?? null,
     foto_url: input.foto_url ?? null,
     categoria: input.categoria,
-    sob_encomenda: input.sob_encomenda,
-    encomenda_ate: input.sob_encomenda ? (input.encomenda_ate ?? null) : null,
     ativo: input.ativo,
     ordem: input.ordem,
     evento_id: input.evento_id ?? null,

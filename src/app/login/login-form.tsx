@@ -21,7 +21,9 @@ export function LoginForm() {
       setEnviando(false);
       return;
     }
-    router.push("/admin");
+    // ?volta=/celulas leva o líder de volta pra área dele (só caminhos internos)
+    const volta = new URLSearchParams(window.location.search).get("volta");
+    router.push(volta && /^\/(?!\/)/.test(volta) ? volta : "/admin");
     router.refresh();
   }
 
