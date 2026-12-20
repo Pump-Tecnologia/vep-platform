@@ -1,4 +1,4 @@
-# Vida e Paz App
+# Vida e Paz
 
 App único da Igreja Vida e Paz: eventos com pagamento Asaas, check-in, células, escola de células, ministérios e loja.
 Plano completo: documento "App Vida e Paz: arquitetura e roadmap".

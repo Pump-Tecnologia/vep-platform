@@ -46,7 +46,7 @@ async function request<T>(method: "GET" | "POST" | "DELETE", path: string, body?
     method,
     headers: {
       "Content-Type": "application/json",
-      "User-Agent": "vida-e-paz-app",
+      "User-Agent": "vida-e-paz",
       access_token: apiKey,
     },
     body: body ? JSON.stringify(body) : undefined,
