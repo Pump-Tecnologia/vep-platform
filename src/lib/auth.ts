@@ -22,7 +22,8 @@ function pessoaDev() {
 
 /** Usuário logado (ou null). Lê a sessão: chamar dentro de <Suspense> ou em route handler. */
 export async function usuarioAtual(): Promise<Usuario | null> {
-  const db = supabaseAdmin();
+  // Lê a sessão (cookies) ANTES de tocar no banco: assim o Next trata a página como
+  // dinâmica e não tenta pré-renderizar no build (onde não há env do Supabase).
   let filtro: { col: "id" | "auth_user_id"; val: string } | null = null;
 
   const dev = pessoaDev();
@@ -34,7 +35,7 @@ export async function usuarioAtual(): Promise<Usuario | null> {
   }
   if (!filtro) return null;
 
-  const { data: pessoa } = await db
+  const { data: pessoa } = await supabaseAdmin()
     .from("pessoas")
     .select("id, nome, papeis(igreja_id, papel)")
     .eq(filtro.col, filtro.val)
