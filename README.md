@@ -1,6 +1,6 @@
-# Vida e Paz
+# Ecossistema (nome do produto a definir)
 
-App único da Igreja Vida e Paz: eventos com pagamento Asaas, check-in, células, escola de células, ministérios e loja.
+Plataforma multi-organização para igrejas (primeiro cliente: Vida e Paz Church): eventos com pagamento Asaas, check-in, células, escola de células, ministérios e loja.
 Plano completo: documento "App Vida e Paz: arquitetura e roadmap".
 
 ## Stack
@@ -11,7 +11,7 @@ Plano completo: documento "App Vida e Paz: arquitetura e roadmap".
 
 ## O que já existe (Fase 1, Power Camp)
 
-- Banco multi-igreja (`supabase/migrations`): igrejas, pessoas, vínculos, papéis, responsáveis; eventos, tipos de ingresso,
+- Banco multi-tenant (`supabase/migrations`): organizações (marca própria) > igrejas (sede e filiais), pessoas, vínculos, papéis, responsáveis; eventos, tipos de ingresso,
   lotes com virada automática (`lote_vigente`), preços, ônibus, quartos; pedidos genéricos (evento + loja), inscrições,
   autorização de menores, pagamentos, log de webhooks, check-ins idempotentes (fila offline).
 - `POST /api/inscricoes`: inscrição pública de família inteira, tipo de ingresso pela idade, autorização obrigatória para

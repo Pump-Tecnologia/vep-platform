@@ -20,7 +20,7 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
 
   const { data: evento } = await db
     .from("eventos")
-    .select("id, nome, descricao, local, inicio, fim, max_parcelas, idade_maioridade, exige_autorizacao_menor, tem_onibus, status")
+    .select("id, nome, descricao, local, inicio, fim, max_parcelas, idade_maioridade, exige_autorizacao_menor, tem_onibus, status, igrejas(nome, organizacoes(nome, logo_url, cor_primaria))")
     .eq("slug", slug)
     .in("status", ["publicado", "encerrado"])
     .maybeSingle();
@@ -51,10 +51,19 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
     onibus: evento.tem_onibus ? (onibus ?? []) : [],
   };
 
+  const org = (evento.igrejas as unknown as { organizacoes: { nome: string; logo_url: string | null; cor_primaria: string | null } })
+    ?.organizacoes;
   const aberto = evento.status === "publicado" && !!lote?.id;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" style={org?.cor_primaria ? ({ "--marca": org.cor_primaria } as React.CSSProperties) : undefined}>
+      {org && (
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {org.logo_url && <img src={org.logo_url} alt="" width={28} height={28} className="rounded" />}
+          {org.nome}
+        </div>
+      )}
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-semibold">{evento.nome}</h1>
         <p className="text-slate-600">

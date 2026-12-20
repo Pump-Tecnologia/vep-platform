@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { PRODUTO } from "@/lib/produto";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Vida e Paz",
-    short_name: "Vida e Paz",
+    name: PRODUTO.nome,
+    short_name: PRODUTO.nome,
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

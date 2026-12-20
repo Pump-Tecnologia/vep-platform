@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
+import { PRODUTO } from "@/lib/produto";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Vida e Paz", template: "%s | Vida e Paz" },
-  description: "App da Igreja Vida e Paz: eventos, células, ministérios e loja.",
+  title: { default: PRODUTO.nome, template: `%s | ${PRODUTO.nome}` },
+  description: PRODUTO.descricao,
   manifest: "/manifest.webmanifest",
 };
 

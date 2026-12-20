@@ -1,7 +1,10 @@
 -- Seed de desenvolvimento. Valores, datas e vagas do Power Camp são PLACEHOLDERS:
 -- substituir pelos dados reais assim que a equipe confirmar.
-insert into igrejas (id, nome, slug, cidade, uf) values
-  ('00000000-0000-0000-0000-000000000001', 'Vida e Paz Church - Sede', 'sede', null, 'MG');
+insert into organizacoes (id, nome, slug) values
+  ('00000000-0000-0000-0000-0000000000f0', 'Vida e Paz Church', 'vida-e-paz');
+
+insert into igrejas (id, organizacao_id, nome, slug, cidade, uf) values
+  ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000f0', 'Vida e Paz Church - Sede', 'vida-e-paz-sede', null, 'MG');
 
 insert into eventos (id, igreja_id, slug, nome, descricao, inicio, fim, status, max_parcelas, tem_onibus, tem_hospedagem)
 values ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000001', 'power-camp-2027',

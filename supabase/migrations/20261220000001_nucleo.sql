@@ -1,5 +1,7 @@
 -- =====================================================================
--- Núcleo multi-igreja: igrejas, pessoas, vínculos e papéis
+-- Núcleo multi-tenant: organizações > igrejas, pessoas, vínculos e papéis
+-- Organização = cliente do produto (ex.: Vida e Paz Church), com sua marca.
+-- Igreja = sede ou filial dentro da organização.
 -- Toda tabela de negócio carrega igreja_id (direta ou via evento/pedido).
 -- =====================================================================
 
@@ -10,8 +12,20 @@ create type status_vinculo as enum ('visitante', 'frequentador', 'membro');
 create type papel_igreja as enum ('admin', 'secretaria', 'financeiro', 'vendedor', 'checkin');
 create type sexo as enum ('M', 'F');
 
+create table organizacoes (
+  id              uuid primary key default gen_random_uuid(),
+  nome            text not null,
+  slug            text not null unique check (slug ~ '^[a-z0-9-]+$'),
+  logo_url        text,
+  cor_primaria    text check (cor_primaria is null or cor_primaria ~ '^#[0-9a-fA-F]{6}$'),
+  dominio         text unique,              -- domínio próprio opcional (white label)
+  ativa           boolean not null default true,
+  created_at      timestamptz not null default now()
+);
+
 create table igrejas (
   id              uuid primary key default gen_random_uuid(),
+  organizacao_id  uuid not null references organizacoes(id),
   nome            text not null,
   slug            text not null unique check (slug ~ '^[a-z0-9-]+$'),
   cidade          text,
@@ -86,12 +100,14 @@ begin new.updated_at = now(); return new; end $$;
 create trigger pessoas_updated_at before update on pessoas
   for each row execute function set_updated_at();
 
+alter table organizacoes enable row level security;
 alter table igrejas enable row level security;
 alter table pessoas enable row level security;
 alter table vinculos enable row level security;
 alter table papeis enable row level security;
 alter table responsaveis enable row level security;
 
+create policy organizacoes_leitura on organizacoes for select using (ativa);
 create policy igrejas_leitura on igrejas for select using (ativa);
 create policy igrejas_admin on igrejas for update using (tem_papel(id, '{}'));
 
