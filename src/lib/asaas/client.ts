@@ -46,7 +46,7 @@ async function request<T>(method: "GET" | "POST" | "DELETE", path: string, body?
     method,
     headers: {
       "Content-Type": "application/json",
-      "User-Agent": "vep",
+      "User-Agent": "vep-hub",
       access_token: apiKey,
     },
     body: body ? JSON.stringify(body) : undefined,

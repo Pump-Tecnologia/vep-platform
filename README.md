@@ -1,4 +1,4 @@
-# VEP
+# vep-hub
 
 Plataforma multi-organização para igrejas (primeiro cliente: Vida e Paz Church): eventos com pagamento Asaas, check-in, células, escola de células, ministérios e loja.
 Plano completo: documento "App Vida e Paz: arquitetura e roadmap".
