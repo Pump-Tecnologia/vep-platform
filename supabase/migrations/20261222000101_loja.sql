@@ -37,7 +37,7 @@ create index itens_pedido_pedido_idx on itens_pedido (pedido_id);
 -- Código curto de retirada (vai no QR e é falado no balcão)
 alter table pedidos
   add column codigo_retirada text unique
-    default upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 6));
+    default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6)); -- sem pgcrypto (no Supabase ele fica no schema extensions)
 create index pedidos_comprador_idx on pedidos (comprador_id);
 
 -- ---------------------------------------------------------------------
