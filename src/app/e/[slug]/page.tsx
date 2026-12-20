@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { brl, dataBR } from "@/lib/format";
-import { InscricaoForm, type OpcoesEvento } from "./inscricao-form";
+import { InscricaoForm } from "./inscricao-form";
+import { opcoesDoEvento } from "@/lib/evento-opcoes";
 
 export default function EventoPage({ params }: PageProps<"/e/[slug]">) {
   return (
@@ -20,40 +21,17 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
 
   const { data: evento } = await db
     .from("eventos")
-    .select("id, nome, descricao, local, inicio, fim, max_parcelas, idade_maioridade, exige_autorizacao_menor, tem_onibus, status, igrejas(nome, organizacoes(nome, logo_url, cor_primaria))")
+    .select("id, slug, nome, descricao, local, inicio, fim, max_parcelas, idade_maioridade, exige_autorizacao_menor, tem_onibus, status, igrejas(nome, organizacoes(nome, logo_url, cor_primaria))")
     .eq("slug", slug)
     .in("status", ["publicado", "encerrado"])
     .maybeSingle();
   if (!evento) notFound();
 
-  const { data: lote } = await db
-    .rpc("lote_vigente", { p_evento: evento.id })
-    .maybeSingle<{ id: string | null; nome: string; fim: string }>();
-
-  const [{ data: tipos }, { data: precos }, { data: onibus }] = await Promise.all([
-    db.from("tipos_ingresso").select("id, nome, idade_min, idade_max").eq("evento_id", evento.id).order("ordem"),
-    lote?.id
-      ? db.from("precos").select("tipo_ingresso_id, valor_centavos").eq("lote_id", lote.id)
-      : Promise.resolve({ data: [] as { tipo_ingresso_id: string; valor_centavos: number }[] }),
-    db.from("onibus").select("id, nome, cidade_saida").eq("evento_id", evento.id).order("nome"),
-  ]);
-
-  const opcoes: OpcoesEvento = {
-    slug,
-    inicio: evento.inicio,
-    maxParcelas: evento.max_parcelas,
-    idadeMaioridade: evento.idade_maioridade,
-    exigeAutorizacao: evento.exige_autorizacao_menor,
-    tipos: (tipos ?? []).map((t) => ({
-      ...t,
-      valor: precos?.find((p) => p.tipo_ingresso_id === t.id)?.valor_centavos ?? null,
-    })),
-    onibus: evento.tem_onibus ? (onibus ?? []) : [],
-  };
+  const { lote, opcoes } = await opcoesDoEvento({ ...evento, slug });
 
   const org = (evento.igrejas as unknown as { organizacoes: { nome: string; logo_url: string | null; cor_primaria: string | null } })
     ?.organizacoes;
-  const aberto = evento.status === "publicado" && !!lote?.id;
+  const aberto = evento.status === "publicado" && !!lote;
 
   return (
     <div className="flex flex-col gap-6" style={org?.cor_primaria ? ({ "--marca": org.cor_primaria } as React.CSSProperties) : undefined}>
