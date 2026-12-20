@@ -20,6 +20,24 @@ Plano completo: documento "App Vida e Paz: arquitetura e roadmap".
 - `/e/[slug]`: página do evento com formulário mobile.
 - `/pedido/[id]`: PIX copia e cola, atualiza sozinha e mostra o QR de cada participante quando o pagamento cai.
 
+## Área da equipe (`/admin`)
+
+Login com e-mail e senha (Supabase Auth). A pessoa é ligada ao usuário por `pessoas.auth_user_id` e as permissões vêm de
+`papeis` (admin, secretaria, financeiro, vendedor, checkin) por igreja.
+
+- **Painel do evento:** confirmados, pendentes, check-ins, recebido bruto e líquido, ocupação dos ônibus, alerta de menores
+  sem autorização, lista com busca e filtro, exportação CSV (abre no Excel).
+- **Venda no balcão:** mesmo formulário da inscrição online, com PIX na tela (QR da Asaas), dinheiro ou maquininha.
+  Dinheiro/maquininha confirma na hora e registra quem recebeu.
+- **Importar planilha:** `.xlsx` ou `.csv`, mapeamento de colunas com sugestão automática pelos títulos, validação antes de
+  gravar, detecção de duplicados (na planilha e no evento). Linha com valor pago entra paga; sem valor, pendente.
+- **Check-in:** leitura de QR pela câmera ou busca por nome/final do CPF. A lista fica salva no aparelho e cada entrada vai
+  para uma fila local que sobe quando a internet volta (idempotente). Bloqueia pendentes e pede confirmação para menor
+  sem autorização.
+
+Criar o primeiro acesso: crie o usuário no Supabase Auth e rode
+`update pessoas set auth_user_id = '<uuid do auth>' where id = '<pessoa>'; insert into papeis values ('<pessoa>', '<igreja>', 'admin');`
+
 ## Rodando
 
 ```bash
@@ -36,7 +54,6 @@ com o mesmo token de `ASAAS_WEBHOOK_TOKEN` e os eventos de cobrança (PAYMENT_*)
 
 ## Próximos passos
 
-- Modo balcão (venda presencial com PIX na tela ou pagamento manual)
-- Importação da planilha de vendas já feitas
-- Painel da secretaria e check-in por QR com modo offline
+- Baixa manual de pendentes e cancelamento/reembolso pelo painel
+- Distribuição de quartos
 - Recuperação de pagamento pendente via WhatsApp

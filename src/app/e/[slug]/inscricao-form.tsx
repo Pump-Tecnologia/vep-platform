@@ -55,13 +55,33 @@ const input =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-900";
 const label = "flex flex-col gap-1 text-sm font-medium text-slate-700";
 
-export function InscricaoForm({ opcoes }: { opcoes: OpcoesEvento }) {
+type Forma = "PIX" | "CREDIT_CARD" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
+
+const ROTULO: Record<Forma, string> = {
+  PIX: "PIX",
+  CREDIT_CARD: "Cartão",
+  BOLETO: "Boleto",
+  DINHEIRO: "Dinheiro",
+  MAQUININHA: "Maquininha",
+};
+
+export function InscricaoForm({
+  opcoes,
+  endpoint = "/api/inscricoes",
+  formas = ["PIX", "CREDIT_CARD", "BOLETO"],
+  balcao = false,
+}: {
+  opcoes: OpcoesEvento;
+  endpoint?: string;
+  formas?: Forma[];
+  balcao?: boolean;
+}) {
   const router = useRouter();
   const inicio = useMemo(() => new Date(opcoes.inicio), [opcoes.inicio]);
   const [comprador, setComprador] = useState({ nome: "", cpf: "", telefone: "", email: "" });
   const [euVou, setEuVou] = useState(true);
   const [parts, setParts] = useState<Participante[]>([vazio()]);
-  const [forma, setForma] = useState<"PIX" | "CREDIT_CARD" | "BOLETO">("PIX");
+  const [forma, setForma] = useState<Forma>(formas[0]);
   const [parcelas, setParcelas] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -94,7 +114,7 @@ export function InscricaoForm({ opcoes }: { opcoes: OpcoesEvento }) {
 
     setEnviando(true);
     try {
-      const res = await fetch("/api/inscricoes", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -125,7 +145,7 @@ export function InscricaoForm({ opcoes }: { opcoes: OpcoesEvento }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Não foi possível concluir a inscrição.");
-      router.push(`/pedido/${data.pedidoId}`);
+      router.push(`/pedido/${data.pedidoId}${balcao ? "?balcao=1" : ""}`);
     } catch (err) {
       setErro(err instanceof Error ? err.message : String(err));
       setEnviando(false);
@@ -135,7 +155,7 @@ export function InscricaoForm({ opcoes }: { opcoes: OpcoesEvento }) {
   return (
     <form onSubmit={enviar} className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <legend className="px-1 text-lg font-semibold">Seus dados</legend>
+        <legend className="px-1 text-lg font-semibold">{balcao ? "Comprador" : "Seus dados"}</legend>
         <label className={label}>
           Nome completo
           <input className={input} required value={comprador.nome} onChange={(e) => setComprador({ ...comprador, nome: e.target.value })} />
@@ -156,7 +176,7 @@ export function InscricaoForm({ opcoes }: { opcoes: OpcoesEvento }) {
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={euVou} onChange={(e) => setEuVou(e.target.checked)} />
-          Eu também vou participar
+          {balcao ? "O comprador também vai participar" : "Eu também vou participar"}
         </label>
       </fieldset>
 
@@ -261,13 +281,7 @@ export function InscricaoForm({ opcoes }: { opcoes: OpcoesEvento }) {
       <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <legend className="px-1 text-lg font-semibold">Pagamento</legend>
         <div className="grid grid-cols-3 gap-2">
-          {(
-            [
-              ["PIX", "PIX"],
-              ["CREDIT_CARD", "Cartão"],
-              ["BOLETO", "Boleto"],
-            ] as const
-          ).map(([v, t]) => (
+          {formas.map((v) => [v, ROTULO[v]] as const).map(([v, t]) => (
             <button
               key={v}
               type="button"
@@ -303,7 +317,7 @@ export function InscricaoForm({ opcoes }: { opcoes: OpcoesEvento }) {
         disabled={enviando}
         className="rounded-xl bg-slate-900 py-4 text-lg font-semibold text-white disabled:opacity-60"
       >
-        {enviando ? "Gerando pagamento…" : "Confirmar inscrição"}
+        {enviando ? "Registrando…" : balcao && (forma === "DINHEIRO" || forma === "MAQUININHA") ? "Registrar venda paga" : "Confirmar inscrição"}
       </button>
     </form>
   );
