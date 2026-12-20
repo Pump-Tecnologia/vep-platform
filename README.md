@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vida e Paz App
 
-## Getting Started
+App único da Igreja Vida e Paz: eventos com pagamento Asaas, check-in, células, escola de células, ministérios e loja.
+Plano completo: documento "App Vida e Paz: arquitetura e roadmap".
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, PWA) + Tailwind
+- Supabase (Postgres + Auth + RLS + Realtime)
+- Asaas API v3 (PIX, cartão, boleto) com confirmação por webhook
+
+## O que já existe (Fase 1, Power Camp)
+
+- Banco multi-igreja (`supabase/migrations`): igrejas, pessoas, vínculos, papéis, responsáveis; eventos, tipos de ingresso,
+  lotes com virada automática (`lote_vigente`), preços, ônibus, quartos; pedidos genéricos (evento + loja), inscrições,
+  autorização de menores, pagamentos, log de webhooks, check-ins idempotentes (fila offline).
+- `POST /api/inscricoes`: inscrição pública de família inteira, tipo de ingresso pela idade, autorização obrigatória para
+  menores, capacidade do ônibus, cobrança na Asaas (PIX com QR, cartão parcelado, boleto).
+- `POST /api/webhooks/asaas`: única porta que marca pago. Valida token, grava todo evento, é idempotente e trata parcelas.
+- `/e/[slug]`: página do evento com formulário mobile.
+- `/pedido/[id]`: PIX copia e cola, atualiza sozinha e mostra o QR de cada participante quando o pagamento cai.
+
+## Rodando
 
 ```bash
+cp .env.example .env.local   # preencher
+npm install
+npx supabase db push         # aplica migrations no projeto Supabase
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+No painel da Asaas, cadastre o webhook apontando para `https://<dominio>/api/webhooks/asaas`
+com o mesmo token de `ASAAS_WEBHOOK_TOKEN` e os eventos de cobrança (PAYMENT_*).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`supabase/seed.sql` traz o Power Camp com **valores e datas de exemplo**: trocar pelos reais.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Próximos passos
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Modo balcão (venda presencial com PIX na tela ou pagamento manual)
+- Importação da planilha de vendas já feitas
+- Painel da secretaria e check-in por QR com modo offline
+- Recuperação de pagamento pendente via WhatsApp
