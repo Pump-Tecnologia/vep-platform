@@ -145,7 +145,7 @@ create table inscricoes (
   status            status_inscricao not null default 'pendente',
   onibus_id         uuid references onibus(id),
   quarto_id         uuid references quartos(id),
-  codigo            text not null unique default encode(gen_random_bytes(12), 'hex'), -- vai no QR
+  codigo            text not null unique default replace(gen_random_uuid()::text, '-', ''), -- vai no QR (sem depender do schema do pgcrypto)
   restricoes_alimentares text,
   camiseta          text,
   igreja_origem_id  uuid references igrejas(id),

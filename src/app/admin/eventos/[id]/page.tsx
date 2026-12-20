@@ -56,6 +56,7 @@ async function Painel({ params }: { params: PageProps<"/admin/eventos/[id]">["pa
   ];
 
   const acoes = [
+    pode(["secretaria"]) && { href: `/admin/eventos/${id}/editar`, rotulo: "Editar evento" },
     pode(["vendedor", "secretaria"]) && { href: `/admin/eventos/${id}/balcao`, rotulo: "Venda no balcão" },
     pode(["checkin", "secretaria"]) && { href: `/admin/eventos/${id}/checkin`, rotulo: "Check-in" },
     pode(["secretaria"]) && { href: `/admin/eventos/${id}/importar`, rotulo: "Importar planilha" },
@@ -69,6 +70,17 @@ async function Painel({ params }: { params: PageProps<"/admin/eventos/[id]">["pa
           ← Eventos
         </Link>
         <h1 className="text-2xl font-semibold">{evento.nome}</h1>
+        <p className="text-sm text-slate-500">
+          {evento.status}
+          {evento.status !== "rascunho" && (
+            <>
+              {" · "}
+              <a href={`/e/${evento.slug}`} target="_blank" rel="noreferrer" className="underline">
+                página de inscrição
+              </a>
+            </>
+          )}
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
