@@ -15,7 +15,7 @@ export interface LinhaCarrinho {
   quantidade: number;
 }
 
-/** Carrinho em memória. Limita pela quantidade em estoque (encomenda não tem limite). */
+/** Carrinho em memória. Limita pela quantidade em estoque. */
 export function useCarrinho(produtos: ProdutoCatalogo[]) {
   const [qtds, setQtds] = useState<Record<string, number>>({});
 
@@ -29,8 +29,8 @@ export function useCarrinho(produtos: ProdutoCatalogo[]) {
   const total = linhas.reduce((s, l) => s + l.variacao.valor_centavos * l.quantidade, 0);
   const itens = linhas.reduce((s, l) => s + l.quantidade, 0);
 
-  function maximo(p: ProdutoCatalogo, v: VariacaoCatalogo) {
-    return p.sob_encomenda ? 50 : Math.min(50, v.estoque);
+  function maximo(_p: ProdutoCatalogo, v: VariacaoCatalogo) {
+    return Math.min(50, v.estoque);
   }
 
   function alterar(p: ProdutoCatalogo, v: VariacaoCatalogo, delta: number) {
@@ -114,11 +114,6 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
           <div className="flex flex-1 flex-col gap-2">
             <div>
               <h3 className="font-semibold">{p.nome}</h3>
-              {p.sob_encomenda && (
-                <p className="text-xs font-medium text-amber-700">
-                  Sob encomenda{p.encomenda_ate ? ` · pedidos até ${new Date(p.encomenda_ate).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : ""}
-                </p>
-              )}
               {p.descricao && <p className="text-sm text-slate-600">{p.descricao}</p>}
             </div>
             <ul className="flex flex-col gap-1.5">
@@ -126,7 +121,7 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
                 <li key={v.id} className="flex items-center justify-between gap-2">
                   <span className="text-sm">
                     <span className="font-medium">{v.nome}</span> · {brl(v.valor_centavos)}
-                    {mostrarEstoque && !p.sob_encomenda && <span className="text-slate-400"> · {v.estoque} em estoque</span>}
+                    {mostrarEstoque && <span className="text-slate-400"> · {v.estoque} em estoque</span>}
                   </span>
                   <Quantidade c={c} p={p} v={v} />
                 </li>
