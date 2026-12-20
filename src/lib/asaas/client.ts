@@ -21,6 +21,7 @@ export interface AsaasPayment {
   paymentDate?: string | null;
   clientPaymentDate?: string | null;
   confirmedDate?: string | null;
+  refunds?: { value: number; status?: string }[] | null;
 }
 
 export class AsaasError extends Error {
@@ -102,6 +103,21 @@ export const asaas = {
 
   cancelarCobranca(paymentId: string) {
     return request<{ deleted: boolean }>("DELETE", `/payments/${paymentId}`);
+  },
+
+  /** Cancela todas as parcelas em aberto de um parcelamento. */
+  cancelarParcelamento(installmentId: string) {
+    return request<{ deleted: boolean }>("DELETE", `/installments/${installmentId}`);
+  },
+
+  /** Estorno total (sem value) ou parcial de uma cobrança paga. */
+  estornarCobranca(paymentId: string, value?: number, description?: string) {
+    return request<AsaasPayment>("POST", `/payments/${paymentId}/refund`, { value, description });
+  },
+
+  /** Estorno de todas as parcelas pagas de um parcelamento no cartão. */
+  estornarParcelamento(installmentId: string) {
+    return request<unknown>("POST", `/installments/${installmentId}/refund`, {});
   },
 };
 

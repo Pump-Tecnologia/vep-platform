@@ -55,7 +55,18 @@ export const TERMO_AUTORIZACAO_V1 =
 
 export class InscricaoError extends Error {}
 
-function idadeEm(nascimento: string, data: Date) {
+/**
+ * Quanto tempo a vaga fica segura esperando o pagamento online.
+ * PIX/cartão: 48h (vencimento da cobrança em 1 dia + folga).
+ * Boleto: 6 dias (vencimento em 3 dias + compensação bancária).
+ * Passou disso, o cron expira o pedido e libera a vaga.
+ */
+export function prazoReserva(forma: string, agora = new Date()) {
+  const horas = forma === "BOLETO" ? 6 * 24 : 48;
+  return new Date(agora.getTime() + horas * 36e5);
+}
+
+export function idadeEm(nascimento: string, data: Date) {
   const n = new Date(nascimento + "T12:00:00Z");
   let idade = data.getUTCFullYear() - n.getUTCFullYear();
   const m = data.getUTCMonth() - n.getUTCMonth();
@@ -63,19 +74,31 @@ function idadeEm(nascimento: string, data: Date) {
   return idade;
 }
 
-function hojeMaisDias(dias: number) {
+export function hojeMaisDias(dias: number) {
   const d = new Date(Date.now() + dias * 864e5);
   return d.toISOString().slice(0, 10);
 }
 
-/** Acha pessoa por CPF; senão cria. Não sobrescreve dados existentes. */
-async function upsertPessoa(
+/** Acha pessoa por CPF; senão cria. Não sobrescreve dados existentes, só completa o que estiver vazio. */
+export async function upsertPessoa(
   db: ReturnType<typeof supabaseAdmin>,
   p: { nome: string; cpf?: string; telefone?: string; email?: string | null; data_nascimento?: string; sexo?: "M" | "F" },
 ) {
   if (p.cpf) {
-    const { data } = await db.from("pessoas").select("id").eq("cpf", p.cpf).maybeSingle();
-    if (data) return data.id as string;
+    const { data } = await db
+      .from("pessoas")
+      .select("id, telefone, email, data_nascimento, sexo")
+      .eq("cpf", p.cpf)
+      .maybeSingle();
+    if (data) {
+      const completar = Object.fromEntries(
+        (["telefone", "email", "data_nascimento", "sexo"] as const)
+          .filter((k) => data[k] == null && p[k] != null)
+          .map((k) => [k, p[k]]),
+      );
+      if (Object.keys(completar).length) await db.from("pessoas").update(completar).eq("id", data.id);
+      return data.id as string;
+    }
   }
   const { data, error } = await db
     .from("pessoas")
@@ -179,7 +202,7 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
       origem,
       vendedor_id: meta.vendedorId ?? null,
       valor_centavos: total,
-      expira_em: new Date(Date.now() + 3 * 864e5).toISOString(),
+      expira_em: prazoReserva(input.forma).toISOString(),
     })
     .select("id")
     .single();
@@ -187,10 +210,8 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
 
   try {
     for (const { p, tipo, valor } of itens) {
-      const pessoaId =
-        p.cpf === input.comprador.cpf
-          ? compradorId
-          : await upsertPessoa(db, { nome: p.nome, cpf: p.cpf, data_nascimento: p.data_nascimento, sexo: p.sexo });
+      // Comprador que também participa: completa nascimento/sexo no cadastro dele
+      const pessoaId = await upsertPessoa(db, { nome: p.nome, cpf: p.cpf, data_nascimento: p.data_nascimento, sexo: p.sexo });
 
       const { data: insc, error: eInsc } = await db
         .from("inscricoes")
@@ -296,7 +317,7 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
   }
 }
 
-async function obterClienteAsaas(
+export async function obterClienteAsaas(
   db: ReturnType<typeof supabaseAdmin>,
   pessoaId: string,
   c: InscricaoInput["comprador"],

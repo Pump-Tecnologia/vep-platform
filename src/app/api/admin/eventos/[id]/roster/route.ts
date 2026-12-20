@@ -15,8 +15,8 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/admin/event
       geradoEm: new Date().toISOString(),
       itens: itens
         .filter((i) => i.status !== "cancelada")
-        .map(({ id, codigo, nome, cpf_final, tipo, status, onibus, menor, autorizacao, restricoes, checkin_em }) => ({
-          id, codigo, nome, cpf_final, tipo, status, onibus, menor, autorizacao, restricoes, checkin_em,
+        .map(({ id, codigo, nome, cpf_final, tipo, status, onibus, quarto, menor, autorizacao, restricoes, checkin_em }) => ({
+          id, codigo, nome, cpf_final, tipo, status, onibus, quarto, menor, autorizacao, restricoes, checkin_em,
         })),
     });
   } catch (err) {

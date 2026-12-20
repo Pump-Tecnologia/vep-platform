@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export interface ItemRoster {
   id: string;
+  pedido_id: string;
   codigo: string;
   nome: string;
   cpf_final: string | null;
@@ -13,6 +14,7 @@ export interface ItemRoster {
   forma: string | null;
   valor_centavos: number;
   onibus: string | null;
+  quarto: string | null;
   menor: boolean;
   autorizacao: boolean;
   restricoes: string | null;
@@ -40,7 +42,7 @@ export async function rosterDoEvento(eventoId: string): Promise<ItemRoster[]> {
     const { data, error } = await db
       .from("inscricoes")
       .select(
-        "id, codigo, status, valor_centavos, restricoes_alimentares, created_at, pessoas(nome, cpf, telefone, data_nascimento), tipos_ingresso(nome, idade_max), onibus(nome), autorizacoes_menor(inscricao_id), checkins(ponto, feito_em), pedidos(origem, pagamentos(forma, status))",
+        "id, pedido_id, codigo, status, valor_centavos, restricoes_alimentares, created_at, pessoas(nome, cpf, telefone, data_nascimento), tipos_ingresso(nome, idade_max), onibus(nome), quartos(nome), autorizacoes_menor(inscricao_id), checkins(ponto, feito_em), pedidos(origem, pagamentos(forma, status))",
       )
       .eq("evento_id", eventoId)
       .order("created_at")
@@ -52,6 +54,7 @@ export async function rosterDoEvento(eventoId: string): Promise<ItemRoster[]> {
       const pago = r.pedidos.pagamentos.find((p) => p.status === "recebido" || p.status === "confirmado") ?? r.pedidos.pagamentos[0];
       itens.push({
         id: r.id,
+        pedido_id: r.pedido_id,
         codigo: r.codigo,
         nome: r.pessoas.nome,
         cpf_final: r.pessoas.cpf ? r.pessoas.cpf.slice(-4) : null,
@@ -62,6 +65,7 @@ export async function rosterDoEvento(eventoId: string): Promise<ItemRoster[]> {
         forma: pago?.forma ?? null,
         valor_centavos: r.valor_centavos,
         onibus: r.onibus?.nome ?? null,
+        quarto: r.quartos?.nome ?? null,
         menor,
         autorizacao: !!r.autorizacoes_menor,
         restricoes: r.restricoes_alimentares,
@@ -76,6 +80,7 @@ export async function rosterDoEvento(eventoId: string): Promise<ItemRoster[]> {
 
 interface Linha {
   id: string;
+  pedido_id: string;
   codigo: string;
   status: ItemRoster["status"];
   valor_centavos: number;
@@ -84,6 +89,7 @@ interface Linha {
   pessoas: { nome: string; cpf: string | null; telefone: string | null; data_nascimento: string | null };
   tipos_ingresso: { nome: string; idade_max: number | null };
   onibus: { nome: string } | null;
+  quartos: { nome: string } | null;
   autorizacoes_menor: { inscricao_id: string } | null;
   checkins: { ponto: string; feito_em: string }[];
   pedidos: { origem: string; pagamentos: { forma: string; status: string }[] };
