@@ -38,7 +38,10 @@ create table celulas (
   igreja_id       uuid not null references igrejas(id),
   estrutura_id    uuid references estruturas(id),
   nome            text not null,
-  publico         text,
+  publico         text,                      -- herdado da rede por padrão
+  sexo            sexo,                      -- solteiros e kids separam por sexo; null = misto
+  idade_min       smallint check (idade_min is null or idade_min >= 0),
+  idade_max       smallint check (idade_max is null or idade_max >= idade_min),
   dia_semana      smallint not null check (dia_semana between 0 and 6), -- 0 = domingo
   horario         time not null,
   duracao_min     smallint not null default 120 check (duracao_min between 30 and 600),
@@ -88,9 +91,18 @@ create table estudos (
   texto         text,                 -- roteiro (markdown)
   arquivo_url   text,
   publicado     boolean not null default false,
+  publicado_em  timestamptz,
   created_at    timestamptz not null default now(),
   check (extract(isodow from semana) = 1)
 );
+
+create or replace function estudos_publicado_em() returns trigger language plpgsql as $$
+begin
+  if new.publicado and (tg_op = 'INSERT' or not old.publicado) then new.publicado_em = now(); end if;
+  return new;
+end $$;
+create trigger estudos_publicacao before insert or update on estudos
+  for each row execute function estudos_publicado_em();
 create unique index estudos_semana_uk on estudos (igreja_id, coalesce(estrutura_id, '00000000-0000-0000-0000-000000000000'::uuid), semana);
 
 -- Cada ocorrência da célula. Gerada automaticamente (gerar_encontros) a partir
@@ -136,7 +148,7 @@ create table acompanhamentos (
   celula_id       uuid references celulas(id),
   encontro_id     uuid references encontros(id),
   responsavel_id  uuid references pessoas(id),
-  motivo          text not null default 'visitante', -- visitante | faltas | decisao
+  motivo          text not null default 'visitante', -- visitante | interesse (busca de célula) | faltas | decisao
   status          status_acompanhamento not null default 'aberto',
   prazo           timestamptz not null default now() + interval '24 hours',
   ultimo_contato  timestamptz,
@@ -146,6 +158,30 @@ create table acompanhamentos (
 create index acompanhamentos_resp_idx on acompanhamentos (responsavel_id, status);
 create unique index acompanhamentos_aberto_uk on acompanhamentos (pessoa_id, motivo)
   where status in ('aberto', 'em_andamento');
+
+-- Trilha de crescimento (ex.: Encontro com Deus > Discipulado GUI (módulos
+-- por livro) > Escola de células > Escola de pastores / outro ministério).
+-- Etapas configuráveis por igreja; etapa pode ter sub-etapas (módulos).
+create table trilha_etapas (
+  id          uuid primary key default gen_random_uuid(),
+  igreja_id   uuid not null references igrejas(id),
+  pai_id      uuid references trilha_etapas(id),
+  nome        text not null,
+  ordem       smallint not null,
+  descricao   text,
+  ativa       boolean not null default true
+);
+create index trilha_etapas_igreja_idx on trilha_etapas (igreja_id, ordem);
+
+create table pessoa_trilha (
+  pessoa_id     uuid not null references pessoas(id) on delete cascade,
+  etapa_id      uuid not null references trilha_etapas(id) on delete cascade,
+  iniciada_em   date,
+  concluida_em  date,
+  responsavel_id uuid references pessoas(id),   -- discipulador, professor...
+  observacao    text,
+  primary key (pessoa_id, etapa_id)
+);
 
 -- ---------------------------------------------------------------------
 -- Helpers de escopo
@@ -293,17 +329,19 @@ begin
     if v_pessoa is null then
       insert into pessoas (nome, telefone) values (trim(v_visit->>'nome'), v_tel) returning id into v_pessoa;
     end if;
-    insert into vinculos (pessoa_id, igreja_id, status) values (v_pessoa, v_celula.igreja_id, 'visitante')
-      on conflict do nothing;
     insert into presencas_encontro (encontro_id, pessoa_id, presente, visitante)
       values (p_encontro, v_pessoa, true, true)
       on conflict (encontro_id, pessoa_id) do update set presente = true, visitante = true;
+    -- Membro de outra célula só está visitando: conta presença, não vira
+    -- frequentador nem entra na consolidação.
     if not exists (select 1 from celula_participantes where pessoa_id = v_pessoa and ate is null) then
+      insert into vinculos (pessoa_id, igreja_id, status) values (v_pessoa, v_celula.igreja_id, 'visitante')
+        on conflict do nothing;
       insert into celula_participantes (celula_id, pessoa_id, funcao) values (v_celula.id, v_pessoa, 'frequentador');
+      insert into acompanhamentos (igreja_id, pessoa_id, celula_id, encontro_id, responsavel_id, motivo)
+        values (v_celula.igreja_id, v_pessoa, v_celula.id, p_encontro, v_lider, 'visitante')
+        on conflict do nothing;
     end if;
-    insert into acompanhamentos (igreja_id, pessoa_id, celula_id, encontro_id, responsavel_id, motivo)
-      values (v_celula.igreja_id, v_pessoa, v_celula.id, p_encontro, v_lider, 'visitante')
-      on conflict do nothing;
     v_qtd_visit := v_qtd_visit + 1;
   end loop;
 
@@ -353,6 +391,25 @@ alter table estudos enable row level security;
 alter table encontros enable row level security;
 alter table presencas_encontro enable row level security;
 alter table acompanhamentos enable row level security;
+alter table trilha_etapas enable row level security;
+alter table pessoa_trilha enable row level security;
+
+create policy trilha_etapas_leitura on trilha_etapas for select using (ativa);
+create policy trilha_etapas_admin on trilha_etapas for all using (tem_papel(igreja_id, '{secretaria}'))
+  with check (tem_papel(igreja_id, '{secretaria}'));
+-- Quem lidera/supervisiona a célula atual da pessoa acompanha a trilha dela
+create or replace function acompanha_pessoa(p_pessoa uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_pessoa = minha_pessoa_id() or exists (
+    select 1 from celula_participantes cp where cp.pessoa_id = p_pessoa and cp.ate is null
+      and (lidera_celula(cp.celula_id) or supervisiona_celula(cp.celula_id)))
+$$;
+create policy pessoa_trilha_leitura on pessoa_trilha for select using (
+  acompanha_pessoa(pessoa_id) or responsavel_id = minha_pessoa_id()
+);
+create policy pessoa_trilha_escrita on pessoa_trilha for all using (
+  (acompanha_pessoa(pessoa_id) and pessoa_id <> minha_pessoa_id()) or responsavel_id = minha_pessoa_id()
+) with check ((acompanha_pessoa(pessoa_id) and pessoa_id <> minha_pessoa_id()) or responsavel_id = minha_pessoa_id());
 
 create policy estruturas_leitura on estruturas for select using (
   id in (select minhas_estruturas()) or tem_papel(igreja_id, '{secretaria}')

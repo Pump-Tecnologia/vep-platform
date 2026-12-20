@@ -48,6 +48,7 @@ create table regras_lembrete (
 );
 
 insert into regras_lembrete (igreja_id, codigo, offset_min, titulo, corpo) values
+  (null, 'estudo_publicado',        0, 'Estudo da semana no ar',    '{estudo}. Já dá pra preparar a célula.'),
   (null, 'celula_estudo',       -2880, 'Célula em 2 dias',          'Estudo da semana: {estudo}. Já confirmou o anfitrião de {data}?'),
   (null, 'celula_convite',      -1440, 'Célula amanhã, {hora}',      'Hora de chamar a galera e os visitantes pra célula {celula}.'),
   (null, 'celula_checklist',     -180, 'Célula hoje às {hora}',      'Checklist: lanche, louvor, palavra, oração. Bora!'),
@@ -115,6 +116,24 @@ declare
 begin
   perform gerar_encontros(21);
 
+  -- Estudo publicado: avisa líderes e líderes em treinamento das células alcançadas
+  for r in
+    select es.id, es.titulo, es.igreja_id, cp.pessoa_id
+    from estudos es
+    join celulas c on c.igreja_id = es.igreja_id and c.status = 'ativa'
+         and (es.estrutura_id is null or c.estrutura_id = es.estrutura_id)
+    join celula_participantes cp on cp.celula_id = c.id and cp.ate is null
+         and cp.funcao in ('lider', 'lider_treinamento')
+    where es.publicado and es.publicado_em > now() - interval '2 days'
+  loop
+    rg := regra_efetiva(r.igreja_id, 'estudo_publicado');
+    continue when not coalesce(rg.ativa, false);
+    v_vars := jsonb_build_object('estudo', r.titulo);
+    perform notificar(r.pessoa_id, rg.codigo, preencher(rg.titulo, v_vars), preencher(rg.corpo, v_vars),
+                      '/celulas/estudos/' || r.id, rg.codigo || ':' || r.id || ':' || r.pessoa_id);
+    n := n + 1;
+  end loop;
+
   -- Lembretes antes do encontro, para líderes e líderes em treinamento
   for r in
     select e.id as encontro_id, e.inicio, c.id as celula_id, c.nome as celula, c.igreja_id, c.fuso,
@@ -179,7 +198,7 @@ begin
     select a.id, a.responsavel_id, a.igreja_id, a.created_at, p.nome
     from acompanhamentos a join pessoas p on p.id = a.pessoa_id
     where a.status in ('aberto', 'em_andamento') and a.responsavel_id is not null
-      and a.motivo = 'visitante' and a.created_at > now() - interval '7 days'
+      and a.motivo in ('visitante', 'interesse') and a.created_at > now() - interval '7 days'
   loop
     rg := regra_efetiva(r.igreja_id, 'visitante_contato');
     continue when not coalesce(rg.ativa, false);

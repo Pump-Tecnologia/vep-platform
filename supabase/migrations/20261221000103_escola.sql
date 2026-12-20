@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Escola de células: trilha (níveis) > turmas > aulas, matrícula,
 -- chamada e aprovação por frequência mínima.
--- Matrícula paga usa o mesmo motor de pedidos/Asaas dos eventos (pedido_id).
+-- Hoje o único custo é o livro de cada nível (Escola 1 e 2, ~1 ano cada),
+-- comprado fora do app. pedido_id fica para quando passar pela Asaas/loja.
 -- =====================================================================
 
 create type status_matricula as enum ('pendente', 'ativa', 'aprovada', 'reprovada', 'desistente');
@@ -14,7 +15,7 @@ create table escola_niveis (
   total_aulas       smallint not null check (total_aulas > 0),
   frequencia_min    smallint not null default 75 check (frequencia_min between 0 and 100), -- %
   pre_requisito_id  uuid references escola_niveis(id),
-  habilita_lider_treinamento boolean not null default false, -- formar neste nível libera
+  livro           text,                    -- material do nível
   ativo             boolean not null default true,
   unique (igreja_id, ordem)
 );
@@ -35,6 +36,13 @@ create table escola_turmas (
   valor_centavos  integer not null default 0 check (valor_centavos >= 0),
   encerrada       boolean not null default false,
   created_at      timestamptz not null default now()
+);
+
+-- Professores que ajudam a turma ao longo do ano (além do titular)
+create table escola_turma_professores (
+  turma_id   uuid not null references escola_turmas(id) on delete cascade,
+  pessoa_id  uuid not null references pessoas(id) on delete cascade,
+  primary key (turma_id, pessoa_id)
 );
 
 create table escola_matriculas (
@@ -68,7 +76,9 @@ create or replace function ensina_turma(p_turma uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from escola_turmas t where t.id = p_turma
                  and (t.professor_id = minha_pessoa_id() or t.coordenador_id = minha_pessoa_id()
-                      or tem_papel(t.igreja_id, '{secretaria}')))
+                      or tem_papel(t.igreja_id, '{secretaria}')
+                      or exists (select 1 from escola_turma_professores tp
+                                 where tp.turma_id = t.id and tp.pessoa_id = minha_pessoa_id())))
 $$;
 
 -- Frequência da matrícula e situação calculada
@@ -100,6 +110,11 @@ end $$;
 alter table escola_niveis enable row level security;
 alter table escola_turmas enable row level security;
 alter table escola_matriculas enable row level security;
+alter table escola_turma_professores enable row level security;
+create policy turma_prof_leitura on escola_turma_professores for select using (true);
+create policy turma_prof_admin on escola_turma_professores for all using (
+  exists (select 1 from escola_turmas t where t.id = turma_id and tem_papel(t.igreja_id, '{secretaria}'))
+) with check (exists (select 1 from escola_turmas t where t.id = turma_id and tem_papel(t.igreja_id, '{secretaria}')));
 alter table escola_aulas enable row level security;
 alter table escola_presencas enable row level security;
 

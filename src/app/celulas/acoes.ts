@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { pessoaAtualId } from "@/lib/celulas/sessao";
-import { escopoNaCelula } from "@/lib/celulas/acesso";
+import { escopoNaCelula, estruturasGeridas, gestao, pessoaPorTelefone } from "@/lib/celulas/acesso";
 
 const Relatorio = z.object({
   encontroId: z.guid(),
@@ -83,5 +83,201 @@ export async function registrarContato(formData: FormData) {
     .from("acompanhamentos")
     .update({ ultimo_contato: new Date().toISOString(), status: concluir ? "concluido" : "em_andamento" })
     .eq("id", id);
+  refresh();
+}
+
+// ---------------------------------------------------------------------
+// Gestão: estudo da semana, nova célula, pessoas da célula
+// ---------------------------------------------------------------------
+const telefone = z
+  .string()
+  .trim()
+  .transform((t) => t.replace(/\D/g, ""))
+  .refine((t) => t === "" || /^\d{10,11}$/.test(t), "Telefone com DDD, só números")
+  .transform((t) => t || null);
+
+export type Resultado = { ok: boolean; erro?: string };
+
+const Estudo = z.object({
+  igrejaId: z.guid(),
+  estruturaId: z.guid().nullable(),
+  semana: z.iso.date(),
+  titulo: z.string().trim().min(3).max(200),
+  texto: z.string().trim().max(20000).nullable(),
+  arquivoUrl: z.url().max(1000).nullable(),
+});
+
+export async function publicarEstudo(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const pessoaId = await pessoaAtualId();
+  if (!pessoaId) return { ok: false, erro: "Faça login de novo." };
+  const estr = String(fd.get("estrutura") ?? "");
+  const r = Estudo.safeParse({
+    igrejaId: fd.get("igreja"),
+    estruturaId: estr || null,
+    semana: fd.get("semana"),
+    titulo: fd.get("titulo"),
+    texto: String(fd.get("texto") ?? "") || null,
+    arquivoUrl: String(fd.get("arquivo") ?? "") || null,
+  });
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
+  const g = await gestao(pessoaId);
+  const permitido = r.data.estruturaId
+    ? g.estruturas.includes(r.data.estruturaId) || g.igrejas.includes(r.data.igrejaId)
+    : g.igrejas.includes(r.data.igrejaId);
+  if (!permitido) return { ok: false, erro: "Sem permissão pra publicar aqui." };
+  // semana = segunda-feira da data escolhida
+  const d = new Date(r.data.semana + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const db = supabaseAdmin();
+  const semana = d.toISOString().slice(0, 10);
+  const linha = {
+    igreja_id: r.data.igrejaId,
+    estrutura_id: r.data.estruturaId,
+    semana,
+    titulo: r.data.titulo,
+    texto: r.data.texto,
+    arquivo_url: r.data.arquivoUrl,
+    publicado: true,
+  };
+  let busca = db.from("estudos").select("id").eq("igreja_id", r.data.igrejaId).eq("semana", semana);
+  busca = r.data.estruturaId ? busca.eq("estrutura_id", r.data.estruturaId) : busca.is("estrutura_id", null);
+  const { data: existente } = await busca.maybeSingle();
+  const { error } = existente
+    ? await db.from("estudos").update(linha).eq("id", existente.id)
+    : await db.from("estudos").insert(linha);
+  if (error) return { ok: false, erro: error.message };
+  await supabaseAdmin().rpc("gerar_encontros", { p_dias: 21 });
+  redirect("/celulas/estudos?ok=1");
+}
+
+const NovaCelula = z.object({
+  estruturaId: z.guid(),
+  nome: z.string().trim().min(2).max(120),
+  diaSemana: z.coerce.number().int().min(0).max(6),
+  horario: z.string().regex(/^\d{2}:\d{2}$/),
+  bairro: z.string().trim().max(120).nullable(),
+  cidade: z.string().trim().max(120).nullable(),
+  sexo: z.enum(["M", "F"]).nullable(),
+  idadeMin: z.coerce.number().int().min(0).max(120).nullable(),
+  idadeMax: z.coerce.number().int().min(0).max(120).nullable(),
+  liderNome: z.string().trim().min(2).max(120),
+  liderTelefone: telefone,
+});
+
+const vazio = (v: FormDataEntryValue | null) => (v == null || String(v).trim() === "" ? null : String(v));
+
+export async function criarCelula(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const pessoaId = await pessoaAtualId();
+  if (!pessoaId) return { ok: false, erro: "Faça login de novo." };
+  const r = NovaCelula.safeParse({
+    estruturaId: fd.get("estrutura"),
+    nome: fd.get("nome"),
+    diaSemana: fd.get("dia"),
+    horario: fd.get("horario"),
+    bairro: vazio(fd.get("bairro")),
+    cidade: vazio(fd.get("cidade")),
+    sexo: vazio(fd.get("sexo")),
+    idadeMin: vazio(fd.get("idadeMin")),
+    idadeMax: vazio(fd.get("idadeMax")),
+    liderNome: fd.get("liderNome"),
+    liderTelefone: fd.get("liderTelefone") ?? "",
+  });
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
+  const estrutura = (await estruturasGeridas(pessoaId)).find((e) => e.id === r.data.estruturaId);
+  if (!estrutura) return { ok: false, erro: "Sem permissão nesta rede." };
+
+  const db = supabaseAdmin();
+  const liderId = await pessoaPorTelefone(r.data.liderNome, r.data.liderTelefone);
+  const { data: ativa } = await db.from("celula_participantes").select("celula_id").eq("pessoa_id", liderId).is("ate", null).maybeSingle();
+  const { data: c, error } = await db
+    .from("celulas")
+    .insert({
+      igreja_id: estrutura.igreja_id,
+      estrutura_id: estrutura.id,
+      nome: r.data.nome,
+      publico: estrutura.publico,
+      dia_semana: r.data.diaSemana,
+      horario: r.data.horario,
+      bairro: r.data.bairro,
+      cidade: r.data.cidade,
+      sexo: r.data.sexo,
+      idade_min: r.data.idadeMin,
+      idade_max: r.data.idadeMax,
+    })
+    .select("id")
+    .single();
+  if (error) return { ok: false, erro: error.message };
+  // líder sai da célula anterior (multiplicação) e entra como líder da nova
+  if (ativa) {
+    await db.from("celula_participantes").update({ ate: new Date().toISOString().slice(0, 10) }).eq("pessoa_id", liderId).is("ate", null);
+    await db.from("celulas").update({ celula_mae_id: ativa.celula_id }).eq("id", c.id);
+  }
+  await db.from("celula_participantes").insert({ celula_id: c.id, pessoa_id: liderId, funcao: "lider" });
+  await db.from("vinculos").upsert({ pessoa_id: liderId, igreja_id: estrutura.igreja_id, status: "membro" }, { onConflict: "pessoa_id,igreja_id" });
+  await db.rpc("gerar_encontros", { p_dias: 21 });
+  redirect(`/celulas/${c.id}`);
+}
+
+const NovaPessoa = z.object({
+  celulaId: z.guid(),
+  nome: z.string().trim().min(2).max(120),
+  telefone,
+  funcao: z.enum(["membro", "frequentador", "anfitriao", "lider_treinamento"]),
+});
+
+export async function adicionarPessoa(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const pessoaId = await pessoaAtualId();
+  if (!pessoaId) return { ok: false, erro: "Faça login de novo." };
+  const r = NovaPessoa.safeParse({
+    celulaId: fd.get("celulaId"),
+    nome: fd.get("nome"),
+    telefone: fd.get("telefone") ?? "",
+    funcao: fd.get("funcao"),
+  });
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
+  if (!(await escopoNaCelula(pessoaId, r.data.celulaId))) return { ok: false, erro: "Sem permissão." };
+  const db = supabaseAdmin();
+  const novo = await pessoaPorTelefone(r.data.nome, r.data.telefone);
+  const { data: ativa } = await db
+    .from("celula_participantes")
+    .select("celula_id, celulas(nome)")
+    .eq("pessoa_id", novo)
+    .is("ate", null)
+    .maybeSingle();
+  if (ativa && ativa.celula_id !== r.data.celulaId) {
+    const outra = (ativa.celulas as unknown as { nome: string } | null)?.nome;
+    return { ok: false, erro: `Essa pessoa já é da célula ${outra}. Peça pro líder dela transferir.` };
+  }
+  if (ativa) {
+    await db.from("celula_participantes").update({ funcao: r.data.funcao }).eq("pessoa_id", novo).is("ate", null);
+  } else {
+    await db.from("celula_participantes").insert({ celula_id: r.data.celulaId, pessoa_id: novo, funcao: r.data.funcao });
+  }
+  const { data: c } = await db.from("celulas").select("igreja_id").eq("id", r.data.celulaId).single();
+  if (c) {
+    await db
+      .from("vinculos")
+      .upsert(
+        { pessoa_id: novo, igreja_id: c.igreja_id, status: r.data.funcao === "frequentador" ? "frequentador" : "membro" },
+        { onConflict: "pessoa_id,igreja_id", ignoreDuplicates: true },
+      );
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function removerPessoa(fd: FormData) {
+  const pessoaId = await pessoaAtualId();
+  if (!pessoaId) throw new Error("Faça login de novo.");
+  const celulaId = z.guid().parse(fd.get("celulaId"));
+  const alvo = z.guid().parse(fd.get("pessoaId"));
+  if (!(await escopoNaCelula(pessoaId, celulaId))) throw new Error("Sem permissão");
+  await supabaseAdmin()
+    .from("celula_participantes")
+    .update({ ate: new Date().toISOString().slice(0, 10) })
+    .eq("celula_id", celulaId)
+    .eq("pessoa_id", alvo)
+    .is("ate", null)
+    .neq("funcao", "lider");
   refresh();
 }

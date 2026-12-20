@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { pessoaAtualId } from "@/lib/celulas/sessao";
-import { celulasVisiveis } from "@/lib/celulas/acesso";
+import { celulasVisiveis, gestao } from "@/lib/celulas/acesso";
 import { AtivarPush } from "@/components/ativar-push";
 import { Cabecalho, SemLogin, quando } from "./ui";
 
@@ -23,8 +23,20 @@ export default function CelulasPage() {
 async function Lista() {
   const pessoaId = await pessoaAtualId();
   if (!pessoaId) return <SemLogin />;
-  const visiveis = await celulasVisiveis(pessoaId);
-  if (!visiveis.size) return <p className="text-slate-600">Você ainda não lidera nem supervisiona nenhuma célula.</p>;
+  const [visiveis, g] = await Promise.all([celulasVisiveis(pessoaId), gestao(pessoaId)]);
+  const atalhos = g.pode && (
+    <nav className="flex gap-2 text-sm">
+      <Link href="/celulas/estudos" className="rounded-lg border border-slate-300 bg-white px-3 py-2">Publicar estudo</Link>
+      <Link href="/celulas/nova" className="rounded-lg border border-slate-300 bg-white px-3 py-2">Nova célula</Link>
+    </nav>
+  );
+  if (!visiveis.size)
+    return (
+      <>
+        {atalhos}
+        <p className="text-slate-600">Você ainda não lidera nem supervisiona nenhuma célula.</p>
+      </>
+    );
 
   const db = supabaseAdmin();
   const ids = [...visiveis.keys()];
@@ -45,6 +57,7 @@ async function Lista() {
 
   return (
     <>
+      {atalhos}
       {minhasPendencias.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium text-red-700">Relatórios pendentes</h2>

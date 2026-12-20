@@ -5,7 +5,8 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { pessoaAtualId } from "@/lib/celulas/sessao";
 import { escopoNaCelula } from "@/lib/celulas/acesso";
 import { brl } from "@/lib/format";
-import { cancelarEncontro, confirmarAnfitriao } from "../acoes";
+import { cancelarEncontro, confirmarAnfitriao, removerPessoa } from "../acoes";
+import { FormAdicionarPessoa } from "../formularios";
 import { Cabecalho, Numero, SemLogin, agoraMs, quando } from "../ui";
 
 export const metadata = { title: "Célula" };
@@ -43,7 +44,7 @@ async function Celula({ params, searchParams }: Pick<PageProps<"/celulas/[id]">,
     db.from("celulas_indicadores").select("*").eq("celula_id", id).maybeSingle(),
     db.from("celula_participantes").select("funcao, pessoas(id, nome, telefone)").eq("celula_id", id).is("ate", null),
     db.from("encontros")
-      .select("id, inicio, status, anfitriao_confirmado, total_presentes, total_visitantes, decisoes, oferta_centavos, estudos(titulo)")
+      .select("id, inicio, status, anfitriao_confirmado, total_presentes, total_visitantes, decisoes, oferta_centavos, estudo_id, estudos(titulo)")
       .eq("celula_id", id)
       .gte("inicio", new Date(agoraMs() - 56 * 864e5).toISOString())
       .order("inicio", { ascending: false }),
@@ -86,7 +87,13 @@ async function Celula({ params, searchParams }: Pick<PageProps<"/celulas/[id]">,
           <div key={e.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
             <div className="flex items-center justify-between">
               <span className="font-medium">{quando(e.inicio, c.fuso)}</span>
-              <span className="text-slate-500">{(e.estudos as unknown as { titulo: string } | null)?.titulo ?? "Estudo não publicado"}</span>
+              {e.estudo_id ? (
+                <Link href={`/celulas/estudos/${e.estudo_id}`} className="text-sky-700">
+                  {(e.estudos as unknown as { titulo: string } | null)?.titulo}
+                </Link>
+              ) : (
+                <span className="text-slate-500">Estudo não publicado</span>
+              )}
             </div>
             <div className="mt-2 flex gap-2">
               {!e.anfitriao_confirmado ? (
@@ -142,10 +149,18 @@ async function Celula({ params, searchParams }: Pick<PageProps<"/celulas/[id]">,
                     WhatsApp
                   </a>
                 )}
+                {p.funcao !== "lider" && (
+                  <form action={removerPessoa}>
+                    <input type="hidden" name="celulaId" value={c.id} />
+                    <input type="hidden" name="pessoaId" value={p.pessoas.id} />
+                    <button className="text-slate-400 hover:text-red-700" aria-label={`Tirar ${p.pessoas.nome} da célula`} title="Tirar da célula">✕</button>
+                  </form>
+                )}
               </span>
             </li>
           ))}
         </ul>
+        <FormAdicionarPessoa celulaId={c.id} />
       </section>
     </>
   );
