@@ -1,0 +1,30 @@
+# Loja
+
+Venda de itens da igreja (camisetas, livros, acessórios, itens de evento) usando o mesmo
+`pedidos` / `itens_pedido` / `pagamentos` dos eventos. Uma loja por igreja, operada pelo papel `vendedor`.
+
+## Telas
+| Rota | Quem | O quê |
+|---|---|---|
+| `/loja/[igreja-slug]` | público | catálogo, carrinho e checkout (PIX, cartão à vista, boleto) |
+| `/loja/pedido/[id]` | público | status do pagamento; quando pago, QR + código de retirada |
+| `/admin/loja/[igreja]` | vendedor | produtos/estoque, atalhos, nº de pedidos a retirar |
+| `/admin/loja/[igreja]/produtos/novo`, `/produtos/[id]` | vendedor | cadastro com variações (tamanho/cor), pré-venda, vínculo com evento |
+| `/admin/loja/[igreja]/pdv` | vendedor | venda no balcão: dinheiro (com troco), maquininha, PIX (QR Asaas na tela) |
+| `/admin/loja/[igreja]/retirada` | vendedor | busca por código ou QR e marca entregue |
+| `/admin/loja/[igreja]/caixa?dia=AAAA-MM-DD` | vendedor | fechamento do dia por forma e por vendedor |
+
+## Regras
+- Preço e estoque são conferidos no banco (`criar_pedido_loja`), com lock nas variações: duas vendas simultâneas não vendem o mesmo último item.
+- `variacoes.estoque` = disponível agora. Pedido online pendente já desconta (reserva).
+- Reserva online: PIX/cartão 24 h, boleto 72 h. PIX gerado no PDV: 30 min.
+- `expirar_pedidos_loja()` cancela pendentes vencidos e devolve o estoque. Rodar `POST /api/cron/loja` com `Authorization: Bearer $CRON_SECRET` a cada 15 min (n8n).
+- `estornar_pedido` (reembolso/cancelamento) agora também devolve estoque de itens não entregues.
+- Produto "sob encomenda": sem limite de estoque, aceita pedido até `encomenda_ate`.
+- Loja sem parcelamento. Dinheiro/maquininha só no PDV.
+- Venda rápida no balcão pode ir sem identificar o comprador (fica em "Consumidor (balcão)").
+
+## Pendências conhecidas
+- Pagamento que cai **depois** do pedido expirar: o pagamento fica confirmado, mas o pedido segue `expirado` (estoque já foi devolvido). Precisa de decisão: reativar se tiver estoque ou estornar.
+- Oferecer produtos vinculados ao evento no checkout da inscrição (schema pronto via `produtos.evento_id`, falta a tela).
+- Foto do produto é link; upload pro Supabase Storage fica pra depois.
