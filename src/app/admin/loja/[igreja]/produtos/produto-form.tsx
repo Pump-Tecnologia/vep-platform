@@ -17,11 +17,6 @@ interface LinhaVariacao {
 const paraReais = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 const paraCentavos = (s: string) => Math.round(Number(s.replace(/\./g, "").replace(",", ".")) * 100);
 
-/** datetime-local (horário de Brasília) <-> ISO */
-const paraLocal = (iso: string | null) =>
-  iso ? new Date(new Date(iso).getTime() - 3 * 3600e3).toISOString().slice(0, 16) : "";
-const paraIso = (local: string) => (local ? `${local}:00-03:00` : null);
-
 export function ProdutoForm({
   igrejaId,
   produto,
@@ -37,8 +32,6 @@ export function ProdutoForm({
     descricao: produto?.descricao ?? "",
     foto_url: produto?.foto_url ?? "",
     categoria: (produto?.categoria ?? "vestuario") as Categoria,
-    sob_encomenda: produto?.sob_encomenda ?? false,
-    encomenda_ate: paraLocal(produto?.encomenda_ate ?? null),
     ativo: produto?.ativo ?? true,
     ordem: String(produto?.ordem ?? 0),
     evento_id: produto?.evento_id ?? "",
@@ -69,8 +62,6 @@ export function ProdutoForm({
         descricao: dados.descricao || null,
         foto_url: dados.foto_url || null,
         categoria: dados.categoria,
-        sob_encomenda: dados.sob_encomenda,
-        encomenda_ate: dados.sob_encomenda ? paraIso(dados.encomenda_ate) : null,
         ativo: dados.ativo,
         ordem: Number(dados.ordem) || 0,
         evento_id: dados.evento_id || null,
@@ -79,7 +70,7 @@ export function ProdutoForm({
           nome: v.nome,
           sku: v.sku || null,
           valor_centavos: paraCentavos(v.preco),
-          estoque: dados.sob_encomenda ? 0 : Number(v.estoque) || 0,
+          estoque: Number(v.estoque) || 0,
           ativo: v.ativo,
         })),
       };
@@ -144,16 +135,6 @@ export function ProdutoForm({
           </label>
         )}
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={dados.sob_encomenda} onChange={(e) => setDados({ ...dados, sob_encomenda: e.target.checked })} />
-          Sob encomenda (pré-venda, sem controle de estoque)
-        </label>
-        {dados.sob_encomenda && (
-          <label className={label}>
-            Aceitar pedidos até
-            <input className={input} type="datetime-local" value={dados.encomenda_ate} onChange={(e) => setDados({ ...dados, encomenda_ate: e.target.value })} />
-          </label>
-        )}
-        <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={dados.ativo} onChange={(e) => setDados({ ...dados, ativo: e.target.checked })} />
           Ativo (aparece na loja)
         </label>
@@ -161,7 +142,7 @@ export function ProdutoForm({
 
       <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <legend className="px-1 text-lg font-semibold">Variações (tamanho, cor…)</legend>
-        <p className="text-xs text-slate-500">Estoque = quantidade disponível agora (pedidos pendentes já foram descontados).</p>
+        <p className="text-xs text-slate-500">Estoque = quantidade disponível agora (vendas com PIX pendente já foram descontadas).</p>
         {variacoes.map((v, i) => (
           <div key={v.id ?? `nova-${i}`} className={`grid grid-cols-[1fr_6rem_5rem_auto] items-end gap-2 ${v.ativo ? "" : "opacity-50"}`}>
             <label className={label}>
@@ -177,8 +158,7 @@ export function ProdutoForm({
               <input
                 className={input}
                 inputMode="numeric"
-                disabled={dados.sob_encomenda}
-                value={dados.sob_encomenda ? "-" : v.estoque}
+                value={v.estoque}
                 onChange={(e) => setVar(i, { estoque: e.target.value })}
               />
             </label>

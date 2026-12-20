@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ProdutoCatalogo } from "@/lib/loja/tipos";
+import { MAX_PARCELAS_MAQUININHA, type ProdutoCatalogo } from "@/lib/loja/tipos";
 import { brl } from "@/lib/format";
 import { GradeProdutos, ResumoCarrinho, botao, input, label, lerErro, useCarrinho } from "@/app/loja/carrinho";
 
@@ -17,6 +17,7 @@ export function PdvCliente({ igrejaId, produtos }: { igrejaId: string; produtos:
   const [comprador, setComprador] = useState({ nome: "", cpf: "", telefone: "" });
   const [entregarAgora, setEntregarAgora] = useState(true);
   const [recebido, setRecebido] = useState("");
+  const [parcelas, setParcelas] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -39,6 +40,7 @@ export function PdvCliente({ igrejaId, produtos }: { igrejaId: string; produtos:
             : null,
           itens: c.payload(),
           forma,
+          parcelas: forma === "MAQUININHA" ? parcelas : 1,
           entregar_agora: entregarAgora,
         }),
       });
@@ -52,6 +54,7 @@ export function PdvCliente({ igrejaId, produtos }: { igrejaId: string; produtos:
       if (navigator.vibrate) navigator.vibrate(80);
       c.limpar();
       setRecebido("");
+      setParcelas(1);
       setComprador({ nome: "", cpf: "", telefone: "" });
       setIdentificar(false);
       router.refresh(); // atualiza estoque na grade
@@ -90,6 +93,18 @@ export function PdvCliente({ igrejaId, produtos }: { igrejaId: string; produtos:
                 Recebido (R$) — opcional, pra calcular troco
                 <input className={input} inputMode="decimal" value={recebido} onChange={(e) => setRecebido(e.target.value)} />
                 {troco > 0 && <span className="text-base font-semibold text-slate-900">Troco: {brl(troco)}</span>}
+              </label>
+            )}
+            {forma === "MAQUININHA" && (
+              <label className={label}>
+                Parcelas (lançadas na maquininha)
+                <select className={input} value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))}>
+                  {Array.from({ length: MAX_PARCELAS_MAQUININHA }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {n === 1 ? "À vista (débito ou crédito 1x)" : `${n}x de ${brl(Math.ceil(c.total / n))}`}
+                    </option>
+                  ))}
+                </select>
               </label>
             )}
             {forma !== "PIX" && (

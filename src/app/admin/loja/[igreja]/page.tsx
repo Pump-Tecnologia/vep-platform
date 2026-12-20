@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { catalogoEquipe, CATEGORIAS } from "@/lib/loja/catalogo";
+import { catalogoEquipe, CATEGORIAS, vendaOnlineAtiva } from "@/lib/loja/catalogo";
 import { exigirLojaPagina } from "@/lib/loja/equipe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { brl } from "@/lib/format";
@@ -20,7 +20,7 @@ export default function LojaIgrejaPage({ params }: PageProps<"/admin/loja/[igrej
 async function Painel({ params }: { params: PageProps<"/admin/loja/[igreja]">["params"] }) {
   const { igreja: igrejaId } = await params;
   const { igreja } = await exigirLojaPagina(igrejaId);
-  const produtos = await catalogoEquipe(igreja.id);
+  const [produtos, online] = await Promise.all([catalogoEquipe(igreja.id), vendaOnlineAtiva(igreja.id)]);
 
   // Pedidos pagos com item ainda não entregue
   const { data: aRetirar } = await supabaseAdmin()
@@ -38,10 +38,16 @@ async function Painel({ params }: { params: PageProps<"/admin/loja/[igreja]">["p
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">Loja · {igreja.nome}</h1>
         <p className="text-sm text-slate-500">
-          Link público:{" "}
-          <Link href={`/loja/${igreja.slug}`} className="underline">
-            /loja/{igreja.slug}
-          </Link>
+          {online ? (
+            <>
+              Venda online ligada:{" "}
+              <Link href={`/loja/${igreja.slug}`} className="underline">
+                /loja/{igreja.slug}
+              </Link>
+            </>
+          ) : (
+            "Venda só no balcão."
+          )}
         </p>
       </header>
 
@@ -72,7 +78,6 @@ async function Painel({ params }: { params: PageProps<"/admin/loja/[igreja]">["p
               <span className="font-semibold">{p.nome}</span>
               <span className="text-xs text-slate-500">
                 {CATEGORIAS[p.categoria]}
-                {p.sob_encomenda ? " · encomenda" : ""}
                 {p.ativo ? "" : " · inativo"}
               </span>
             </span>
@@ -80,9 +85,9 @@ async function Painel({ params }: { params: PageProps<"/admin/loja/[igreja]">["p
               {p.variacoes
                 .filter((v) => v.ativo)
                 .map((v) => (
-                  <span key={v.id} className={!p.sob_encomenda && v.estoque <= ESTOQUE_BAIXO ? "font-medium text-red-700" : "text-slate-600"}>
+                  <span key={v.id} className={v.estoque <= ESTOQUE_BAIXO ? "font-medium text-red-700" : "text-slate-600"}>
                     {v.nome} {brl(v.valor_centavos)}
-                    {p.sob_encomenda ? "" : ` · ${v.estoque} un`}
+                    {` · ${v.estoque} un`}
                   </span>
                 ))}
             </span>

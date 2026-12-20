@@ -24,18 +24,17 @@ export interface ProdutoCatalogo {
   descricao: string | null;
   foto_url: string | null;
   categoria: Categoria;
-  sob_encomenda: boolean;
-  encomenda_ate: string | null;
   ativo: boolean;
   ordem: number;
   evento_id: string | null;
   variacoes: VariacaoCatalogo[];
 }
 
-/** Disponível para venda agora: tem estoque ou é encomenda dentro do prazo. */
-export function disponivel(p: ProdutoCatalogo, v: VariacaoCatalogo, agora = Date.now()) {
-  if (!p.ativo || !v.ativo) return false;
-  if (p.sob_encomenda) return !p.encomenda_ate || new Date(p.encomenda_ate).getTime() > agora;
-  return v.estoque > 0;
+/** Disponível para venda agora: ativo e com estoque. */
+export function disponivel(p: ProdutoCatalogo, v: VariacaoCatalogo) {
+  return p.ativo && v.ativo && v.estoque > 0;
 }
+
+/** Parcelamento aceito na maquininha (crédito). */
+export const MAX_PARCELAS_MAQUININHA = 12;
 
