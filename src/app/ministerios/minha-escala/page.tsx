@@ -15,14 +15,14 @@ export default function Page() {
   );
 }
 
-type Comp = { id: string; titulo: string; inicio: string; ministerios: { nome: string } };
+type Comp = { id: string; titulo: string; inicio: string; ministerios: { nome: string; permite_troca: boolean } };
 
 async function MinhaEscala() {
   const u = await exigirPessoa();
   const db = supabaseAdmin();
   const { data: escalas } = await db
     .from("escalas")
-    .select("id, status, funcao_id, ministerio_funcoes(nome), compromissos!inner(id, titulo, inicio, escala_status, cancelado, ministerios(nome))")
+    .select("id, status, funcao_id, ministerio_funcoes(nome), compromissos!inner(id, titulo, inicio, escala_status, cancelado, ministerios(nome, permite_troca))")
     .eq("pessoa_id", u.pessoaId)
     .eq("compromissos.escala_status", "publicada")
     .eq("compromissos.cancelado", false)
@@ -114,7 +114,8 @@ async function MinhaEscala() {
                   <button className="underline">cancelar</button>
                 </form>
               ) : (
-                subs.length > 0 && (
+                subs.length > 0 &&
+                e.c.ministerios.permite_troca && (
                   <details className="mt-3 text-sm">
                     <summary className="cursor-pointer text-slate-600">Pedir troca</summary>
                     <form action={pedirTroca} className="mt-2 flex flex-wrap gap-2">

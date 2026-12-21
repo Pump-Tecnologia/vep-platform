@@ -33,3 +33,4 @@ insert into onibus (evento_id, nome, cidade_saida, capacidade) values
 
 -- Ministério de Louvor da sede (funções e agenda padrão)
 select criar_ministerio_louvor('00000000-0000-0000-0000-000000000001');
+select criar_ministerio_midia('00000000-0000-0000-0000-000000000001');

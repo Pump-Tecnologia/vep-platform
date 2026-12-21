@@ -68,6 +68,9 @@ export async function pedirTroca(fd: FormData) {
   const db = supabaseAdmin();
   const { data: e } = await db.from("escalas").select("id, pessoa_id, funcao_id, compromisso_id").eq("id", escalaId).maybeSingle();
   if (!e || e.pessoa_id !== p) falha("Escala não encontrada.");
+  const cc = await compromisso(e.compromisso_id);
+  const { data: flag } = await db.from("ministerios").select("permite_troca").eq("id", cc.ministerio_id).single();
+  if (!flag?.permite_troca) falha("Troca entre membros está desligada neste ministério. Fala com a liderança.");
   // Substituto precisa saber a mesma função e não estar no mesmo compromisso
   const { data: apto } = await db.from("membro_funcoes").select("pessoa_id").eq("funcao_id", e.funcao_id).eq("pessoa_id", substitutoId).maybeSingle();
   if (!apto) falha("Essa pessoa não faz essa função.");
@@ -158,6 +161,21 @@ const NovoCompromisso = z.object({
   eventoId: z.preprocess((v) => (v ? v : null), z.guid().nullable()),
 });
 
+/** Ensaio avulso vale para o próximo culto/evento do ministério. */
+async function proximoCulto(ministerioId: string, depois: Date) {
+  const { data } = await supabaseAdmin()
+    .from("compromissos")
+    .select("id")
+    .eq("ministerio_id", ministerioId)
+    .in("tipo", ["culto", "evento"])
+    .eq("cancelado", false)
+    .gt("inicio", depois.toISOString())
+    .order("inicio")
+    .limit(1)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
 export async function criarCompromisso(fd: FormData) {
   const d = NovoCompromisso.parse(Object.fromEntries(fd));
   await exigirLider(d.ministerioId);
@@ -172,6 +190,7 @@ export async function criarCompromisso(fd: FormData) {
       fim: new Date(inicio.getTime() + d.duracaoMin * 60_000).toISOString(),
       local: d.local,
       evento_id: d.eventoId,
+      ensaio_para_id: d.tipo === "ensaio" ? await proximoCulto(d.ministerioId, inicio) : null,
     })
     .select("id")
     .single();
@@ -193,17 +212,27 @@ export async function sugerirEscala(fd: FormData) {
   refresh();
 }
 
-/** Mês inteiro: gera agenda, sugere e (opcional) publica tudo que está em rascunho. */
-export async function montarMes(fd: FormData) {
+/**
+ * Monta a escala de um período: semana (7 dias a partir da data) ou mês inteiro.
+ * Gera a agenda fixa, preenche as vagas por rodízio e, se pedido, já publica.
+ */
+export async function montarPeriodo(fd: FormData) {
   const ministerioId = id.parse(fd.get("ministerioId"));
-  const mes = z.string().regex(/^\d{4}-\d{2}$/).parse(fd.get("mes"));
+  const periodo = z.enum(["semana", "mes"]).parse(fd.get("periodo"));
   const publicar = fd.get("publicar") === "1";
   await exigirLider(ministerioId);
+  let ini: Date, fim: Date;
+  if (periodo === "mes") {
+    const mes = z.string().regex(/^\d{4}-\d{2}$/).parse(fd.get("mes"));
+    const [a, m] = mes.split("-").map(Number);
+    ini = dataHora(mes + "-01", "00:00");
+    fim = dataHora(`${m === 12 ? a + 1 : a}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`, "00:00");
+  } else {
+    ini = dataHora(z.iso.date().parse(fd.get("inicio")), "00:00");
+    fim = new Date(ini.getTime() + 7 * 86_400_000);
+  }
   const db = supabaseAdmin();
   await db.rpc("gerar_compromissos", { p_dias: 75 });
-  const [a, m] = mes.split("-").map(Number);
-  const ini = dataHora(mes + "-01", "00:00");
-  const fim = dataHora(`${m === 12 ? a + 1 : a}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`, "00:00");
   const { data: lista } = await db
     .from("compromissos")
     .select("id, tipo")
@@ -306,7 +335,7 @@ export async function adicionarMembro(fd: FormData) {
   await db.from("vinculos").upsert({ pessoa_id: pessoa.id, igreja_id: min!.igreja_id }, { ignoreDuplicates: true });
   await db
     .from("ministerio_membros")
-    .upsert({ ministerio_id: d.ministerioId, pessoa_id: pessoa.id, status: "em_teste" }, { ignoreDuplicates: true });
+    .upsert({ ministerio_id: d.ministerioId, pessoa_id: pessoa.id, status: "ativo" }, { ignoreDuplicates: true });
   refresh();
 }
 

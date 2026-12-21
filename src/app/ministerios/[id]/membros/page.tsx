@@ -47,7 +47,7 @@ async function Membros({ params }: { params: Promise<{ id: string }> }) {
           <input name="telefone" required placeholder="WhatsApp com DDD" inputMode="tel" className={`${campo} w-48`} />
           <button className={botao}>Adicionar</button>
         </form>
-        <p className="mt-2 text-xs text-slate-500">Entra como “em teste”. Se o telefone já existe no cadastro, usa a mesma pessoa.</p>
+        <p className="mt-2 text-xs text-slate-500">Se o telefone já existe no cadastro, usa a mesma pessoa.</p>
       </Cartao>
 
       <ul className="flex flex-col gap-2">

@@ -39,6 +39,8 @@ export interface Ministerio {
   usa_repertorio: boolean;
   max_escalas_mes: number;
   dia_fechamento: number;
+  permite_troca: boolean;
+  controla_presenca: boolean;
 }
 
 /** Ministério para páginas: 404 se não existe ou se a pessoa não participa. */
@@ -47,7 +49,7 @@ export async function ministerioDaPagina(id: string, soLideranca = false) {
   if (!UUID.test(id)) notFound();
   const { data: m } = await supabaseAdmin()
     .from("ministerios")
-    .select("id, igreja_id, nome, cor, usa_repertorio, max_escalas_mes, dia_fechamento")
+    .select("id, igreja_id, nome, cor, usa_repertorio, max_escalas_mes, dia_fechamento, permite_troca, controla_presenca")
     .eq("id", id)
     .maybeSingle();
   if (!m) notFound();

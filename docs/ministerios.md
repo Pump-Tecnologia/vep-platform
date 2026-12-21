@@ -22,6 +22,14 @@ Regras em `regras_lembrete` (igreja sobrescreve): escala publicada, confirmar 3 
 
 Cron: `GET /api/cron/ministerios` com `Authorization: Bearer CRON_SECRET` a cada 15 min, antes de `/api/cron/notificacoes` (que envia o push).
 
+## Respostas da Vida e Paz (migração 20261224000201)
+- Cultos fixos quinta e domingo 19h30. Ensaio não é fixo: marcado avulso (normalmente terça) e ligado ao próximo culto.
+- Louvor: Ministro, Back vocal, Violão, Guitarra, Baixo, Teclado, Bateria, Som. Projeção fica no ministério **Mídia**.
+- Escala hoje é semanal, mas dá pra montar por semana ou por mês ("Montar semana" / "Montar mês"). Quem monta (Priscila) entra como **auxiliar**.
+- Flags por ministério, desligadas: `permite_troca` (troca entre membros) e `controla_presenca` (presença no ensaio + aviso de faltas).
+- Sem período de teste: pessoa entra como `ativo`.
+- Escala automática não coloca a mesma pessoa em dois ministérios no mesmo horário (`conflitos_horario`); na tela, o líder vê "(já no Mídia)" ao escalar.
+
 ## Telas
 - `/ministerios`: início do músico (pendências, próximas escalas, meus ministérios)
 - `/ministerios/minha-escala`: confirmar, recusar, pedir/aceitar troca

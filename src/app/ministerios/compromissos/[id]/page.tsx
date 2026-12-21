@@ -35,13 +35,13 @@ async function Compromisso({ params }: { params: Promise<{ id: string }> }) {
   const db = supabaseAdmin();
   const { data: c } = await db
     .from("compromissos")
-    .select("*, ministerios(id, nome, usa_repertorio), eventos(nome, slug)")
+    .select("*, ministerios(id, nome, usa_repertorio, controla_presenca), eventos(nome, slug)")
     .eq("id", id)
     .maybeSingle();
   if (!c) notFound();
   const lider = await lideraMinisterio(u.pessoaId, c.ministerio_id);
   if (!lider && !(await participaMinisterio(u.pessoaId, c.ministerio_id))) notFound();
-  const min = c.ministerios as unknown as { id: string; nome: string; usa_repertorio: boolean };
+  const min = c.ministerios as unknown as { id: string; nome: string; usa_repertorio: boolean; controla_presenca: boolean };
   const ensaio = c.tipo === "ensaio";
   const escalaVisivel = lider || c.escala_status === "publicada";
   const dia = new Date(c.inicio).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -73,6 +73,21 @@ async function Compromisso({ params }: { params: Promise<{ id: string }> }) {
       : Promise.resolve({ data: [] as never[] }),
   ]);
   const indisponiveis = new Set((indisp ?? []).map((i) => i.pessoa_id));
+  // Quem já está escalado em outro ministério no mesmo horário
+  const { data: ocupados } =
+    lider && !ensaio
+      ? await db
+          .from("escalas")
+          .select("pessoa_id, compromissos!inner(ministerio_id, inicio, fim, cancelado, ministerios(nome))")
+          .neq("status", "recusado")
+          .neq("compromissos.ministerio_id", c.ministerio_id)
+          .eq("compromissos.cancelado", false)
+          .lt("compromissos.inicio", c.fim)
+          .gt("compromissos.fim", c.inicio)
+      : { data: [] };
+  const emOutro = new Map(
+    (ocupados ?? []).map((o) => [o.pessoa_id, (o.compromissos as unknown as { ministerios: { nome: string } }).ministerios.nome]),
+  );
   const escalados = new Set((escalas ?? []).map((e) => e.pessoa_id));
   const souMinistro = (escalas ?? []).some(
     (e) => e.pessoa_id === u.pessoaId && e.status !== "recusado" && /^ministr/i.test(funcoes?.find((f) => f.id === e.funcao_id)?.nome ?? ""),
@@ -151,6 +166,7 @@ async function Compromisso({ params }: { params: Promise<{ id: string }> }) {
                             <option key={p.pessoa_id} value={p.pessoa_id}>
                               {(p.pessoas as unknown as Pessoa).nome}
                               {indisponiveis.has(p.pessoa_id) ? " (indisponível)" : ""}
+                              {emOutro.has(p.pessoa_id) ? ` (já no ${emOutro.get(p.pessoa_id)})` : ""}
                             </option>
                           ))}
                         </select>
@@ -217,7 +233,7 @@ async function Compromisso({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {/* ---------------- Presença (ensaio) ---------------- */}
-      {ensaio && lider && (
+      {ensaio && lider && min.controla_presenca && (
         <Suspense fallback={null}>
           <Presenca compromissoId={c.id} ministerioId={c.ministerio_id} esperadosEscala={alvoId ? (escalas ?? []).filter((e) => e.status !== "recusado") : null} />
         </Suspense>

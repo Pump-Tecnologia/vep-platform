@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ministerioDaPagina } from "@/lib/ministerios/acesso";
-import { criarCompromisso, gerarAgenda, montarMes } from "../acoes";
+import { criarCompromisso, gerarAgenda, montarPeriodo } from "../acoes";
 import { Cabecalho, Cartao, Selo, agoraIso, botao, botaoSec, campo, quando } from "../ui";
 
 export default function Page({ params }: PageProps<"/ministerios/[id]">) {
@@ -12,6 +12,8 @@ export default function Page({ params }: PageProps<"/ministerios/[id]">) {
     </Suspense>
   );
 }
+
+const hojeISO = () => new Date(agoraIso()).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
 function mesesOpcoes() {
   const agora = new Date(agoraIso());
@@ -71,13 +73,26 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
 
       {lider && (
         <Cartao>
-          <h2 className="mb-1 font-semibold">Montar escala do mês</h2>
+          <h2 className="mb-1 font-semibold">Montar escala</h2>
           <p className="mb-3 text-sm text-slate-600">
-            O app preenche as vagas vazias por rodízio (quem tocou menos primeiro), respeitando os dias que cada um marcou e o limite de{" "}
-            {m.max_escalas_mes} escalas/mês. Depois você ajusta culto a culto.
+            O app preenche as vagas vazias por rodízio (quem tocou menos primeiro), pulando quem marcou que não pode, quem já está em outro
+            ministério no mesmo horário e quem passou de {m.max_escalas_mes} escalas/mês. Depois você ajusta culto a culto.
           </p>
-          <form action={montarMes} className="flex flex-wrap items-center gap-2">
+          <form action={montarPeriodo} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="ministerioId" value={id} />
+            <input type="hidden" name="periodo" value="semana" />
+            <label className="flex items-center gap-1 text-sm">
+              Semana a partir de
+              <input type="date" name="inicio" required defaultValue={hojeISO()} className={campo} />
+            </label>
+            <label className="flex items-center gap-1 text-sm">
+              <input type="checkbox" name="publicar" value="1" /> já publicar
+            </label>
+            <button className={botao}>Montar semana</button>
+          </form>
+          <form action={montarPeriodo} className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="ministerioId" value={id} />
+            <input type="hidden" name="periodo" value="mes" />
             <select name="mes" className={campo}>
               {mesesOpcoes().map((o) => (
                 <option key={o.valor} value={o.valor}>
@@ -88,13 +103,13 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
             <label className="flex items-center gap-1 text-sm">
               <input type="checkbox" name="publicar" value="1" /> já publicar
             </label>
-            <button className={botao}>Sugerir escala</button>
+            <button className={botaoSec}>Montar mês</button>
           </form>
           <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-slate-600">Novo compromisso avulso (evento, ensaio extra…)</summary>
+            <summary className="cursor-pointer text-slate-600">Marcar ensaio ou evento</summary>
             <form action={criarCompromisso} className="mt-2 grid grid-cols-2 gap-2">
               <input type="hidden" name="ministerioId" value={id} />
-              <select name="tipo" className={campo} defaultValue="evento">
+              <select name="tipo" className={campo} defaultValue="ensaio">
                 <option value="culto">Culto</option>
                 <option value="ensaio">Ensaio</option>
                 <option value="evento">Evento</option>
