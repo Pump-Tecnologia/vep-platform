@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect, notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { conferirChaveServico, supabaseAdmin } from "@/lib/supabase/admin";
 
 export type Papel = "admin" | "secretaria" | "financeiro" | "vendedor" | "checkin";
 
@@ -20,8 +20,15 @@ function pessoaDev() {
   return process.env.DEV_AUTH_PESSOA_ID || null;
 }
 
+/** Por que alguém logado não entrou na área da equipe (aparece na tela de login). */
+export type MotivoSemAcesso = "sem-cadastro" | "erro-servidor";
+
 /** Usuário logado (ou null). Lê a sessão: chamar dentro de <Suspense> ou em route handler. */
 export async function usuarioAtual(): Promise<Usuario | null> {
+  return (await lerUsuario()).usuario;
+}
+
+async function lerUsuario(): Promise<{ usuario: Usuario | null; motivo?: MotivoSemAcesso }> {
   // Lê a sessão (cookies) ANTES de tocar no banco: assim o Next trata a página como
   // dinâmica e não tenta pré-renderizar no build (onde não há env do Supabase).
   let filtro: { col: "id" | "auth_user_id"; val: string } | null = null;
@@ -33,15 +40,25 @@ export async function usuarioAtual(): Promise<Usuario | null> {
     const { data } = await sb.auth.getUser();
     if (data.user) filtro = { col: "auth_user_id", val: data.user.id };
   }
-  if (!filtro) return null;
+  if (!filtro) return { usuario: null };
 
-  const { data: pessoa } = await supabaseAdmin()
+  const chave = conferirChaveServico();
+  if (chave !== "ok" && chave !== "desconhecida") {
+    console.error(`auth: SUPABASE_SERVICE_ROLE_KEY ${chave}`);
+    return { usuario: null, motivo: "erro-servidor" };
+  }
+
+  const { data: pessoa, error } = await supabaseAdmin()
     .from("pessoas")
     .select("id, nome, papeis(igreja_id, papel)")
     .eq(filtro.col, filtro.val)
     .maybeSingle();
-  if (!pessoa) return null;
-  return { pessoaId: pessoa.id, nome: pessoa.nome, papeis: (pessoa.papeis ?? []) as Usuario["papeis"] };
+  if (error) {
+    console.error("auth: falha ao ler pessoa", error.code, error.message);
+    return { usuario: null, motivo: "erro-servidor" };
+  }
+  if (!pessoa) return { usuario: null, motivo: "sem-cadastro" };
+  return { usuario: { pessoaId: pessoa.id, nome: pessoa.nome, papeis: (pessoa.papeis ?? []) as Usuario["papeis"] } };
 }
 
 export function temPapel(u: Usuario, igrejaId: string, papeis: Papel[]) {
@@ -54,8 +71,9 @@ export function igrejasDaEquipe(u: Usuario) {
 
 /** Para páginas: manda pro login se deslogado; 404 se sem papel (não revela que existe). */
 export async function exigirEquipePagina(igrejaId?: string, papeis: Papel[] = []) {
-  const u = await usuarioAtual();
-  if (!u) redirect("/login");
+  const { usuario: u, motivo } = await lerUsuario();
+  // Logado mas sem acesso: volta pro login explicando o porquê (senão parece que "não entrou")
+  if (!u) redirect(motivo ? `/login?motivo=${motivo}` : "/login");
   if (igrejaId ? !temPapel(u, igrejaId, papeis) : u.papeis.length === 0) notFound();
   return u;
 }
