@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 export function LoginForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -23,8 +21,9 @@ export function LoginForm() {
     }
     // ?volta=/celulas leva o líder de volta pra área dele (só caminhos internos)
     const volta = new URLSearchParams(window.location.search).get("volta");
-    router.push(volta && /^\/(?!\/)/.test(volta) ? volta : "/admin");
-    router.refresh();
+    // Navegação completa (não router.push + refresh): o refresh da /login cancelava a ida
+    // pra /admin e o botão ficava preso em "Entrando…". Assim o servidor já lê o cookie novo.
+    window.location.assign(volta && /^\/(?!\/)/.test(volta) ? volta : "/admin");
   }
 
   const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base";
