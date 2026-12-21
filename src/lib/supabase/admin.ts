@@ -11,3 +11,25 @@ export function supabaseAdmin() {
   if (!url || !key) throw new Error("Supabase não configurado (URL/SERVICE_ROLE_KEY)");
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
+
+/**
+ * Diz se SUPABASE_SERVICE_ROLE_KEY parece mesmo a chave secreta (sem expor o valor).
+ * Erro comum: colar a chave pública (anon/publishable) no lugar dela; aí o servidor
+ * não enxerga nada por causa do RLS e o login "volta" pra tela de entrar.
+ */
+export function conferirChaveServico(): "ok" | "ausente" | "chave-publica" | "desconhecida" {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!key) return "ausente";
+  if (key.startsWith("sb_secret_")) return "ok";
+  if (key.startsWith("sb_publishable_")) return "chave-publica";
+  const partes = key.split(".");
+  if (partes.length === 3) {
+    try {
+      const role = JSON.parse(Buffer.from(partes[1], "base64url").toString()).role;
+      return role === "service_role" ? "ok" : "chave-publica";
+    } catch {
+      return "desconhecida";
+    }
+  }
+  return "desconhecida";
+}
