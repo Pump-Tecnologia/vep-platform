@@ -44,3 +44,10 @@ Hierarquia rede > supervisão > célula; encontro semanal sem pausa de feriado; 
 
 ## Pendente (aguarda material da visão da igreja)
 Roteiro exato do encontro, módulos do Discipulado GUI, pontos de saúde do líder em treinamento (no lugar de regra de multiplicação), aulas e frequência mínima da escola, discipulado (agendado por disponibilidade), painel do supervisor e cadastro de redes.
+
+## 2ª parte (22/12, com conteúdo FICTÍCIO até chegar o material da igreja)
+- **Discipulado GUI**: `discipulados` (discipulador > discípulo, módulo atual) e `discipulado_encontros` (agendado ou realizado, sem agenda fixa). `concluir_modulo()` grava na trilha e avança pro próximo módulo. Tela `/celulas/discipulado`.
+- **Saúde do líder em treinamento**: `saude_criterios` por igreja (auto: presença na célula, pessoas geradas, trilha, frequência na escola, relatórios em dia; manual: notas 0-10 do supervisor) com meta e peso. `saude_detalhe(pessoa)` e view `saude_lideres_treinamento` (índice 0-100). Telas `/celulas/painel` (supervisão) e `/celulas/saude/[pessoa]`.
+- **Escola**: `gerar_aulas(turma)` monta o calendário; chamada e matrícula em `/escola/turma/[id]`; frequência sobre aulas dadas e aprovação sobre o total; aprovado conclui a etapa da trilha com o mesmo livro.
+- **Lembretes novos**: discipulado agendado (véspera), discipulado parado (21 dias sem encontro e nada agendado), aula amanhã (alunos + professores), 2+ faltas na escola (aluno + coordenador). O cron `/api/cron/notificacoes` roda células, discipulado e escola.
+- **Seed fictício** `supabase/seeds/celulas.sql`: 6 redes, 12 supervisões, 24 células, ~360 pessoas com 8 semanas de histórico, trilha (Encontro, GUI 1-4, Escola 1 e 2, Pastores), turma da Escola 1, critérios de saúde. Tudo marcado com "[teste]"/"(teste)"; limpeza no fim do arquivo.

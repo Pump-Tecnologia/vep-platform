@@ -30,10 +30,20 @@ async function Lista() {
       <Link href="/celulas/nova" className="rounded-lg border border-slate-300 bg-white px-3 py-2">Nova célula</Link>
     </nav>
   );
+  const sempre = (
+    <nav className="flex flex-wrap gap-2 text-sm">
+      <Link href="/celulas/discipulado" className="rounded-lg border border-slate-300 bg-white px-3 py-2">Discipulado</Link>
+      <Link href="/escola" className="rounded-lg border border-slate-300 bg-white px-3 py-2">Escola</Link>
+      {[...visiveis.values()].includes("supervisor") && (
+        <Link href="/celulas/painel" className="rounded-lg border border-slate-300 bg-white px-3 py-2">Painel da supervisão</Link>
+      )}
+    </nav>
+  );
   if (!visiveis.size)
     return (
       <>
         {atalhos}
+        {sempre}
         <p className="text-slate-600">Você ainda não lidera nem supervisiona nenhuma célula.</p>
       </>
     );
@@ -58,6 +68,7 @@ async function Lista() {
   return (
     <>
       {atalhos}
+      {sempre}
       {minhasPendencias.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium text-red-700">Relatórios pendentes</h2>
