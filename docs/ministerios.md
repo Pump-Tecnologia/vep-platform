@@ -37,3 +37,9 @@ Cron: `GET /api/cron/ministerios` com `Authorization: Bearer CRON_SECRET` a cada
 - `/ministerios/[id]`: agenda + montar mês (liderança)
 - `/ministerios/[id]/membros`, `/configuracoes`, `/musicas`
 - `/ministerios/compromissos/[id]`: escala, trocas, repertório, presença do ensaio
+
+## Dados fictícios
+`supabase/seeds/ministerios_demo.sql` (roda no `supabase db reset` e pode ser colado no SQL editor; é idempotente):
+Louvor com 15 pessoas, Mídia com 3, **Recepção como exemplo** da estrutura modelo, 12 músicas, 4 semanas de escala (2 publicadas, com confirmações e 1 recusa), repertório dos 2 próximos cultos e um ensaio na terça.
+Tudo marcado: pessoas com id `de300000-…` e sobrenome "Teste", músicas com tag `demo`, Recepção com descrição "EXEMPLO FICTÍCIO".
+Para apagar: `supabase/scripts/limpar_demo_ministerios.sql`.
