@@ -49,7 +49,7 @@ async function Pedido({
   const cobrancaValida = !!pagamento && (!pagamento.vencimento || pagamento.vencimento >= hoje);
   const evento = todas[0]?.eventos.nome ?? "Pedido";
   const novaVenda = balcao && todas[0] && (
-    <a href={`/admin/eventos/${todas[0].evento_id}/balcao`} className="rounded-xl border border-slate-900 py-3 text-center font-semibold">
+    <a href={`/painel/eventos/${todas[0].evento_id}/balcao`} className="rounded-xl border border-slate-900 py-3 text-center font-semibold">
       Nova venda no balcão
     </a>
   );

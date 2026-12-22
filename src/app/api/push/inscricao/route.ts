@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { pessoaAtualId } from "@/lib/celulas/sessao";
+import { usuarioAtual } from "@/lib/auth";
 
 const Inscricao = z.object({
   endpoint: z.url().max(1000),
@@ -10,7 +10,7 @@ const Inscricao = z.object({
 
 /** Registra o celular/navegador da pessoa logada para receber push. */
 export async function POST(req: NextRequest) {
-  const pessoaId = await pessoaAtualId();
+  const pessoaId = (await usuarioAtual())?.pessoaId;
   if (!pessoaId) return NextResponse.json({ error: "login necessário" }, { status: 401 });
   const corpo = Inscricao.safeParse(await req.json().catch(() => null));
   if (!corpo.success) return NextResponse.json({ error: "inscrição inválida" }, { status: 400 });
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const pessoaId = await pessoaAtualId();
+  const pessoaId = (await usuarioAtual())?.pessoaId;
   if (!pessoaId) return NextResponse.json({ error: "login necessário" }, { status: 401 });
   const { endpoint } = (await req.json().catch(() => ({}))) as { endpoint?: string };
   if (endpoint) await supabaseAdmin().from("push_inscricoes").delete().eq("endpoint", endpoint).eq("pessoa_id", pessoaId);

@@ -11,7 +11,7 @@ Plano completo: documento "App Vida e Paz: arquitetura e roadmap".
 
 ## O que já existe (Fase 1, Power Camp)
 
-- Banco multi-tenant (`supabase/migrations`): organizações (marca própria) > igrejas (sede e filiais), pessoas, vínculos, papéis, responsáveis; eventos, tipos de ingresso,
+- Banco multi-tenant (`supabase/migrations`): organizações (marca própria) > igrejas (sede e filiais), pessoas, vínculos, perfis e acessos, responsáveis; eventos, tipos de ingresso,
   lotes com virada automática (`lote_vigente`), preços, ônibus, quartos; pedidos genéricos (evento + loja), inscrições,
   autorização de menores, pagamentos, log de webhooks, check-ins idempotentes (fila offline).
 - `POST /api/inscricoes`: inscrição pública de família inteira, tipo de ingresso pela idade, autorização obrigatória para
@@ -20,10 +20,15 @@ Plano completo: documento "App Vida e Paz: arquitetura e roadmap".
 - `/e/[slug]`: página do evento com formulário mobile.
 - `/pedido/[id]`: PIX copia e cola, atualiza sozinha e mostra o QR de cada participante quando o pagamento cai.
 
-## Área da equipe (`/admin`)
+## Painel e app
 
-Login com e-mail e senha (Supabase Auth). A pessoa é ligada ao usuário por `pessoas.auth_user_id` e as permissões vêm de
-`papeis` (admin, secretaria, financeiro, vendedor, checkin) por igreja.
+- **`/painel`**: gestão. Um menu só com Pessoas, Células, Escola, Ministérios, Eventos, Loja, Financeiro e Configurações.
+- **`/app`**: o dia a dia do membro (início, célula, escala, escola, perfil), com instalação no celular.
+- Quem só tem o app cai no app depois do login; quem tem acesso de gestão cai no painel.
+
+Login com e-mail e senha (Supabase Auth), ligado por `pessoas.auth_user_id`. Permissões em [docs/painel.md](docs/painel.md).
+
+### Eventos no painel
 
 - **Painel do evento:** confirmados, pendentes, check-ins, recebido bruto e líquido, ocupação dos ônibus, alerta de menores
   sem autorização, lista com busca e filtro, exportação CSV (abre no Excel).
@@ -35,8 +40,8 @@ Login com e-mail e senha (Supabase Auth). A pessoa é ligada ao usuário por `pe
   para uma fila local que sobe quando a internet volta (idempotente). Bloqueia pendentes e pede confirmação para menor
   sem autorização.
 
-Criar o primeiro acesso: crie o usuário no Supabase Auth e rode
-`update pessoas set auth_user_id = '<uuid do auth>' where id = '<pessoa>'; insert into papeis values ('<pessoa>', '<igreja>', 'admin');`
+Criar o primeiro acesso (os outros saem de Configurações, Acessos): crie o usuário no Supabase Auth e rode
+`update pessoas set auth_user_id = '<uuid do auth>' where id = '<pessoa>'; select conceder_acesso('<pessoa>', '<igreja>', 'Administrador', true);`
 
 ## Rodando
 
@@ -54,6 +59,4 @@ com o mesmo token de `ASAAS_WEBHOOK_TOKEN` e os eventos de cobrança (PAYMENT_*)
 
 ## Próximos passos
 
-- Baixa manual de pendentes e cancelamento/reembolso pelo painel
-- Distribuição de quartos
 - Recuperação de pagamento pendente via WhatsApp

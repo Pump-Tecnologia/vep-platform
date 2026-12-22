@@ -1,7 +1,7 @@
 # Loja
 
 Venda de itens da igreja (camisetas, livros, acessórios, itens de evento) usando o mesmo
-`pedidos` / `itens_pedido` / `pagamentos` dos eventos. Uma loja por igreja, operada pelo papel `vendedor`.
+`pedidos` / `itens_pedido` / `pagamentos` dos eventos. Uma loja por igreja, operada por quem tem as permissões da área Loja.
 
 **Hoje: venda só no balcão (PDV).** A venda online (catálogo + checkout Asaas) está pronta, mas fica desligada por igreja em `lojas.venda_online` (padrão `false`). Desligada, `/loja/[igreja]` dá 404 e a API recusa.
 
@@ -10,11 +10,11 @@ Venda de itens da igreja (camisetas, livros, acessórios, itens de evento) usand
 |---|---|---|
 | `/loja/[igreja-slug]` | público | catálogo, carrinho e checkout (PIX, cartão à vista, boleto) |
 | `/loja/pedido/[id]` | público | status do pagamento; quando pago, QR + código de retirada |
-| `/admin/loja/[igreja]` | vendedor | produtos/estoque, atalhos, nº de pedidos a retirar |
-| `/admin/loja/[igreja]/produtos/novo`, `/produtos/[id]` | vendedor | cadastro com variações (tamanho/cor) e estoque, vínculo opcional com evento |
-| `/admin/loja/[igreja]/pdv` | vendedor | venda no balcão: dinheiro (com troco), maquininha (até 12x, grava em `pagamentos.parcelas`), PIX (QR Asaas na tela) |
-| `/admin/loja/[igreja]/retirada` | vendedor | busca por código ou QR e marca entregue |
-| `/admin/loja/[igreja]/caixa?dia=AAAA-MM-DD` | vendedor | fechamento do dia por forma e por vendedor |
+| `/painel/loja/[igreja]` | vendedor | produtos/estoque, atalhos, nº de pedidos a retirar |
+| `/painel/loja/[igreja]/produtos/novo`, `/produtos/[id]` | vendedor | cadastro com variações (tamanho/cor) e estoque, vínculo opcional com evento |
+| `/painel/loja/[igreja]/pdv` | vendedor | venda no balcão: dinheiro (com troco), maquininha (até 12x, grava em `pagamentos.parcelas`), PIX (QR Asaas na tela) |
+| `/painel/loja/[igreja]/retirada` | vendedor | busca por código ou QR e marca entregue |
+| `/painel/loja/[igreja]/caixa?dia=AAAA-MM-DD` | vendedor | fechamento do dia por forma e por vendedor |
 
 ## Regras
 - Preço e estoque são conferidos no banco (`criar_pedido_loja`), com lock nas variações: duas vendas simultâneas não vendem o mesmo último item.

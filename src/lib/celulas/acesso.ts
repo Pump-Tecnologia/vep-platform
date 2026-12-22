@@ -1,10 +1,13 @@
 import "server-only";
+import { cache } from "react";
+import type { Usuario } from "@/lib/auth";
+import { igrejasCom, pode, type Permissao } from "@/lib/permissoes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-export type Escopo = "lider" | "supervisor";
+export type Escopo = "lider" | "supervisor" | "leitura";
 
 /** Ids de estruturas (rede, supervisão...) que a pessoa lidera, com descendentes. */
-export async function estruturasDe(pessoaId: string): Promise<string[]> {
+export const estruturasDe = cache(async (pessoaId: string): Promise<string[]> => {
   const db = supabaseAdmin();
   const { data: raizes } = await db.from("estruturas").select("id").eq("responsavel_id", pessoaId).eq("ativa", true);
   const todas = new Set((raizes ?? []).map((r) => r.id));
@@ -15,59 +18,73 @@ export async function estruturasDe(pessoaId: string): Promise<string[]> {
     fronteira.forEach((id) => todas.add(id));
   }
   return [...todas];
-}
+});
 
-/** Células que a pessoa lidera (líder, em treinamento, anfitrião) ou supervisiona. */
-export async function celulasVisiveis(pessoaId: string): Promise<Map<string, Escopo>> {
-  const db = supabaseAdmin();
-  const [{ data: lidera }, estruturas] = await Promise.all([
-    db
-      .from("celula_participantes")
-      .select("celula_id")
-      .eq("pessoa_id", pessoaId)
-      .is("ate", null)
-      .in("funcao", ["lider", "lider_treinamento", "anfitriao"]),
-    estruturasDe(pessoaId),
-  ]);
-  const mapa = new Map<string, Escopo>();
-  if (estruturas.length) {
-    const { data } = await db.from("celulas").select("id").in("estrutura_id", estruturas).neq("status", "encerrada");
-    (data ?? []).forEach((c) => mapa.set(c.id, "supervisor"));
-  }
-  (lidera ?? []).forEach((c) => mapa.set(c.celula_id, "lider"));
-  return mapa;
-}
-
-export async function escopoNaCelula(pessoaId: string, celulaId: string): Promise<Escopo | null> {
-  return (await celulasVisiveis(pessoaId)).get(celulaId) ?? null;
-}
-
-/** Igrejas onde a pessoa é admin/secretaria (cadastro e publicação geral). */
-export async function igrejasSecretaria(pessoaId: string): Promise<string[]> {
+/** Células que a pessoa toca no dia a dia: líder, líder em treinamento ou anfitrião. É o que aparece no app. */
+export const celulasLideradas = cache(async (pessoaId: string): Promise<string[]> => {
   const { data } = await supabaseAdmin()
-    .from("papeis")
-    .select("igreja_id")
+    .from("celula_participantes")
+    .select("celula_id")
     .eq("pessoa_id", pessoaId)
-    .in("papel", ["admin", "secretaria"]);
-  return [...new Set((data ?? []).map((p) => p.igreja_id))];
+    .is("ate", null)
+    .in("funcao", ["lider", "lider_treinamento", "anfitriao"]);
+  return (data ?? []).map((c) => c.celula_id);
+});
+
+/**
+ * Filtro das células que a pessoa enxerga no painel: as da rede/supervisão dela
+ * mais as das igrejas do perfil. Serve pra qualquer tabela/view com estrutura_id
+ * e igreja_id (celulas, celulas_indicadores, saude_lideres_treinamento).
+ * null = não enxerga nenhuma.
+ */
+export async function filtroCelulas(u: Usuario, igrejas = igrejasCom(u.permissoes, ["celulas.ver", "celulas.editar"])) {
+  const estruturas = await estruturasDe(u.pessoaId);
+  const partes = [
+    estruturas.length ? `estrutura_id.in.(${estruturas.join(",")})` : null,
+    igrejas.length ? `igreja_id.in.(${igrejas.join(",")})` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(",") : null;
 }
 
-/** Pode publicar estudo / criar célula: secretaria da igreja ou responsável de alguma estrutura. */
-export async function gestao(pessoaId: string) {
-  const [igrejas, estruturas] = await Promise.all([igrejasSecretaria(pessoaId), estruturasDe(pessoaId)]);
+/** Alcance no painel sobre UMA célula. "leitura" = perfil só com celulas.ver. */
+const alcanceNoPainel = cache(async (u: Usuario, celulaId: string): Promise<"supervisor" | "leitura" | null> => {
+  const { data: c } = await supabaseAdmin().from("celulas").select("igreja_id, estrutura_id").eq("id", celulaId).maybeSingle();
+  if (!c) return null;
+  if (pode(u.permissoes, c.igreja_id, "celulas.editar") || (await estruturasDe(u.pessoaId)).includes(c.estrutura_id)) return "supervisor";
+  return pode(u.permissoes, c.igreja_id, "celulas.ver") ? "leitura" : null;
+});
+
+/** Como a pessoa vê esta célula em cada ambiente. No app, só a própria liderança conta. */
+export async function escopoNaCelula(u: Usuario, celulaId: string, ambiente: "app" | "painel"): Promise<Escopo | null> {
+  if (ambiente === "app") return (await celulasLideradas(u.pessoaId)).includes(celulaId) ? "lider" : null;
+  return alcanceNoPainel(u, celulaId);
+}
+
+/** Pode mudar algo na célula (relatório, pessoas, encontro)? Só leitura não pode. */
+export async function editaCelula(u: Usuario, celulaId: string) {
+  return (await celulasLideradas(u.pessoaId)).includes(celulaId) || (await supervisionaCelula(u, celulaId));
+}
+
+export async function supervisionaCelula(u: Usuario, celulaId: string) {
+  return (await alcanceNoPainel(u, celulaId)) === "supervisor";
+}
+
+/** Onde pode publicar estudo: igrejas inteiras (perfil) e redes que lidera. */
+export async function alcanceEstudos(u: Usuario) {
+  const igrejas = igrejasCom(u.permissoes, "celulas.estudos");
+  const estruturas = await estruturasDe(u.pessoaId);
   return { igrejas, estruturas, pode: igrejas.length > 0 || estruturas.length > 0 };
 }
 
-/** Estruturas onde a pessoa pode criar célula/estudo (as dela + todas das igrejas onde é secretaria). */
-export async function estruturasGeridas(pessoaId: string) {
-  const g = await gestao(pessoaId);
-  const db = supabaseAdmin();
+/** Redes e supervisões onde a pessoa pode criar célula ou publicar estudo. */
+export async function estruturasGeridas(u: Usuario, permissao: Permissao = "celulas.editar") {
+  const [minhas, igrejas] = [await estruturasDe(u.pessoaId), igrejasCom(u.permissoes, permissao)];
   const filtros = [
-    g.estruturas.length ? `id.in.(${g.estruturas.join(",")})` : null,
-    g.igrejas.length ? `igreja_id.in.(${g.igrejas.join(",")})` : null,
+    minhas.length ? `id.in.(${minhas.join(",")})` : null,
+    igrejas.length ? `igreja_id.in.(${igrejas.join(",")})` : null,
   ].filter(Boolean);
   if (!filtros.length) return [];
-  const { data } = await db
+  const { data } = await supabaseAdmin()
     .from("estruturas")
     .select("id, igreja_id, nome, nivel, publico")
     .eq("ativa", true)

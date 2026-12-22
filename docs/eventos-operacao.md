@@ -2,15 +2,15 @@
 
 Migração: `supabase/migrations/20261223000101_operacao_eventos.sql`.
 
-## Pedido (tela `/admin/pedidos/[id]`)
+## Pedido (tela `/painel/financeiro/pedidos/[id]`)
 
 | Ação | API | Papel |
 | --- | --- | --- |
-| Baixa manual (dinheiro, maquininha, PIX direto, isento; parcial ou total) | `POST /api/admin/pedidos/[id]/baixa` | financeiro, secretaria, vendedor |
-| Nova cobrança Asaas do saldo (cancela as anteriores, estende a reserva) | `POST /api/admin/pedidos/[id]/cobranca` | financeiro, secretaria, vendedor |
-| Cancelar pedido inteiro ou inscrições escolhidas (+ reembolso opcional) | `POST /api/admin/pedidos/[id]/cancelar` | financeiro, secretaria (reembolso só financeiro) |
-| Reembolso (Asaas primeiro, depois devolução em mãos) | `POST /api/admin/pedidos/[id]/reembolsar` | financeiro |
-| Transferir vaga para outra pessoa (mesmo tipo de ingresso, QR novo) | `POST /api/admin/inscricoes/[id]/transferir` | secretaria |
+| Baixa manual (dinheiro, maquininha, PIX direto, isento; parcial ou total) | `POST /api/painel/pedidos/[id]/baixa` | financeiro, secretaria, vendedor |
+| Nova cobrança Asaas do saldo (cancela as anteriores, estende a reserva) | `POST /api/painel/pedidos/[id]/cobranca` | financeiro, secretaria, vendedor |
+| Cancelar pedido inteiro ou inscrições escolhidas (+ reembolso opcional) | `POST /api/painel/pedidos/[id]/cancelar` | financeiro, secretaria (reembolso só financeiro) |
+| Reembolso (Asaas primeiro, depois devolução em mãos) | `POST /api/painel/pedidos/[id]/reembolsar` | financeiro |
+| Transferir vaga para outra pessoa (mesmo tipo de ingresso, QR novo) | `POST /api/painel/inscricoes/[id]/transferir` | secretaria |
 
 O comprador também gera novo PIX/boleto/cartão pela página do pedido (`POST /api/pedidos/[id]/cobranca`, até 5 por dia).
 
@@ -33,7 +33,7 @@ O app agenda; o n8n envia pelo provedor que for escolhido.
 
 Régua padrão (tabela `regua_pagamento`, por igreja): lembrete 2h depois do pedido e último aviso 12h antes de expirar, só entre 8h e 21h. Pagou ou cancelou: as mensagens pendentes são canceladas. Textos em `src/lib/whatsapp.ts`.
 
-## Quartos (tela `/admin/eventos/[id]/quartos`, aparece se o evento tem hospedagem)
+## Quartos (tela `/painel/eventos/[id]/quartos`, aparece se o evento tem hospedagem)
 
 - Cadastro: nome, capacidade, sexo (ou misto/família), bloco, "reservado equipe".
 - Distribuição automática (`POST .../quartos/distribuir`, `aplicar: false` simula): família (mesmo pedido com sexos diferentes ou com menor) vai junta para quarto misto; o resto vai para quarto do mesmo sexo, quem veio no mesmo pedido fica junto, e as idades parecidas ficam próximas. Quem já tem quarto não muda.
