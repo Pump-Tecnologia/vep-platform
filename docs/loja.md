@@ -27,7 +27,15 @@ Venda de itens da igreja (camisetas, livros, acessórios, itens de evento) usand
 - Venda rápida no balcão pode ir sem identificar o comprador (fica em "Consumidor (balcão)").
 
 ## Pendências conhecidas
-- Pagamento que cai **depois** do pedido expirar: o pagamento fica confirmado, mas o pedido segue `expirado` (estoque já foi devolvido). Precisa de decisão: reativar se tiver estoque ou estornar.
+- Pagamento que cai depois do pedido expirar: tratado em `20261223000101_operacao_eventos` (reativa e marca `requer_atencao` pra conferir estoque).
 - Oferecer produtos no checkout da inscrição: a igreja disse que não por enquanto (`produtos.evento_id` fica só como vínculo).
 - Uma loja por igreja: Davi vai confirmar.
 - Foto do produto é link; upload pro Supabase Storage fica pra depois.
+
+## Dados fictícios
+`supabase/seeds/loja.sql` cria uma loja de demonstração na sede: 11 produtos (1 inativo) com 21 variações,
+2 vendedores, ~50 vendas de balcão nos últimos 14 dias (datas relativas a quando o seed roda), parcelas na
+maquininha, 4 pedidos pagos aguardando retirada e 1 PIX pendente segurando estoque.
+Todo id fictício começa com `f1c7`. Para limpar antes de cadastrar os produtos reais:
+`supabase/scripts/remover_ficticio_loja.sql`.
+Login de dev como vendedora: `DEV_AUTH_PESSOA_ID=f1c70000-0000-0000-0000-0000000000a1`.
