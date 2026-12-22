@@ -9,6 +9,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/admin" className="font-semibold">
             {PRODUTO.nome} · Equipe
           </Link>
+          <nav className="flex gap-4 text-sm font-medium text-slate-600">
+            <Link href="/admin">Eventos</Link>
+            <Link href="/admin/loja">Loja</Link>
+          </nav>
         </div>
       </header>
       <div className="mx-auto w-full max-w-5xl flex-1 p-4">{children}</div>

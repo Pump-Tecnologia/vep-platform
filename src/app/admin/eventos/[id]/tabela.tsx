@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { brl } from "@/lib/format";
+import Link from "next/link";
 import type { ItemRoster } from "@/lib/roster";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -57,6 +58,7 @@ export function TabelaInscricoes({ itens }: { itens: ItemRoster[] }) {
               <th className="p-3">Origem</th>
               <th className="p-3">Valor</th>
               <th className="p-3">Ônibus</th>
+              <th className="p-3">Quarto</th>
               <th className="p-3">Check-in</th>
             </tr>
           </thead>
@@ -64,7 +66,9 @@ export function TabelaInscricoes({ itens }: { itens: ItemRoster[] }) {
             {filtrados.map((i) => (
               <tr key={i.id} className="border-b border-slate-100 last:border-0">
                 <td className="p-3">
-                  <span className="font-medium">{i.nome}</span>
+                  <Link href={`/admin/pedidos/${i.pedido_id}`} className="font-medium underline-offset-2 hover:underline">
+                    {i.nome}
+                  </Link>
                   {i.menor && (
                     <span className={`ml-2 text-xs ${i.autorizacao ? "text-slate-500" : "text-amber-700"}`}>
                       menor{i.autorizacao ? "" : " · sem autorização"}
@@ -82,6 +86,7 @@ export function TabelaInscricoes({ itens }: { itens: ItemRoster[] }) {
                 </td>
                 <td className="p-3">{brl(i.valor_centavos)}</td>
                 <td className="p-3">{i.onibus ?? "-"}</td>
+                <td className="p-3">{i.quarto ?? "-"}</td>
                 <td className="p-3">
                   {i.checkin_em
                     ? new Date(i.checkin_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })

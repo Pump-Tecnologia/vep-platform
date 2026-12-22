@@ -25,7 +25,7 @@ async function Painel({ params }: { params: PageProps<"/admin/eventos/[id]">["pa
   const pode = (p: Parameters<typeof temPapel>[2]) => temPapel(u, evento.igreja_id, p);
 
   const db = supabaseAdmin();
-  const [itens, { data: onibus }, { data: pagamentos }] = await Promise.all([
+  const [itens, { data: onibus }, { data: pagamentos }, { data: atencao }] = await Promise.all([
     rosterDoEvento(id),
     db.from("onibus").select("id, nome, capacidade").eq("evento_id", id).order("nome"),
     db
@@ -33,6 +33,12 @@ async function Painel({ params }: { params: PageProps<"/admin/eventos/[id]">["pa
       .select("valor_centavos, valor_liquido_centavos, status, pedidos!inner(inscricoes!inner(evento_id))")
       .eq("pedidos.inscricoes.evento_id", id)
       .in("status", ["confirmado", "recebido"]),
+    db
+      .from("pedidos")
+      .select("id, requer_atencao, comprador:pessoas!pedidos_comprador_id_fkey(nome), inscricoes!inner(evento_id)")
+      .eq("inscricoes.evento_id", id)
+      .not("requer_atencao", "is", null)
+      .limit(50),
   ]);
 
   const ativos = itens.filter((i) => i.status !== "cancelada");
@@ -56,9 +62,11 @@ async function Painel({ params }: { params: PageProps<"/admin/eventos/[id]">["pa
   ];
 
   const acoes = [
+    pode(["secretaria"]) && { href: `/admin/eventos/${id}/editar`, rotulo: "Editar evento" },
     pode(["vendedor", "secretaria"]) && { href: `/admin/eventos/${id}/balcao`, rotulo: "Venda no balcão" },
     pode(["checkin", "secretaria"]) && { href: `/admin/eventos/${id}/checkin`, rotulo: "Check-in" },
     pode(["secretaria"]) && { href: `/admin/eventos/${id}/importar`, rotulo: "Importar planilha" },
+    evento.tem_hospedagem && pode(["secretaria"]) && { href: `/admin/eventos/${id}/quartos`, rotulo: "Quartos" },
     pode(["secretaria", "financeiro"]) && { href: `/api/admin/eventos/${id}/export`, rotulo: "Exportar CSV" },
   ].filter(Boolean) as { href: string; rotulo: string }[];
 
@@ -69,6 +77,17 @@ async function Painel({ params }: { params: PageProps<"/admin/eventos/[id]">["pa
           ← Eventos
         </Link>
         <h1 className="text-2xl font-semibold">{evento.nome}</h1>
+        <p className="text-sm text-slate-500">
+          {evento.status}
+          {evento.status !== "rascunho" && (
+            <>
+              {" · "}
+              <a href={`/e/${evento.slug}`} target="_blank" rel="noreferrer" className="underline">
+                página de inscrição
+              </a>
+            </>
+          )}
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -113,6 +132,16 @@ async function Painel({ params }: { params: PageProps<"/admin/eventos/[id]">["pa
         </section>
       )}
 
+      {pode(["financeiro", "secretaria"]) && (atencao ?? []).length > 0 && (
+        <section className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
+          <p className="font-semibold">Pedidos que precisam de atenção</p>
+          {(atencao ?? []).map((p) => (
+            <Link key={p.id} href={`/admin/pedidos/${p.id}`} className="block underline">
+              {(p.comprador as unknown as { nome: string }).nome}: {p.requer_atencao}
+            </Link>
+          ))}
+        </section>
+      )}
       <TabelaInscricoes itens={itens} />
     </div>
   );

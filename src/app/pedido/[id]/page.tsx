@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { brl } from "@/lib/format";
-import { AutoRefresh, CopiarPix } from "./cliente";
+import { AutoRefresh, CopiarPix, NovaCobranca } from "./cliente";
 
 export const metadata = { title: "Seu pedido" };
 
@@ -32,18 +32,24 @@ async function Pedido({
   const { data: pedido } = await db
     .from("pedidos")
     .select(
-      "id, status, valor_centavos, inscricoes(evento_id, id, codigo, status, pessoas(nome), tipos_ingresso(nome), eventos(nome)), pagamentos(forma, status, invoice_url, pix_copia_cola, pix_qr_base64, parcelas, created_at)",
+      "id, status, valor_centavos, expira_em, inscricoes(evento_id, id, codigo, status, pessoas(nome), tipos_ingresso(nome), eventos(nome)), pagamentos(forma, status, gateway, vencimento, invoice_url, pix_copia_cola, pix_qr_base64, parcelas, created_at)",
     )
     .eq("id", id)
     .maybeSingle();
   if (!pedido) notFound();
 
   type Insc = { evento_id: string; id: string; codigo: string; status: string; pessoas: { nome: string }; tipos_ingresso: { nome: string }; eventos: { nome: string } };
-  const inscricoes = pedido.inscricoes as unknown as Insc[];
-  const pagamento = [...(pedido.pagamentos ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
-  const evento = inscricoes[0]?.eventos.nome ?? "Pedido";
-  const novaVenda = balcao && inscricoes[0] && (
-    <a href={`/admin/eventos/${inscricoes[0].evento_id}/balcao`} className="rounded-xl border border-slate-900 py-3 text-center font-semibold">
+  const todas = pedido.inscricoes as unknown as Insc[];
+  const inscricoes = todas.filter((i) => i.status !== "cancelada");
+  // Cobrança em aberto mais recente (pode ter sido trocada por uma nova)
+  const pagamento = [...(pedido.pagamentos ?? [])]
+    .filter((p) => p.gateway === "asaas" && p.status === "pendente")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const cobrancaValida = !!pagamento && (!pagamento.vencimento || pagamento.vencimento >= hoje);
+  const evento = todas[0]?.eventos.nome ?? "Pedido";
+  const novaVenda = balcao && todas[0] && (
+    <a href={`/admin/eventos/${todas[0].evento_id}/balcao`} className="rounded-xl border border-slate-900 py-3 text-center font-semibold">
       Nova venda no balcão
     </a>
   );
@@ -85,14 +91,21 @@ async function Pedido({
       <p className="text-slate-600">
         {evento} · {inscricoes.length} participante(s) · <strong>{brl(pedido.valor_centavos)}</strong>
       </p>
-      {pagamento?.forma === "PIX" && pagamento.pix_qr_base64 && (
+      {pedido.expira_em && (
+        <p className="text-sm text-slate-500">
+          Vaga reservada até{" "}
+          {new Date(pedido.expira_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}.
+        </p>
+      )}
+      {!cobrancaValida && <p className="rounded-xl bg-amber-50 p-3 text-amber-900">A cobrança anterior venceu. Escolha como pagar:</p>}
+      {cobrancaValida && pagamento?.forma === "PIX" && pagamento.pix_qr_base64 && (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`data:image/png;base64,${pagamento.pix_qr_base64}`} alt="QR code PIX" width={240} height={240} />
           {pagamento.pix_copia_cola && <CopiarPix codigo={pagamento.pix_copia_cola} />}
         </div>
       )}
-      {pagamento?.invoice_url && (
+      {cobrancaValida && pagamento?.invoice_url && (
         <a
           href={pagamento.invoice_url}
           target="_blank"
@@ -102,6 +115,7 @@ async function Pedido({
           {pagamento.forma === "CREDIT_CARD" ? "Pagar com cartão" : pagamento.forma === "BOLETO" ? "Abrir boleto" : "Abrir fatura"}
         </a>
       )}
+      {!balcao && <NovaCobranca pedidoId={pedido.id} formaAtual={cobrancaValida ? pagamento!.forma : null} />}
       <p className="text-center text-sm text-slate-500">Esta página atualiza sozinha quando o pagamento cair.</p>
       {novaVenda}
     </div>

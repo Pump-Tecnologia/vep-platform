@@ -11,10 +11,17 @@ interface Item {
   tipo: string;
   status: "pendente" | "confirmada";
   onibus: string | null;
+  quarto: string | null;
   menor: boolean;
   autorizacao: boolean;
   restricoes: string | null;
   checkin_em: string | null;
+}
+
+interface Autorizacao {
+  responsavel_nome: string;
+  parentesco: string;
+  responsavel_cpf?: string;
 }
 
 interface Pendente {
@@ -22,6 +29,12 @@ interface Pendente {
   inscricao_id: string;
   ponto: string;
   feito_em: string;
+  autorizacao?: Autorizacao;
+}
+
+interface Recusado {
+  nome: string;
+  motivo: string;
 }
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -57,6 +70,7 @@ export function CheckinApp({ eventoId, nome }: { eventoId: string; nome: string 
   const [selecionado, setSelecionado] = useState<Item | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [camera, setCamera] = useState(false);
+  const [recusados, setRecusados] = useState<Recusado[]>([]);
   const video = useRef<HTMLVideoElement>(null);
 
   const baixarLista = useCallback(async () => {
@@ -82,15 +96,31 @@ export function CheckinApp({ eventoId, nome }: { eventoId: string; nome: string 
         body: JSON.stringify({ checkins: atual.slice(0, 500) }),
       });
       if (!res.ok) return;
-      const { resultados } = (await res.json()) as { resultados: { client_id: string }[] };
+      const { resultados } = (await res.json()) as { resultados: { client_id: string; status: string; motivo?: string }[] };
       const enviados = new Set(resultados.map((r) => r.client_id));
+      // Servidor recusou (cancelada, pendente, menor sem autorização): desfaz no aparelho e avisa
+      const bloqueados = resultados.filter((r) => r.status === "bloqueado" || r.status === "invalido");
+      if (bloqueados.length) {
+        const lista = ler<{ itens: Item[] }>(kRoster, { itens: [] }).itens;
+        const feitosAtuais = ler<Record<string, string>>(kFeitos, {});
+        const novos: Recusado[] = [];
+        for (const b of bloqueados) {
+          const p = atual.find((x) => x.client_id === b.client_id);
+          if (!p) continue;
+          delete feitosAtuais[p.inscricao_id];
+          novos.push({ nome: lista.find((i) => i.id === p.inscricao_id)?.nome ?? "Inscrição", motivo: b.motivo ?? "Não encontrada" });
+        }
+        localStorage.setItem(kFeitos, JSON.stringify(feitosAtuais));
+        setFeitos(feitosAtuais);
+        setRecusados((r) => [...novos, ...r]);
+      }
       const resto = ler<Pendente[]>(kFila, []).filter((p) => !enviados.has(p.client_id));
       localStorage.setItem(kFila, JSON.stringify(resto));
       setFila(resto);
     } catch {
       /* tenta de novo no próximo ciclo */
     }
-  }, [eventoId, kFila]);
+  }, [eventoId, kFila, kRoster, kFeitos]);
 
   useEffect(() => {
     const primeira = setTimeout(baixarLista, 0);
@@ -114,8 +144,14 @@ export function CheckinApp({ eventoId, nome }: { eventoId: string; nome: string 
 
   const jaEntrou = (i: Item) => feitos[i.id] ?? i.checkin_em;
 
-  function confirmar(i: Item) {
-    const p: Pendente = { client_id: crypto.randomUUID(), inscricao_id: i.id, ponto: "chegada", feito_em: new Date().toISOString() };
+  function confirmar(i: Item, autorizacao?: Autorizacao) {
+    const p: Pendente = {
+      client_id: crypto.randomUUID(),
+      inscricao_id: i.id,
+      ponto: "chegada",
+      feito_em: new Date().toISOString(),
+      ...(autorizacao && { autorizacao }),
+    };
     const novaFila = [...ler<Pendente[]>(kFila, []), p];
     localStorage.setItem(kFila, JSON.stringify(novaFila));
     setFila(novaFila);
@@ -189,6 +225,19 @@ export function CheckinApp({ eventoId, nome }: { eventoId: string; nome: string 
       </div>
 
       {aviso && <p className="rounded-lg bg-slate-900 p-3 text-center font-semibold text-white">{aviso}</p>}
+      {recusados.length > 0 && (
+        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          <p className="font-semibold">Check-in recusado pelo sistema:</p>
+          {recusados.map((r, k) => (
+            <p key={k}>
+              {r.nome}: {r.motivo}
+            </p>
+          ))}
+          <button className="mt-1 underline" onClick={() => setRecusados([])}>
+            ok
+          </button>
+        </div>
+      )}
 
       <button
         onClick={() => setCamera((c) => !c)}
@@ -238,10 +287,11 @@ function Detalhe({
 }: {
   item: Item;
   entrouEm: string | null;
-  onConfirmar: (i: Item) => void;
+  onConfirmar: (i: Item, autorizacao?: Autorizacao) => void;
   onFechar: () => void;
 }) {
-  const [responsavelOk, setResponsavelOk] = useState(false);
+  const [aut, setAut] = useState<Autorizacao>({ responsavel_nome: "", parentesco: "", responsavel_cpf: "" });
+  const autOk = aut.responsavel_nome.trim().length >= 3 && aut.parentesco.trim().length >= 2;
   const pendente = item.status !== "confirmada";
   const faltaAutorizacao = item.menor && !item.autorizacao;
   const cor = pendente ? "border-red-500 bg-red-50" : entrouEm ? "border-amber-500 bg-amber-50" : "border-emerald-500 bg-emerald-50";
@@ -253,15 +303,34 @@ function Detalhe({
         <p className="text-slate-600">
           {item.tipo}
           {item.onibus && ` · ${item.onibus}`}
+          {item.quarto && ` · ${item.quarto}`}
         </p>
         {item.restricoes && <p className="text-sm">Restrições: {item.restricoes}</p>}
         {pendente && <p className="font-semibold text-red-700">Pagamento pendente. Encaminhar para o balcão.</p>}
         {!pendente && entrouEm && <p className="font-semibold text-amber-800">Já fez check-in às {hora(entrouEm)}.</p>}
         {!pendente && !entrouEm && faltaAutorizacao && (
-          <label className="flex items-start gap-2 rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
-            <input type="checkbox" className="mt-1" checked={responsavelOk} onChange={(e) => setResponsavelOk(e.target.checked)} />
-            Menor sem autorização no sistema. Confirmei a autorização assinada ou o responsável presente.
-          </label>
+          <div className="flex flex-col gap-2 rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
+            <p>Menor sem autorização no sistema. Registre o responsável que assinou/está presente:</p>
+            <input
+              className="rounded border border-amber-300 bg-white px-2 py-1.5"
+              placeholder="Nome do responsável"
+              value={aut.responsavel_nome}
+              onChange={(e) => setAut({ ...aut, responsavel_nome: e.target.value })}
+            />
+            <input
+              className="rounded border border-amber-300 bg-white px-2 py-1.5"
+              placeholder="Parentesco (mãe, pai, tio…)"
+              value={aut.parentesco}
+              onChange={(e) => setAut({ ...aut, parentesco: e.target.value })}
+            />
+            <input
+              className="rounded border border-amber-300 bg-white px-2 py-1.5"
+              placeholder="CPF do responsável (opcional)"
+              inputMode="numeric"
+              value={aut.responsavel_cpf}
+              onChange={(e) => setAut({ ...aut, responsavel_cpf: e.target.value })}
+            />
+          </div>
         )}
         <div className="flex gap-2">
           <button onClick={onFechar} className="flex-1 rounded-xl border border-slate-300 py-3 font-semibold">
@@ -269,8 +338,8 @@ function Detalhe({
           </button>
           {!pendente && !entrouEm && (
             <button
-              disabled={faltaAutorizacao && !responsavelOk}
-              onClick={() => onConfirmar(item)}
+              disabled={faltaAutorizacao && !autOk}
+              onClick={() => onConfirmar(item, faltaAutorizacao ? { ...aut, responsavel_cpf: aut.responsavel_cpf || undefined } : undefined)}
               className="flex-1 rounded-xl bg-emerald-600 py-3 font-semibold text-white disabled:opacity-40"
             >
               Confirmar entrada

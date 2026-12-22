@@ -21,6 +21,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/api/admin/event
         Forma: i.forma ?? "",
         Valor: (i.valor_centavos / 100).toFixed(2).replace(".", ","),
         Onibus: i.onibus ?? "",
+        Quarto: i.quarto ?? "",
         Menor: i.menor ? "sim" : "",
         Autorizacao: i.menor ? (i.autorizacao ? "ok" : "pendente") : "",
         Restricoes: i.restricoes ?? "",

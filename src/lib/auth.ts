@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect, notFound } from "next/navigation";
+import { connection } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { conferirChaveServico, supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -29,6 +30,9 @@ export async function usuarioAtual(): Promise<Usuario | null> {
 }
 
 async function lerUsuario(): Promise<{ usuario: Usuario | null; motivo?: MotivoSemAcesso }> {
+  // Sempre na hora do request: o cliente do Supabase lê Date.now() e o Next 16
+  // reclama ("unstable value while prerendering") se isso cair no pré-render.
+  await connection();
   // Lê a sessão (cookies) ANTES de tocar no banco: assim o Next trata a página como
   // dinâmica e não tenta pré-renderizar no build (onde não há env do Supabase).
   let filtro: { col: "id" | "auth_user_id"; val: string } | null = null;

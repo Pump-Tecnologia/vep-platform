@@ -30,3 +30,7 @@ insert into precos (lote_id, tipo_ingresso_id, valor_centavos) values
 
 insert into onibus (evento_id, nome, cidade_saida, capacidade) values
   ('00000000-0000-0000-0000-0000000000e1', 'Ônibus 1', 'Governador Valadares', 46);
+
+-- Ministério de Louvor da sede (funções e agenda padrão)
+select criar_ministerio_louvor('00000000-0000-0000-0000-000000000001');
+select criar_ministerio_midia('00000000-0000-0000-0000-000000000001');
