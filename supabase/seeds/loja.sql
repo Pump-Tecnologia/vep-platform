@@ -9,8 +9,8 @@ on conflict (igreja_id) do nothing;
 
 -- Equipe da loja (login de dev: DEV_AUTH_PESSOA_ID=f1c70000-0000-0000-0000-0000000000a1)
 insert into pessoas (id, nome, telefone, email) values
-  ('f1c70000-0000-0000-0000-0000000000a1', 'Ana Vendedora (fictícia)', '33999990001', 'ana.loja@exemplo.com'),
-  ('f1c70000-0000-0000-0000-0000000000a2', 'Bruno Caixa (fictício)',   '33999990002', 'bruno.loja@exemplo.com');
+  ('f1c70000-0000-0000-0000-0000000000a1', 'Ana Vendedora (fictícia)', '00999990001', 'ana.loja@exemplo.com'),
+  ('f1c70000-0000-0000-0000-0000000000a2', 'Bruno Caixa (fictício)',   '00999990002', 'bruno.loja@exemplo.com');
 insert into vinculos (pessoa_id, igreja_id, status) values
   ('f1c70000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', 'membro'),
   ('f1c70000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000001', 'membro');
@@ -21,11 +21,11 @@ insert into papeis (pessoa_id, igreja_id, papel) values
 -- Compradores
 insert into pessoas (id, nome, telefone) values
   ('f1c70000-0000-0000-0000-0000000000b0', 'Consumidor (balcão)', null),
-  ('f1c70000-0000-0000-0000-0000000000b1', 'Maria Souza (fictícia)',    '33988880001'),
-  ('f1c70000-0000-0000-0000-0000000000b2', 'João Pereira (fictício)',   '33988880002'),
-  ('f1c70000-0000-0000-0000-0000000000b3', 'Carla Mendes (fictícia)',   '33988880003'),
-  ('f1c70000-0000-0000-0000-0000000000b4', 'Pedro Lima (fictício)',     '33988880004'),
-  ('f1c70000-0000-0000-0000-0000000000b5', 'Lucas Andrade (fictício)',  '33988880005');
+  ('f1c70000-0000-0000-0000-0000000000b1', 'Maria Souza (fictícia)',    '00988880001'),
+  ('f1c70000-0000-0000-0000-0000000000b2', 'João Pereira (fictício)',   '00988880002'),
+  ('f1c70000-0000-0000-0000-0000000000b3', 'Carla Mendes (fictícia)',   '00988880003'),
+  ('f1c70000-0000-0000-0000-0000000000b4', 'Pedro Lima (fictício)',     '00988880004'),
+  ('f1c70000-0000-0000-0000-0000000000b5', 'Lucas Andrade (fictício)',  '00988880005');
 
 -- ---------------------------------------------------------------------
 -- Catálogo
@@ -145,5 +145,7 @@ values ('f1c70000-0000-0000-0002-000000000001', 'f1c70000-0000-0000-0000-0000000
 update variacoes set estoque = estoque - 2 where id = 'f1c70000-0000-0000-0000-0000000d0011';
 insert into pagamentos (pedido_id, gateway, forma, status, valor_centavos, asaas_payment_id, vencimento)
 values ('f1c70000-0000-0000-0002-000000000001', 'asaas', 'PIX', 'pendente', 12000, 'pay_ficticio_pendente', current_date);
+-- Nunca existiu na Asaas: marcado como já resolvido lá pra o cron não tentar apagar quando expirar
+update pagamentos set asaas_cancelado_em = now(), observacao = 'Fictício: não existe na Asaas' where asaas_payment_id = 'pay_ficticio_pendente';
 
 drop table _vendas, _itens_venda, _itens_agrup;

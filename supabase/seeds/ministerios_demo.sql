@@ -69,7 +69,7 @@ begin
   loop
     insert into pessoas (id, nome, telefone, data_nascimento)
     values (('de300000-0000-4000-8000-' || lpad(r.num::text, 12, '0'))::uuid, r.nome,
-            '339900000' || lpad(r.num::text, 2, '0'), date '1995-01-01' + (r.num * 37))
+            '009900000' || lpad(r.num::text, 2, '0'), date '1995-01-01' + (r.num * 37))
     on conflict (id) do nothing;
     insert into vinculos (pessoa_id, igreja_id, status)
     values (('de300000-0000-4000-8000-' || lpad(r.num::text, 12, '0'))::uuid, v_igreja, 'membro')

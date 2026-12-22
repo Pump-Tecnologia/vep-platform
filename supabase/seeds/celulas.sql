@@ -77,7 +77,7 @@ begin
   for r in select * from jsonb_array_elements(redes) loop
     seq := seq + 1;
     insert into pessoas (nome, telefone, sexo) values
-      ('Pr. ' || nomes_m[1 + (seq * 3) % 20] || ' ' || sobrenomes[1 + seq % 15] || ' (teste)', '3390000' || lpad((seq)::text, 4, '0'), 'M')
+      ('Pr. ' || nomes_m[1 + (seq * 3) % 20] || ' ' || sobrenomes[1 + seq % 15] || ' (teste)', '0090000' || lpad((seq)::text, 4, '0'), 'M')
       returning id into pid;
     insert into vinculos (pessoa_id, igreja_id, status) values (pid, ig, 'membro');
     insert into estruturas (igreja_id, nivel, nome, publico, responsavel_id)
@@ -86,7 +86,7 @@ begin
     for s in 1..2 loop
       seq := seq + 1;
       insert into pessoas (nome, telefone, sexo) values
-        (nomes_m[1 + (seq * 7) % 20] || ' ' || sobrenomes[1 + (seq * 2) % 15] || ' (teste)', '3390000' || lpad(seq::text, 4, '0'), 'M')
+        (nomes_m[1 + (seq * 7) % 20] || ' ' || sobrenomes[1 + (seq * 2) % 15] || ' (teste)', '0090000' || lpad(seq::text, 4, '0'), 'M')
         returning id into pid;
       insert into vinculos (pessoa_id, igreja_id, status) values (pid, ig, 'membro');
       insert into estruturas (igreja_id, pai_id, nivel, nome, publico, responsavel_id)
@@ -113,7 +113,7 @@ begin
             case when coalesce(sx, (array['M','F'])[1 + seq % 2]::sexo) = 'M'
                  then nomes_m[1 + floor(random() * 20)::int] else nomes_f[1 + floor(random() * 20)::int] end
               || ' ' || sobrenomes[1 + floor(random() * 15)::int] || ' (teste)',
-            '3390000' || lpad(seq::text, 4, '0'),
+            '0090000' || lpad(seq::text, 4, '0'),
             coalesce(sx, (array['M','F'])[1 + seq % 2]::sexo),
             current_date - (idade * 365 + floor(random() * 365)::int))
           returning id into pid;
@@ -171,7 +171,7 @@ begin
             (select array_agg(m) from unnest(membros) m where random() < 0.6 + (ncel % 4) * 0.1),
             case when random() < 0.35 then jsonb_build_array(jsonb_build_object(
               'nome', nomes_f[1 + floor(random() * 20)::int] || ' Visitante (teste)',
-              'telefone', '3391' || lpad(floor(random() * 9999999)::text, 7, '0'))) else '[]'::jsonb end,
+              'telefone', '0091' || lpad(floor(random() * 9999999)::text, 7, '0'))) else '[]'::jsonb end,
             (random() < 0.15)::int::smallint,
             (2000 + floor(random() * 8000))::int, null, null, lider);
         end loop;
