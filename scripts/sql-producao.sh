@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Gera os SQLs pra colar no SQL Editor do Supabase de produção:
+#   producao-dev.sql              migrações 2026122x + grants do service_role + Louvor/Mídia
+#   dados-ficticios-producao.sql  seeds fictícios de todos os módulos, com a igreja buscada pelo slug
+# Uso: scripts/sql-producao.sh [pasta-de-saida]   (padrão: /tmp)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+OUT="${1:-/tmp}"
+SEDE="(select id from igrejas where slug = 'vida-e-paz-sede')"
+GRANTS="grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;"
+
+{
+  echo "-- vep-platform: leva a branch dev pra produção. Gerado por scripts/sql-producao.sh em $(date +%F)."
+  echo "-- Rodar UMA vez no SQL Editor do Supabase ANTES de mergear dev -> main. Se der erro, nada é aplicado."
+  echo; echo "begin;"; echo; echo "$GRANTS"
+  echo "alter default privileges in schema public grant all on tables to service_role;"
+  echo "alter default privileges in schema public grant all on sequences to service_role;"
+  echo "alter default privileges in schema public grant execute on functions to service_role;"
+  for m in supabase/migrations/2026122[1-9]*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
+  echo; echo "-- permissões nas tabelas novas (garantia)"; echo "$GRANTS"
+  echo; echo "-- Louvor e Mídia já criados em cada igreja cadastrada"
+  echo "select criar_ministerio_louvor(id), criar_ministerio_midia(id) from igrejas;"
+  echo; echo "commit;"
+} > "$OUT/producao-dev.sql"
+
+{
+  echo "-- vep-platform: DADOS FICTÍCIOS de todos os módulos, pra produção. Gerado por scripts/sql-producao.sh em $(date +%F)."
+  echo "-- Rodar UMA vez DEPOIS do producao-dev.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
+  echo; echo "begin;"
+  echo; echo "-- ===== seeds/celulas.sql ====="; sed "s/'00000000-0000-0000-0000-000000000001'/$SEDE/g" supabase/seeds/celulas.sql
+  # Power Camp antes da loja (a loja tem produto ligado ao evento)
+  echo; echo "-- ===== scripts/power-camp-ficticio.sql ====="; sed -n '/^do \$\$/,/^end \$\$;/p' supabase/scripts/power-camp-ficticio.sql
+  for f in loja ministerios_demo; do
+    echo; echo "-- ===== seeds/$f.sql ====="; sed "s/'00000000-0000-0000-0000-000000000001'/$SEDE/g" "supabase/seeds/$f.sql"
+  done
+  echo; echo "$GRANTS"; echo; echo "commit;"
+} > "$OUT/dados-ficticios-producao.sql"
+
+echo "Gerados em $OUT: producao-dev.sql, dados-ficticios-producao.sql"

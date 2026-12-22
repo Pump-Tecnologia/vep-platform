@@ -57,8 +57,10 @@ Régua padrão (tabela `regua_pagamento`, por igreja): lembrete 2h depois do ped
 
 Enquanto a equipe não manda os dados reais, o evento roda com dados de teste:
 
-- `supabase/seeds/power-camp-ficticio.sql`: cria o Power Camp 2027 em **rascunho** (fora do site público) com tipos, 3 lotes, preços, 2 ônibus + 1 van, 26 quartos (blocos A masculino, B feminino, C famílias e 2 de equipe) e 117 inscrições em 78 pedidos: pagos, sinal parcial, pendentes, expirado, cancelado, famílias e menores com e sem autorização. Ninguém tem quarto, pra testar a distribuição.
-- `supabase/seeds/power-camp-planilha-ficticia.xlsx`: 14 linhas pra testar o importador (tem 1 duplicada de propósito, menor e linhas sem valor pago).
-- `supabase/seeds/remover-power-camp-ficticio.sql`: apaga inscritos, pedidos e pessoas fictícias e mantém o evento pra ser editado com os dados reais.
+- `supabase/scripts/power-camp-ficticio.sql`: cria o Power Camp 2027 em **rascunho** (fora do site público) com tipos, 3 lotes, preços, 2 ônibus + 1 van, 26 quartos (blocos A masculino, B feminino, C famílias e 2 de equipe) e 117 inscrições em 78 pedidos: pagos, sinal parcial, pendentes, expirado, cancelado, famílias e menores com e sem autorização. Ninguém tem quarto, pra testar a distribuição.
+- `supabase/scripts/power-camp-planilha-ficticia.xlsx`: 14 linhas pra testar o importador (tem 1 duplicada de propósito, menor e linhas sem valor pago).
+- `supabase/scripts/remover-power-camp-ficticio.sql`: apaga inscritos, pedidos e pessoas fictícias e mantém o evento pra ser editado com os dados reais.
 
 Pessoas fictícias têm id `f1c7f1c7-…` e telefone com DDD 00 (não existe), então nenhuma mensagem de WhatsApp chega em gente de verdade.
+
+Em produção (igreja com id aleatório), use `scripts/sql-producao.sh`: gera o `producao-dev.sql` (migrações) e o `dados-ficticios-producao.sql` (fictícios de células, Power Camp, loja e ministérios). Pra apagar tudo de teste: `supabase/scripts/remover-dados-ficticios.sql`. Os arquivos de `supabase/scripts/` não rodam no `db reset`.
