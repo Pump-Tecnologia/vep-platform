@@ -10,7 +10,7 @@ export const metadata = { title: "Editar produto" };
 
 export default function EditarProdutoPage({ params }: PageProps<"/painel/loja/[igreja]/produtos/[produto]">) {
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="w-full max-w-xl">
       <Suspense fallback={<Carregando />}>
         <Editar params={params} />
       </Suspense>

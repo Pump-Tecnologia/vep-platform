@@ -7,7 +7,7 @@ export const metadata = { title: "Retirada" };
 
 export default function RetiradaPage({ params }: PageProps<"/painel/loja/[igreja]/retirada">) {
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="w-full max-w-xl">
       <Suspense fallback={<Carregando />}>
         <Retirada params={params} />
       </Suspense>

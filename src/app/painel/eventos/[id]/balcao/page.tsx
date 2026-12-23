@@ -10,7 +10,7 @@ export const metadata = { title: "Venda no balcão" };
 
 export default function BalcaoPage({ params }: PageProps<"/painel/eventos/[id]/balcao">) {
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="w-full max-w-xl">
       <Suspense fallback={<Carregando />}>
         <Balcao params={params} />
       </Suspense>

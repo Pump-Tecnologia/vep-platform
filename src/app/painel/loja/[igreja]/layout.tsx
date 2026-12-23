@@ -24,10 +24,10 @@ async function Topo({ params }: { params: Promise<{ igreja: string }> }) {
     : { data: [] };
   const n = new Set((aRetirar ?? []).map((i) => i.pedido_id)).size;
   const abas = [
-    vende && { href: `${base}/pdv`, nome: "Vender", icone: "balcao" },
-    vende && { href: `${base}/retirada`, nome: "Retirada", icone: "entregar", n },
-    pode(usuario.permissoes, igreja.id, "loja.produtos") && { href: `${base}/produtos`, nome: "Produtos", icone: "produtos" },
-    pode(usuario.permissoes, igreja.id, "loja.caixa") && { href: `${base}/caixa`, nome: "Caixa", icone: "caixa" },
+    vende && { href: `${base}/pdv`, nome: "Vender" },
+    vende && { href: `${base}/retirada`, nome: "Retirada", n },
+    pode(usuario.permissoes, igreja.id, "loja.produtos") && { href: `${base}/produtos`, nome: "Produtos" },
+    pode(usuario.permissoes, igreja.id, "loja.caixa") && { href: `${base}/caixa`, nome: "Caixa" },
   ].filter(Boolean) as Aba[];
-  return <Faixa titulo="Loja" sobre={igreja.nome} arte="loja" abas={abas} />;
+  return <Faixa titulo="Loja" sobre={igreja.nome} abas={abas} />;
 }

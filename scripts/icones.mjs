@@ -19,7 +19,7 @@ const ICONES = {
   mais_opcoes: "dots-nine", mural: "megaphone-simple", cuidado: "heart", oracao: "hands-praying", batismo: "drop", visita: "house-line", servir: "hand-heart", contribuir: "hand-coins", familia: "users-four",
   relogio: "clock", semsinal: "wifi-slash", assistir: "youtube-logo", instagram: "instagram-logo", livro: "book", acessorio: "coffee", sacola: "bag", crianca: "baby", conferir: "user-check",
   central: "gauge", programacao: "clock", comunicados: "megaphone", logistica: "bus", refeicao: "fork-knife", tarefas: "list-checks", equipe: "users-four", arquivo: "paperclip", imprimir: "printer",
-  repetir: "repeat", lider: "crown-simple", auxiliar: "star-half", caixaVazia: "square", caixaFeita: "check-square", informacoes: "info", equipeSo: "lock-simple", mochila: "backpack", regra: "scroll", conversa: "chat-circle",
+  subir: "arrow-up-right", repetir: "repeat", lider: "crown-simple", auxiliar: "star-half", caixaVazia: "square", caixaFeita: "check-square", informacoes: "info", equipeSo: "lock-simple", mochila: "backpack", regra: "scroll", conversa: "chat-circle",
   // desenhos dos eventos (src/lib/evento-visual.ts)
   fogo: "flame", pomba: "bird", montanha: "mountains", microfone: "microphone-stage", coracao: "heart", flor: "flower-lotus", criancas: "balloon", cruz: "cross", estrela: "star",
 };
@@ -28,5 +28,5 @@ const caminho = (nome, peso) => {
   const svg = readFileSync(new URL(`../node_modules/@phosphor-icons/core/assets/${peso}/${nome}${peso === "regular" ? "" : `-${peso}`}.svg`, import.meta.url), "utf8");
   return [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]).join("");
 };
-const linhas = Object.entries(ICONES).map(([k, n]) => `  ${k}: [${JSON.stringify(caminho(n, "bold"))}, ${JSON.stringify(caminho(n, "fill"))}],`);
+const linhas = Object.entries(ICONES).map(([k, n]) => `  ${k}: [${JSON.stringify(caminho(n, "regular"))}, ${JSON.stringify(caminho(n, "fill"))}],`);
 writeFileSync(new URL("../src/components/icones.ts", import.meta.url), `// Gerado por scripts/icones.mjs. Não editar à mão.\n// Ícones Phosphor (MIT). [traço, cheio]\nexport const ICONES = {\n${linhas.join("\n")}\n} as const;\n`);

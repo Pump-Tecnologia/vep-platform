@@ -3,6 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { Acao, AcaoAbre } from "@/components/acao";
 import { AcaoSegura } from "@/components/acao-segura";
+import { Avatar } from "@/components/avatar";
 import { Icone } from "@/components/icone";
 import { useFormulario } from "@/components/usar-formulario";
 import { apagarTarefa, criarTarefa, marcarTarefa } from "./acoes";
@@ -20,17 +21,14 @@ export function ListaTarefas({ tarefas, alvo, hoje, edita }: { tarefas: Tarefa[]
   return (
     <section className="lado">
       <h2>Tarefas{vista.length > 0 && <span>{feitas}/{vista.length}</span>}</h2>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col">
         {[...vista].sort((a, b) => Number(a.feita) - Number(b.feita)).map((t) => (
           <li key={t.id} className="tarefa" data-feita={t.feita || undefined}>
             <button type="button" role="checkbox" aria-checked={t.feita} disabled={!edita} onClick={() => iniciar(async () => { marcar(t.id); await marcarTarefa(t.id, !t.feita); })}>
-              <Icone nome={t.feita ? "caixaFeita" : "caixaVazia"} cheio={t.feita} className="h-6 w-6 text-cor" />
-              <span className="min-w-0">
-                <span className="tarefa-nome">{t.titulo}</span>
-                {(t.prazo || t.responsavel) && !t.feita && (
-                  <span className={`block text-sm ${t.prazo && t.prazo < hoje ? "text-erro" : "text-suave"}`}>{[t.prazo && dia(t.prazo), t.responsavel].filter(Boolean).join(", ")}</span>
-                )}
-              </span>
+              <span className="caixa">{t.feita && <Icone nome="salvar" />}</span>
+              <span className="tarefa-nome">{t.titulo}</span>
+              {t.prazo && !t.feita && <span className={`text-sm ${t.prazo < hoje ? "text-erro" : "text-suave"}`}>{dia(t.prazo)}</span>}
+              {t.responsavel && <span title={t.responsavel}><Avatar nome={t.responsavel} /><span className="sr-only">{t.responsavel}</span></span>}
             </button>
             {edita && <form action={apagarTarefa}><input type="hidden" name="id" value={t.id} /><AcaoSegura icone="remover" rotulo="Apagar" tom="perigo" /></form>}
           </li>

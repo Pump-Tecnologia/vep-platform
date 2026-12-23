@@ -17,11 +17,11 @@ async function Topo() {
   const { u } = await exigirArea("celulas");
   const base = "/painel/celulas";
   const abas: Aba[] = [
-    { href: base, nome: "Células", icone: "celulas", exata: true },
-    { href: `${base}/redes`, nome: "Redes", icone: "redes" },
-    { href: `${base}/lideres`, nome: "Líderes em treinamento", icone: "lideres" },
-    { href: `${base}/consolidacao`, nome: "Consolidação", icone: "consolidacao" },
+    { href: base, nome: "Células", exata: true },
+    { href: `${base}/redes`, nome: "Redes" },
+    { href: `${base}/lideres`, nome: "Líderes em treinamento" },
+    { href: `${base}/consolidacao`, nome: "Consolidação" },
   ];
-  if ((await alcanceEstudos(u)).pode) abas.push({ href: `${base}/estudos`, nome: "Estudos", icone: "estudos" });
-  return <Faixa titulo="Células" arte="celulas" abas={abas} />;
+  if ((await alcanceEstudos(u)).pode) abas.push({ href: `${base}/estudos`, nome: "Estudos" });
+  return <Faixa titulo="Células" abas={abas} />;
 }

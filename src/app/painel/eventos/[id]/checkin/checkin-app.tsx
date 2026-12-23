@@ -210,7 +210,7 @@ export function CheckinApp({ eventoId }: { eventoId: string }) {
   const presentes = confirmados.filter((i) => jaEntrou(i)).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div className="flex w-full max-w-xl flex-col gap-4">
       <div>
         <p className="text-sm text-suave">
           {presentes} de {confirmados.length} presentes ·{" "}

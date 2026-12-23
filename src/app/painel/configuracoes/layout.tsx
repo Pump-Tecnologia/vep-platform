@@ -14,5 +14,5 @@ export default function ConfigLayout({ children }: LayoutProps<"/painel/configur
 
 async function Topo() {
   const { u } = await exigirArea("config");
-  return <Faixa titulo="Configurações" arte="config" abas={SECOES_CONFIG(u.permissoes)} />;
+  return <Faixa titulo="Configurações" abas={SECOES_CONFIG(u.permissoes)} />;
 }

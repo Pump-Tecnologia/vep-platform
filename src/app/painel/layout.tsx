@@ -1,23 +1,24 @@
+import "./painel.css";
+import type { Viewport } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
 import type { Achado } from "./busca";
-import { Icone } from "@/components/icone";
 import { Busca } from "@/components/painel/busca";
 import { MENU } from "@/components/painel/menu";
+import { MenuLateral, type ItemMenu } from "@/components/painel/menu-lateral";
 import { SeletorIgreja } from "@/components/painel/seletor-igreja";
-import { Trilho, type ItemTrilho } from "@/components/painel/trilho";
 import { exigirPainel, igrejasDoPainel } from "@/lib/painel";
 import { pendencias, proximosEventos } from "@/lib/pendencias";
 import { igrejasCom, type Permissao } from "@/lib/permissoes";
 import { PRODUTO } from "@/lib/produto";
 
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 export const metadata = { title: { default: "Painel", template: `%s | Painel ${PRODUTO.nome}` } };
 
-/** Casca do painel: o trilho das frentes e, ao lado, a frente aberta. Cada página confere a própria permissão: o trilho só esconde. */
+/** Casca do painel: o menu e, ao lado, a frente aberta. Cada página confere a própria permissão: o menu só esconde. */
 export default function PainelLayout({ children }: LayoutProps<"/painel">) {
   return (
     <div className="painel" data-espaco="igreja">
-      <Suspense fallback={<div className="trilho-vaga"><div className="trilho" /></div>}><Frentes /></Suspense>
+      <Suspense fallback={<div className="menu" />}><Frentes /></Suspense>
       {children}
     </div>
   );
@@ -33,28 +34,22 @@ async function Frentes() {
   const { u, areas } = await exigirPainel();
   const [{ lista, atual }, fila, eventos] = await Promise.all([igrejasDoPainel(u), pendencias(u), areas.has("eventos") ? proximosEventos(u) : []]);
   const conta = (a: string) => fila.filter((p) => p.area === a).reduce((s, p) => s + p.n, 0);
-  const itens: ItemTrilho[] = [
-    { href: "/painel", nome: "Visão geral", espaco: "igreja" },
-    ...eventos.map((e): ItemTrilho => ({ href: `/painel/eventos/${e.id}`, nome: e.nome, espaco: "evento", cor: e.cor, icone: e.icone })),
-    ...MENU.filter((m) => areas.has(m.area)).map((m): ItemTrilho => ({ href: m.href, nome: m.nome, espaco: m.area, n: conta(m.area) })),
+  const itens: ItemMenu[] = [
+    { href: "/painel", nome: "Início", espaco: "igreja" },
+    ...MENU.filter((m) => areas.has(m.area)).map((m): ItemMenu => ({ href: m.href, nome: m.nome, espaco: m.area, n: conta(m.area) })),
   ];
   const destinos: Achado[] = [
-    ...itens.slice(1).map((i): Achado => ({ espaco: i.espaco, nome: i.nome, href: i.href, cor: i.cor, icone: i.icone })),
+    ...eventos.map((e): Achado => ({ espaco: "evento", nome: e.nome, href: `/painel/eventos/${e.id}`, cor: e.cor, icone: e.icone })),
+    ...itens.slice(1).map((i): Achado => ({ espaco: i.espaco, nome: i.nome, href: i.href })),
     ...CRIAR.filter(([p]) => igrejasCom(u.permissoes, p).length).map(([, d]) => d),
   ];
   return (
-    <Trilho
+    <MenuLateral
       itens={itens}
-      topo={<Busca destinos={destinos} />}
-      base={
-        <>
-          {lista.length > 1 && <SeletorIgreja igrejas={lista} atual={atual?.id ?? null} />}
-          <Link href="/app" className="trilho-item" aria-label="Ir pro app">
-            <span className="bloco"><Icone nome="app" className="h-6 w-6" /></span>
-            <span className="nome">Ir pro app</span>
-          </Link>
-        </>
-      }
+      eventos={eventos.map((e) => ({ id: e.id, nome: e.nome, cor: e.cor, cheio: e.inscreve && e.vagas ? Math.round((e.confirmados / e.vagas) * 100) : null }))}
+      criaEvento={igrejasCom(u.permissoes, "eventos.editar").length > 0}
+      pessoa={u.nome}
+      topo={<><SeletorIgreja igrejas={lista} atual={atual?.id ?? null} /><Busca destinos={destinos} /></>}
     />
   );
 }

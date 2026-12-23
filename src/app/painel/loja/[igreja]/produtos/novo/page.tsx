@@ -8,7 +8,7 @@ export const metadata = { title: "Novo produto" };
 
 export default function NovoProdutoPage({ params }: PageProps<"/painel/loja/[igreja]/produtos/novo">) {
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="w-full max-w-xl">
       <Suspense fallback={<Carregando />}>
         <Novo params={params} />
       </Suspense>

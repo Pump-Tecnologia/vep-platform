@@ -10,4 +10,4 @@ export const iconeEvento = (icone: string | null | undefined): NomeIcone =>
   (ICONES_EVENTO as readonly string[]).includes(icone ?? "") ? (icone as NomeIcone) : "evento";
 
 /** Pinta o espaço com a cor do evento. Sem cor, vale a do tema. */
-export const corEvento = (cor: string | null | undefined) => (cor ? ({ "--cor": cor } as React.CSSProperties) : undefined);
+export const corEvento = (cor: string | null | undefined) => (cor ? ({ "--cor-evento": cor } as React.CSSProperties) : undefined);

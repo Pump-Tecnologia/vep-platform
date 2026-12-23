@@ -42,13 +42,12 @@ export function Busca({ destinos }: { destinos: Achado[] }) {
 
   return (
     <>
-      <button type="button" className="trilho-item" onClick={() => caixa.current?.showModal()} aria-label="Buscar" aria-keyshortcuts="Control+K">
-        <span className="bloco"><Icone nome="buscar" className="h-6 w-6" /></span>
-        <span className="nome">Buscar</span>
+      <button type="button" className="menu-item menu-busca" data-dica="Buscar" onClick={() => caixa.current?.showModal()} aria-label="Buscar" aria-keyshortcuts="Control+K">
+        <Icone nome="buscar" />
       </button>
       <dialog ref={caixa} className="busca" aria-label="Buscar" onClose={() => setQ("")} onClick={(e) => e.target === e.currentTarget && fechar()}>
         <div className="busca-campo">
-          <Icone nome="buscar" className="h-6 w-6" />
+          <Icone nome="buscar" />
           <input
             autoFocus
             type="search"

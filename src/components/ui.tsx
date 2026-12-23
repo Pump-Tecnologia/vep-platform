@@ -22,10 +22,10 @@ export function Espaco({ area, cor, estreito, children }: { area: EspacoId | "ev
   return <main className={`espaco ${estreito ? "espaco-estreito" : ""}`} data-espaco={area} style={corEvento(cor)}>{children}</main>;
 }
 
-/** Faixa de cor no topo. Dentro de .miolo (tela que já tem faixa) vira só o título. children = ações. */
+/** Topo da tela. No app é uma faixa de cor; no painel é neutro, com as abas em cima. Dentro de .miolo (tela que já tem faixa) vira só o título. children = ações. */
 export function Faixa({ titulo, sobre, voltar, arte, abas, children }: { titulo: string; sobre?: React.ReactNode; voltar?: string; arte?: NomeIcone; abas?: Aba[]; children?: React.ReactNode }) {
   return (
-    <header className="faixa">
+    <header className={`faixa ${abas ? "faixa-com-abas" : ""}`}>
       {arte && <Icone nome={arte} cheio className="faixa-arte" />}
       <div className="faixa-topo">
         {voltar && <Acao href={voltar} icone="voltar" rotulo="Voltar" tom="faixa" />}
@@ -33,7 +33,7 @@ export function Faixa({ titulo, sobre, voltar, arte, abas, children }: { titulo:
           <h1>{titulo}</h1>
           {sobre && <p className="faixa-sobre">{sobre}</p>}
         </div>
-        {children && <div className="flex items-center gap-2">{children}</div>}
+        {children && <div className="faixa-acoes">{children}</div>}
       </div>
       {abas && <Abas abas={abas} />}
     </header>

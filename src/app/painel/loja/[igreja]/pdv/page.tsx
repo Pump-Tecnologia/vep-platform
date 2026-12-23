@@ -8,7 +8,7 @@ export const metadata = { title: "PDV" };
 
 export default function PdvPage({ params }: PageProps<"/painel/loja/[igreja]/pdv">) {
   return (
-    <div className="mx-auto w-full max-w-xl">
+    <div className="w-full max-w-xl">
       <Suspense fallback={<Carregando />}>
         <Pdv params={params} />
       </Suspense>

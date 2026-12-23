@@ -1,31 +1,30 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Icone } from "@/components/icone";
+import { CartaoEvento } from "@/components/painel/cartao-evento";
 import { MENU } from "@/components/painel/menu";
 import { Carregando, Espaco, Faixa, FaixaVazia, ICONE_ESPACO } from "@/components/ui";
 import type { Usuario } from "@/lib/auth";
 import { filtroCelulas } from "@/lib/celulas/acesso";
-import { daquiADias, hojeBR } from "@/lib/datas";
-import { corEvento, iconeEvento } from "@/lib/evento-visual";
-import { brl } from "@/lib/format";
+import { daquiADias, diaDe, hojeBR } from "@/lib/datas";
+import { brl, periodo } from "@/lib/format";
 import { ministeriosDoPainel } from "@/lib/ministerios/acesso";
 import { exigirPainel, igrejasDoPainel, igrejasFiltradas } from "@/lib/painel";
 import { pendencias, proximosEventos } from "@/lib/pendencias";
 import type { AreaId } from "@/lib/permissoes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-/** Pra quem cuida de uma frente ou de todas: o que está parado, em ordem, e o número de cada frente. */
+/** Pra quem cuida de uma frente ou de todas: os eventos que vêm, o que está parado, em ordem, e o número de cada frente. */
 export default function VisaoGeralPage() {
   return (
     <Espaco area="igreja">
       <Suspense fallback={<FaixaVazia />}><Topo /></Suspense>
-      <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
-        <section className="min-w-0">
+      <div className="flex flex-col gap-3">
+        <Suspense fallback={<Carregando />}><Eventos /></Suspense>
+        <div className="grid items-start gap-3 lg:grid-cols-[1.4fr_1fr]">
           <Suspense fallback={<Carregando />}><Fila /></Suspense>
-        </section>
-        <section className="min-w-0">
-          <Suspense fallback={<Carregando />}><Mosaico /></Suspense>
-        </section>
+          <Suspense fallback={<Carregando />}><Frentes /></Suspense>
+        </div>
       </div>
     </Espaco>
   );
@@ -34,7 +33,14 @@ export default function VisaoGeralPage() {
 async function Topo() {
   const { u } = await exigirPainel();
   const { lista, atual } = await igrejasDoPainel(u);
-  return <Faixa titulo={atual?.nome ?? (lista.length === 1 ? lista[0].nome : "Igreja toda")} arte="igreja" />;
+  return <Faixa titulo={atual?.nome ?? (lista.length === 1 ? lista[0].nome : "Igreja toda")} />;
+}
+
+async function Eventos() {
+  const { u, areas } = await exigirPainel();
+  const eventos = areas.has("eventos") ? await proximosEventos(u) : [];
+  if (!eventos.length) return null;
+  return <div className="cartoes cartoes-cheio">{eventos.map((e) => <CartaoEvento key={e.id} e={e} sobre={periodo(diaDe(e.inicio), diaDe(e.fim))} />)}</div>;
 }
 
 async function Fila() {
@@ -42,19 +48,17 @@ async function Fila() {
   const fila = await pendencias(u);
   if (!fila.length) {
     return (
-      <div className="flex items-center gap-4 py-6 text-lg font-semibold">
-        <Icone nome="feito" cheio className="h-12 w-12 text-cor" />Tudo em dia
-      </div>
+      <section className="lado"><h2><Icone nome="feito" />Tudo em dia</h2></section>
     );
   }
   return (
-    <>
-      <h2 className="mb-3 text-xl">Esperando você</h2>
+    <section className="lado">
+      <h2>Esperando você</h2>
       <ul className="fila">
         {fila.map((p) => (
           <li key={p.titulo + p.href}>
             <Link href={p.href} data-espaco={p.area}>
-              <span className="ladrilho"><Icone nome={ICONE_ESPACO[p.area]} cheio /></span>
+              <span className="ladrilho"><Icone nome={ICONE_ESPACO[p.area]} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{p.titulo}</span>
                 {p.detalhe && <span className="block truncate text-sm text-suave">{p.detalhe}</span>}
@@ -64,7 +68,7 @@ async function Fila() {
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 }
 
@@ -105,23 +109,15 @@ const NUMERO: Partial<Record<AreaId, (u: Usuario) => Promise<[string | number, s
   },
 };
 
-async function Mosaico() {
+async function Frentes() {
   const { u, areas } = await exigirPainel();
   const minhas = MENU.filter((m) => areas.has(m.area) && NUMERO[m.area]);
-  const [eventos, ...numeros] = await Promise.all([areas.has("eventos") ? proximosEventos(u) : [], ...minhas.map((m) => NUMERO[m.area]!(u))]);
+  const numeros = await Promise.all(minhas.map((m) => NUMERO[m.area]!(u)));
   return (
-    <div className="mosaico">
-      {eventos.map((e, i) => (
-        <Link key={e.id} href={`/painel/eventos/${e.id}`} data-espaco="evento" style={corEvento(e.cor)} className={i ? "" : "largo"}>
-          <Icone nome={iconeEvento(e.icone)} cheio />
-          <strong>{e.dias ? `${e.dias} ${e.dias === 1 ? "dia" : "dias"}` : "É hoje"}</strong>
-          <span>{e.nome}{e.inscreve && `, ${e.confirmados} confirmados`}</span>
-        </Link>
-      ))}
+    <div className="grid grid-cols-2 gap-3">
       {minhas.map((m, i) => (
-        <Link key={m.area} href={m.href} data-espaco={m.area} aria-label={`${m.nome}: ${numeros[i][0]} ${numeros[i][1]}`}>
-          <Icone nome={ICONE_ESPACO[m.area]} cheio />
-          <strong className={String(numeros[i][0]).length > 9 ? "!text-2xl" : ""}>{numeros[i][0]}</strong>
+        <Link key={m.area} href={m.href} className="bloco-numero" aria-label={`${m.nome}: ${numeros[i][0]} ${numeros[i][1]}`}>
+          <strong>{numeros[i][0]}</strong>
           <span>{numeros[i][1]}</span>
         </Link>
       ))}

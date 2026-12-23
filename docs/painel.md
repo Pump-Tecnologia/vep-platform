@@ -18,7 +18,7 @@
 ## Criar uma área nova
 1. Acrescente em `AREAS` (`src/lib/permissoes.ts`) e no menu.
 2. Páginas em `src/app/painel/<area>`, com `exigirArea` ou `exigirPermissao`.
-3. Azulejo na visão geral (`NUMERO` em `src/app/painel/page.tsx`) e, se a área gera trabalho pra alguém, uma linha em `src/lib/pendencias.ts`: é a fila "Esperando você" e o número no trilho.
+3. Número na visão geral (`NUMERO` em `src/app/painel/page.tsx`) e, se a área gera trabalho pra alguém, uma linha em `src/lib/pendencias.ts`: é a fila "Esperando você" e o número no menu.
 4. Cor em `src/app/tema.css` (`[data-espaco=…]`), ícone em `ICONE_ESPACO` (`src/components/ui.tsx`) e `<Espaco area>` no layout da área.
 5. Tabela nova: policy com `tem_permissao(igreja_id, '{area.acao}')`.
 
@@ -31,14 +31,18 @@
 - Linha marcada `so_equipe` (programação e informações) nunca aparece no app.
 
 ## Visual
-Regras do Davi, valem até o layout final:
-- Nada separado por linha e nada de borda simples. Quem separa é espaço e bloco de cor.
+Direção escolhida pelo Davi em 23/12/2026: painel neutro, tudo de um evento em uma tela só, com os lugares desenhados. O próximo passo é a programação de arrastar.
+
+Regras, valem até o layout final:
+- Nada separado por linha e nada de borda simples. Quem separa é espaço e bloco cinza claro no fundo branco.
 - Sem texto explicando a tela. Se precisa explicar, a tela está errada.
-- Botão é ícone. Texto só quando é dado (valor, quantidade).
-- Cada frente é um espaço com cor e desenho próprios.
+- Botão é ícone. Texto só quando é dado (valor, quantidade) ou nome de seção.
+- Preto é ação e escolha. Cor só aparece pra dizer de qual evento é (`--destaque`) ou que algo pede atenção (vermelho e amarelo).
+- Letra pequena: 13px no corpo, 14px no título de bloco, 23px no título da tela, 30px ou mais só em número que importa.
 
 Onde trocar:
-- Cores, cantos e a cor de cada espaço: `src/app/tema.css`. Nenhuma tela usa cor fixa.
+- Painel: `src/app/painel/painel.css`. Cores, cantos e a escala de texto ficam no começo; as classes `text-*` das telas seguem de lá.
+- App e páginas públicas: `src/app/tema.css` (uma cor por frente) e `globals.css`.
 - Fonte: uma linha em `src/app/layout.tsx`.
 - Ícones: mapa em `scripts/icones.mjs`, depois `node scripts/icones.mjs` (gera `src/components/icones.ts`).
 
@@ -46,4 +50,7 @@ Peças:
 - `Acao` (`src/components/acao.tsx`): todo botão e link de ação. O `rotulo` é obrigatório: vira dica no mouse e nome pro leitor de tela.
 - `AcaoSegura`: pro que não tem volta fácil ou avisa gente. O primeiro toque pergunta, o segundo faz.
 - `Faixa`, `Abas`, `Cartao`, `Numeros`, `Tabela`, `Situacao` e `Vazio` em `src/components/ui.tsx` e `abas.tsx`.
+- Bloco com título: `<section className="lado"><h2>`. O botão do canto é um `AcaoAbre` dentro de `lado-abre` ou uma `Acao` com `lado-ir`.
+- `MenuLateral` (`src/components/painel/menu-lateral.tsx`): frentes com o que está parado, eventos abertos com o quanto das vagas já foi.
+- `MapaDeLugares` (`src/modulos/eventos/mapa.tsx`): quartos em leque e ônibus. Em tela estreita, ou com mais quartos do que cabe no leque, vira grade.
 - Busca geral (Ctrl K): `src/app/painel/busca.ts`, já filtrada por permissão.

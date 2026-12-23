@@ -35,7 +35,7 @@ async function Editar({ params }: { params: PageProps<"/painel/eventos/[id]/edit
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div className="flex w-full max-w-3xl flex-col gap-4">
       <EventoEditor inicial={inicial} igrejas={igreja ? [igreja] : []} eventoId={id} temInscricoes={(count ?? 0) > 0} />
     </div>
   );

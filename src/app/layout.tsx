@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import { Host_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Dica } from "@/components/dica";
 import { PRODUTO } from "@/lib/produto";
 
 // Fonte do sistema: pra trocar, troque o import e esta linha. As cores ficam em tema.css.
-const fonte = Schibsted_Grotesk({ variable: "--fonte", subsets: ["latin"] });
+const fonte = Host_Grotesk({ variable: "--fonte", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: PRODUTO.nome, template: `%s | ${PRODUTO.nome}` },
