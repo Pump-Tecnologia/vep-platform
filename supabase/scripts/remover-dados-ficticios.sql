@@ -14,6 +14,10 @@ delete from evento_programacao where id::text like 'f1c7e7e7-%';
 delete from evento_informacoes where id::text like 'f1c7e7e7-%';
 delete from tarefas where id::text like 'f1c7e7e7-%';
 
+-- ===== App: mural e pedidos =====
+delete from comunicados where id::text like 'f1c7a9a9-%';
+delete from solicitacoes where id::text like 'f1c7a9a9-%';
+
 -- ===== Power Camp =====
 create temp table _pf_pessoas on commit drop as
   select id from pessoas

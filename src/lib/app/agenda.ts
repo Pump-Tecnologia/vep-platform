@@ -14,6 +14,22 @@ export interface ItemAgenda {
   longo?: boolean;
 }
 
+interface Culto { titulo: string; inicio: string; fim: string | null; local: string | null }
+/** Recepção marca 19h e Louvor 19h30 pro mesmo culto. Culto da manhã e da noite ficam separados. */
+const mesmoCulto = (a: Culto, b: Culto) => a.titulo === b.titulo && Math.abs(Date.parse(a.inicio) - Date.parse(b.inicio)) < 2 * 36e5;
+
+/** Um item por culto, no horário que mais ministérios usam. Empatou, vale o mais tarde: quem serve chega antes. */
+function cultosUnicos(todos: Culto[]) {
+  const grupos: Culto[][] = [];
+  for (const c of todos) {
+    const g = grupos.find((x) => mesmoCulto(x[0], c));
+    if (g) g.push(c);
+    else grupos.push([c]);
+  }
+  const vezes = (g: Culto[], c: Culto) => g.filter((x) => x.inicio === c.inicio).length;
+  return grupos.map((g) => g.reduce((a, b) => (vezes(g, b) > vezes(g, a) || (vezes(g, b) === vezes(g, a) && b.inicio > a.inicio) ? b : a)));
+}
+
 /** Tudo que tem data pra pessoa, num lugar só: cultos, eventos, célula, escala, aula e discipulado. */
 export const agendaDaPessoa = cache(async (pessoaId: string, dias = 45): Promise<ItemAgenda[]> => {
   const db = supabaseAdmin();
@@ -26,7 +42,7 @@ export const agendaDaPessoa = cache(async (pessoaId: string, dias = 45): Promise
   ]);
   const minhasTurmas = [...new Set([...ensino, ...(turmas ?? []).map((t) => t.turma_id)])];
   const [{ data: compromissos }, { data: escalas }, { data: encontros }, { data: aulas }, { data: discipulado }] = await Promise.all([
-    // Cultos vêm da agenda dos ministérios: o mesmo culto aparece em vários, fica um
+    // Cultos vêm da agenda dos ministérios: o mesmo culto aparece em vários
     db.from("compromissos").select("titulo, inicio, fim, local, ministerios!inner(igreja_id)").in("ministerios.igreja_id", igrejas.map((i) => i.id)).eq("tipo", "culto").eq("cancelado", false).gte("inicio", de).lte("inicio", ate).order("inicio").limit(400),
     db.from("escalas").select("status, ministerio_funcoes(nome), compromissos!inner(id, titulo, inicio, fim, local, tipo, escala_status, cancelado, ministerios(nome))")
       .eq("pessoa_id", pessoaId).neq("status", "recusado").eq("compromissos.escala_status", "publicada").eq("compromissos.cancelado", false).gte("compromissos.inicio", de).lte("compromissos.inicio", ate),
@@ -38,21 +54,18 @@ export const agendaDaPessoa = cache(async (pessoaId: string, dias = 45): Promise
 
   const itens: ItemAgenda[] = [];
   type E = { id: string; titulo: string; inicio: string; fim: string | null; local: string | null; ministerios: { nome: string } };
-  const sirvo = new Set<string>();
+  const sirvo: Culto[] = [];
   for (const e of escalas ?? []) {
     const c = e.compromissos as unknown as E;
-    sirvo.add(`${c.titulo}|${c.inicio}`);
+    sirvo.push(c);
     itens.push({
       chave: `escala:${c.id}`, inicio: c.inicio, fim: c.fim, titulo: c.titulo, area: "ministerios", href: `/app/compromissos/${c.id}`, pendente: e.status === "pendente",
       sobre: `${(e.ministerio_funcoes as unknown as { nome: string }).nome}, ${c.ministerios.nome}`,
     });
   }
-  const vistos = new Set<string>();
-  for (const c of compromissos ?? []) {
-    const k = `${c.titulo}|${c.inicio}`;
-    if (vistos.has(k) || sirvo.has(k)) continue;
-    vistos.add(k);
-    itens.push({ chave: `culto:${k}`, inicio: c.inicio, fim: c.fim, titulo: c.titulo, sobre: c.local ?? undefined, area: "igreja" });
+  for (const c of cultosUnicos(compromissos ?? [])) {
+    if (sirvo.some((x) => mesmoCulto(x, c))) continue;
+    itens.push({ chave: `culto:${c.titulo}|${c.inicio}`, inicio: c.inicio, fim: c.fim, titulo: c.titulo, sobre: c.local ?? undefined, area: "igreja" });
   }
   for (const e of eventos) {
     if (e.inicio > ate || e.fim < de) continue;

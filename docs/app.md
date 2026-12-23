@@ -1,0 +1,30 @@
+# App dos membros (`/app`)
+
+PWA: a mesma aplicação, instalada pelo navegador. Gestão pesada fica no `/painel`.
+
+## Onde fica cada coisa
+- **Barra**: Início, Agenda, Eventos, Célula, Mais (`src/components/app/barra.tsx`).
+- **Leituras**: `src/lib/app/`. `membro.ts` (igrejas, filhos), `eventos.ts` (ingressos, programação), `agenda.ts` (tudo que tem data), `equipe.ts` (liderança), `conta.ts` (login).
+- **Ações**: `src/modulos/app/acoes.ts` (da própria pessoa) e `src/modulos/equipe/acoes.ts` (de quem lidera).
+- **Visual**: `src/app/app/app.css` e `Tela`, que pinta a tela com a cor da frente ou do evento.
+
+## Regras
+- `src/lib/app/equipe.ts` decide o que cada um conduz. A lista da tela e a permissão da ação saem do mesmo lugar: mudou um, mudou o outro.
+- Líder de célula: quem supervisiona a célula troca. Trazer gente de célula que a pessoa não cuida é recusado. A célula nunca fica sem líder.
+- Rede pede `celulas.editar`, turma pede `escola.editar`, ministério pede liderança dele ou `ministerios.editar`.
+- Pedido de oração, conversa, batismo e visita: só `pessoas.cuidar` (perfil Pastoral) e acesso total leem. O líder da célula lê se a pessoa marcou "Meu líder também vê". O conteúdo nunca vai na notificação.
+- Item `so_equipe` da programação nunca sai de `programaDoEvento`.
+- Loja: comprar só com `lojas.venda_online` ligado. Desligado, a vitrine aparece sem sacola.
+
+## Conta
+1. Senha pra quem já tem; código por e-mail pra primeira vez.
+2. E-mail igual ao do cadastro liga sozinho, só com e-mail provado por código ou link, e nunca pra quem tem acesso ao painel.
+3. Sem cadastro: `/bem-vindo`. Se telefone e primeiro nome batem com alguém, vira pedido "Conta nova" e a secretaria junta com um toque.
+
+No Supabase: SMTP próprio, `{{ .Token }}` nos e-mails de Magic Link e Confirm signup, e `/entrar/retorno` nas URLs de redirecionamento.
+
+## Sem internet
+`public/sw.js` guarda as telas do app já abertas e responde com a guardada quando a rede falha ou passa de 4 s. A tela do evento é uma só de propósito: abriu uma vez, ingresso e programação funcionam sem sinal. Sair da conta apaga tudo do aparelho.
+
+## Exemplos
+`supabase/scripts/app-ficticio.sql` cria avisos e pedidos de exemplo; `remover-dados-ficticios.sql` apaga.
