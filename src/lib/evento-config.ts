@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { CORES_EVENTO, ICONES_EVENTO } from "@/lib/evento-visual";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /**
@@ -9,17 +10,17 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
  */
 
 const centavos = z.number().int().min(0).max(100_000_00);
-const dataHora = z.iso.datetime({ offset: true });
+const dataHora = z.iso.datetime({ offset: true, error: "Confira as datas" });
 
 export const configSchema = z
   .object({
     evento: z.object({
       igreja_id: z.guid(),
-      nome: z.string().trim().min(3).max(120),
+      nome: z.string().trim().min(3, "Dê um nome ao evento").max(120),
       slug: z
         .string()
         .trim()
-        .min(3)
+        .min(3, "Dê um nome ao evento")
         .max(80)
         .regex(/^[a-z0-9-]+$/, "Use só letras minúsculas, números e hífen"),
       descricao: z.string().trim().max(4000).nullish(),
@@ -32,13 +33,17 @@ export const configSchema = z
       exige_autorizacao_menor: z.boolean(),
       tem_onibus: z.boolean(),
       tem_hospedagem: z.boolean(),
+      tem_inscricao: z.boolean(),
+      alcance: z.enum(["igreja", "organizacao"]),
+      cor: z.enum(CORES_EVENTO).nullable(),
+      icone: z.enum(ICONES_EVENTO).nullable(),
     }),
     tipos: z
       .array(
         z.object({
           id: z.guid().nullish(),
           chave: z.string().min(1), // id temporário no navegador, liga tipo <-> preço
-          nome: z.string().trim().min(2).max(60),
+          nome: z.string().trim().min(2, "Dê um nome a cada tipo de ingresso").max(60),
           idade_min: z.number().int().min(0).max(120).nullish(),
           idade_max: z.number().int().min(0).max(120).nullish(),
         }),
@@ -58,7 +63,7 @@ export const configSchema = z
       z.object({
         id: z.guid().nullish(),
         nome: z.string().trim().min(2).max(60),
-        cidade_saida: z.string().trim().min(2).max(80),
+        cidade_saida: z.string().trim().min(2, "Diga de onde sai cada ônibus").max(80),
         local_saida: z.string().trim().max(200).nullish(),
         saida_em: dataHora.nullish(),
         capacidade: z.number().int().min(1).max(200),
@@ -83,7 +88,7 @@ export const configSchema = z
         if (l.precos[t.chave] == null)
           ctx.addIssue({ code: "custom", message: `${l.nome}: falta o preço de "${t.nome}"`, path: ["lotes"] });
     });
-    if (c.evento.status === "publicado" && c.lotes.length === 0)
+    if (c.evento.status === "publicado" && c.evento.tem_inscricao && c.lotes.length === 0)
       ctx.addIssue({ code: "custom", message: "Para publicar, cadastre pelo menos um lote", path: ["lotes"] });
   });
 
@@ -118,6 +123,10 @@ export async function carregarConfig(eventoId: string): Promise<ConfigEvento & {
       exige_autorizacao_menor: e.exige_autorizacao_menor,
       tem_onibus: e.tem_onibus,
       tem_hospedagem: e.tem_hospedagem,
+      tem_inscricao: e.tem_inscricao,
+      alcance: e.alcance,
+      cor: e.cor,
+      icone: e.icone,
     },
     tipos: (tipos ?? []).map((t) => ({ id: t.id, chave: t.id, nome: t.nome, idade_min: t.idade_min, idade_max: t.idade_max })),
     lotes: (lotes ?? []).map((l) => ({
@@ -171,6 +180,10 @@ export async function salvarConfig(c: ConfigEvento, eventoId?: string) {
       db.from("onibus").select("id").eq("evento_id", eventoId),
       db.from("eventos").select("igreja_id").eq("id", eventoId).single(),
     ]);
+    if (!c.evento.tem_inscricao) {
+      const { count } = await db.from("inscricoes").select("id", { count: "exact", head: true }).eq("evento_id", eventoId);
+      if (count) throw new ConfigError("Esse evento já tem inscrições.");
+    }
     if (atual?.igreja_id !== c.evento.igreja_id) throw new ConfigError("Não dá para mudar o evento de igreja.");
     const fora = <T extends { id: string }>(atuais: T[] | null, novos: { id?: string | null }[]) =>
       (atuais ?? []).map((a) => a.id).filter((id) => !novos.some((n) => n.id === id));

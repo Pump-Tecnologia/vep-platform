@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { criarInscricao, inscricaoSchema, InscricaoError } from "@/lib/inscricao";
 import { AsaasError } from "@/lib/asaas/client";
+import { contaLogada } from "@/lib/app/conta";
 
 export async function POST(req: NextRequest) {
   const parsed = inscricaoSchema.safeParse(await req.json().catch(() => null));
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest) {
   }
   try {
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
-    const r = await criarInscricao(parsed.data, { ip });
+    const r = await criarInscricao(parsed.data, { ip, conta: await contaLogada() });
     return NextResponse.json(r, { status: 201 });
   } catch (err) {
     if (err instanceof InscricaoError) return NextResponse.json({ error: err.message }, { status: 422 });

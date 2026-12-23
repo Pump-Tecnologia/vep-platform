@@ -27,7 +27,8 @@ async function Pedido({
   searchParams: PageProps<"/pedido/[id]">["searchParams"];
 }) {
   const { id } = await params;
-  const balcao = (await searchParams).balcao === "1";
+  const busca = await searchParams;
+  const balcao = busca.balcao === "1";
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = supabaseAdmin();
 
@@ -50,6 +51,7 @@ async function Pedido({
   const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
   const cobrancaValida = !!pagamento && (!pagamento.vencimento || pagamento.vencimento >= hoje);
   const evento = todas[0]?.eventos.nome ?? "Pedido";
+  const voltar = busca.app === "1" && todas[0] ? `/app/eventos/${todas[0].evento_id}` : undefined;
   const novaVenda = balcao && todas[0] && (
     <Acao href={`/painel/eventos/${todas[0].evento_id}/balcao`} icone="mais" rotulo="Nova venda no balcão" tom="suave" className="self-center" />
   );
@@ -58,7 +60,7 @@ async function Pedido({
     const qrs = await Promise.all(inscricoes.map((i) => QRCode.toDataURL(i.codigo, { margin: 1, width: 320 })));
     return (
       <>
-        <Faixa titulo="Inscrição confirmada" sobre={evento} arte="ingresso" />
+        <Faixa titulo="Inscrição confirmada" voltar={voltar} sobre={evento} arte="ingresso" />
         {inscricoes.map((i, k) => (
           <div key={i.id} className="flex flex-col items-center gap-2 rounded-xl superficie p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -74,14 +76,14 @@ async function Pedido({
 
   if (pedido.status !== "pendente") {
     return (
-      <Faixa titulo={`Pedido ${pedido.status}`} sobre="Fale com a secretaria da igreja" />
+      <Faixa titulo={`Pedido ${pedido.status}`} voltar={voltar} sobre="Fale com a secretaria da igreja" />
     );
   }
 
   return (
     <>
       <AutoRefresh segundos={5} />
-      <Faixa titulo={brl(pedido.valor_centavos)} sobre={`${evento}, ${inscricoes.length} ${inscricoes.length === 1 ? "participante" : "participantes"}`} arte="ingresso" />
+      <Faixa titulo={brl(pedido.valor_centavos)} voltar={voltar} sobre={`${evento}, ${inscricoes.length} ${inscricoes.length === 1 ? "participante" : "participantes"}`} arte="ingresso" />
       {pedido.expira_em && (
         <p className="text-sm text-suave">
           Reservado até{" "}

@@ -6,6 +6,18 @@
 -- =====================================================================
 begin;
 
+-- ===== Eventos de exemplo, programação, informações e tarefas =====
+-- Fire e Conferência só saem se ainda forem os de exemplo e sem inscrição.
+delete from eventos where id::text like 'f1c7e7e7-%' and descricao like '[DADOS FICTÍCIOS]%'
+  and not exists (select 1 from inscricoes i where i.evento_id = eventos.id);
+delete from evento_programacao where id::text like 'f1c7e7e7-%';
+delete from evento_informacoes where id::text like 'f1c7e7e7-%';
+delete from tarefas where id::text like 'f1c7e7e7-%';
+
+-- ===== App: mural e pedidos =====
+delete from comunicados where id::text like 'f1c7a9a9-%';
+delete from solicitacoes where id::text like 'f1c7a9a9-%';
+
 -- ===== Power Camp =====
 create temp table _pf_pessoas on commit drop as
   select id from pessoas

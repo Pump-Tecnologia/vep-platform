@@ -34,8 +34,10 @@ Cron: `GET /api/cron/ministerios` com `Authorization: Bearer CRON_SECRET` a cada
 - `/app/escala`: início do músico (pendências, próximas escalas, meus ministérios)
 - `/app/escala`: confirmar, recusar, pedir/aceitar troca
 - `/app/disponibilidade`
-- `/painel/ministerios/[id]`: agenda + montar mês (liderança)
-- `/painel/ministerios/[id]/membros`, `/configuracoes`, `/musicas`
+- `/painel/ministerios`: um cartão por ministério (líderes, gente, confirmação do próximo compromisso) e criar ministério (`ministerios.editar`)
+- `/painel/ministerios/pessoas`: todos os líderes e integrantes que a pessoa alcança, com filtros (liderança, em mais de um, no limite do mês, sem servir há 60 dias, sem resposta); `/pessoas/[pessoa]` é a ficha: papel, situação e funções em cada ministério, escalas e dias que não pode
+- `/painel/ministerios/[id]`: central (números, próximos, liderança, tarefas); `/agenda` monta a escala; `/membros` líderes e integrantes; `/comunicados`, `/musicas`, `/configuracoes`
+- Dados de gente saem sempre de `integrantesDe` (`src/lib/ministerios/integrantes.ts`); editar é `<IntegranteForm>` (`src/modulos/ministerios`), que serve também no app
 - `/app/compromissos/[id]` (quem serve) e `/painel/ministerios/[id]/compromissos/[id]` (liderança): escala, trocas, repertório, presença do ensaio
 
 ## Dados fictícios

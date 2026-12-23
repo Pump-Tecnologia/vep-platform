@@ -16,6 +16,8 @@ const telefone = z
   .refine((t) => t.length >= 10 && t.length <= 13, "Telefone inválido");
 
 const participanteSchema = z.object({
+  /** Só vale pra quem está logado: a própria pessoa ou um dependente dela. */
+  pessoa_id: z.guid().nullish(),
   nome: z.string().trim().min(3),
   cpf: cpf.optional(),
   data_nascimento: z.iso.date(),
@@ -79,7 +81,10 @@ export function hojeMaisDias(dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Acha pessoa por CPF; senão cria. Não sobrescreve dados existentes, só completa o que estiver vazio. */
+/**
+ * Acha pessoa por CPF; senão cria. Não sobrescreve dados existentes, só completa o que estiver vazio.
+ * O e-mail NÃO é completado: ele liga a conta do app ao cadastro, e este formulário é público.
+ */
 export async function upsertPessoa(
   db: ReturnType<typeof supabaseAdmin>,
   p: { nome: string; cpf?: string; telefone?: string; email?: string | null; data_nascimento?: string; sexo?: "M" | "F" },
@@ -87,12 +92,12 @@ export async function upsertPessoa(
   if (p.cpf) {
     const { data } = await db
       .from("pessoas")
-      .select("id, telefone, email, data_nascimento, sexo")
+      .select("id, telefone, data_nascimento, sexo")
       .eq("cpf", p.cpf)
       .maybeSingle();
     if (data) {
       const completar = Object.fromEntries(
-        (["telefone", "email", "data_nascimento", "sexo"] as const)
+        (["telefone", "data_nascimento", "sexo"] as const)
           .filter((k) => data[k] == null && p[k] != null)
           .map((k) => [k, p[k]]),
       );
@@ -116,7 +121,18 @@ export async function upsertPessoa(
   return data.id as string;
 }
 
+/** Completa o cadastro de quem está logado com o que ela digitou agora. CPF que já é de outro cadastro fica de fora. */
+export async function completarPessoa(
+  db: ReturnType<typeof supabaseAdmin>,
+  id: string,
+  dados: { cpf?: string; telefone?: string; data_nascimento?: string; sexo?: "M" | "F" },
+) {
+  for (const [campo, valor] of Object.entries(dados)) if (valor) await db.from("pessoas").update({ [campo]: valor }).eq("id", id).is(campo, null);
+}
+
 export interface MetaInscricao {
+  /** Pessoa logada no app: compra no nome dela e pode inscrever os dependentes sem duplicar cadastro. */
+  conta?: { pessoaId: string; dependentes: string[] } | null;
   ip?: string | null;
   origem?: "online" | "balcao";
   vendedorId?: string | null; // obrigatório no balcão
@@ -137,6 +153,7 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
     .select("*")
     .eq("slug", input.evento_slug)
     .eq("status", "publicado")
+    .eq("tem_inscricao", true)
     .maybeSingle();
   if (!evento) throw new InscricaoError("Evento não encontrado ou fora do período de inscrição.");
 
@@ -188,7 +205,10 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
 
   const total = itens.reduce((s, i) => s + i.valor, 0);
 
-  const compradorId = await upsertPessoa(db, input.comprador);
+  const daConta = new Set(meta.conta ? [meta.conta.pessoaId, ...meta.conta.dependentes] : []);
+  if (input.participantes.some((p) => p.pessoa_id && !daConta.has(p.pessoa_id))) throw new InscricaoError("Entre na sua conta de novo pra inscrever a família.");
+  const compradorId = meta.conta?.pessoaId ?? (await upsertPessoa(db, input.comprador));
+  if (meta.conta) await completarPessoa(db, compradorId, { cpf: input.comprador.cpf, telefone: input.comprador.telefone });
   await db.from("vinculos").upsert(
     { pessoa_id: compradorId, igreja_id: evento.igreja_id },
     { onConflict: "pessoa_id,igreja_id", ignoreDuplicates: true },
@@ -211,7 +231,8 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
   try {
     for (const { p, tipo, valor } of itens) {
       // Comprador que também participa: completa nascimento/sexo no cadastro dele
-      const pessoaId = await upsertPessoa(db, { nome: p.nome, cpf: p.cpf, data_nascimento: p.data_nascimento, sexo: p.sexo });
+      if (p.pessoa_id) await completarPessoa(db, p.pessoa_id, { cpf: p.cpf, data_nascimento: p.data_nascimento, sexo: p.sexo });
+      const pessoaId = p.pessoa_id ?? await upsertPessoa(db, { nome: p.nome, cpf: p.cpf, data_nascimento: p.data_nascimento, sexo: p.sexo });
 
       const { data: insc, error: eInsc } = await db
         .from("inscricoes")

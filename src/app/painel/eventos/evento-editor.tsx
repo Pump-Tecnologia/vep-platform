@@ -3,6 +3,9 @@
 import { AcaoSegura } from "@/components/acao-segura";
 import { Acao } from "@/components/acao";
 import { useState } from "react";
+import { Icone } from "@/components/icone";
+import { CORES_EVENTO, corEvento, ICONES_EVENTO, iconeEvento } from "@/lib/evento-visual";
+import { slugify } from "@/lib/format";
 import { useRouter } from "next/navigation";
 
 /** Formato que a tela edita (datas em ISO com fuso, valores em centavos). */
@@ -21,6 +24,10 @@ export interface ConfigTela {
     exige_autorizacao_menor: boolean;
     tem_onibus: boolean;
     tem_hospedagem: boolean;
+    tem_inscricao: boolean;
+    alcance: "igreja" | "organizacao";
+    cor: string | null;
+    icone: string | null;
   };
   tipos: { id?: string | null; chave: string; nome: string; idade_min?: number | null; idade_max?: number | null }[];
   lotes: { id?: string | null; nome: string; inicio: string; fim: string; vagas?: number | null; precos: Record<string, number> }[];
@@ -50,15 +57,6 @@ const paraCentavos = (s: string) => {
   const n = Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
 };
-
-const slugify = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80);
 
 const input = "campo w-full";
 const label = "flex flex-col gap-1 text-sm text-suave";
@@ -127,7 +125,7 @@ export function EventoEditor({
             .filter(([, v]) => v != null) as [string, number][],
         ),
       })),
-      onibus: c.evento.tem_onibus ? c.onibus : [],
+      onibus: c.evento.tem_inscricao && c.evento.tem_onibus ? c.onibus : [],
     };
     setSalvando(true);
     try {
@@ -155,9 +153,23 @@ export function EventoEditor({
   const e = c.evento;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5" data-espaco="evento" style={corEvento(e.cor)}>
       <section className={card}>
-        <h2 className="text-lg font-semibold">Dados do evento</h2>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <span className="ladrilho !h-20 !w-20"><Icone nome={iconeEvento(e.icone)} cheio className="h-11 w-11" /></span>
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Desenho">
+              {ICONES_EVENTO.map((n) => (
+                <button key={n} type="button" className="escolha !p-2.5" aria-pressed={iconeEvento(e.icone) === n} aria-label={`Desenho ${n}`} onClick={() => setEvento({ icone: n })}><Icone nome={n} cheio /></button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2.5" role="group" aria-label="Cor">
+              {CORES_EVENTO.map((cor) => (
+                <button key={cor} type="button" className="cor-evento" style={{ background: cor }} aria-pressed={(e.cor ?? CORES_EVENTO[0]) === cor} aria-label={`Cor ${cor}`} onClick={() => setEvento({ cor })} />
+              ))}
+            </div>
+          </div>
+        </div>
         {igrejas.length > 1 && (
           <label className={label}>
             Igreja
@@ -211,6 +223,16 @@ export function EventoEditor({
             <input className={input} type="datetime-local" value={paraLocal(e.fim)} onChange={(ev) => setEvento({ fim: paraIso(ev.target.value) })} />
           </label>
         </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Pra quem">
+          {([["igreja", "Só esta igreja"], ["organizacao", "Todas as igrejas"]] as const).map(([v, nome]) => (
+            <button key={v} type="button" className="escolha" aria-pressed={e.alcance === v} onClick={() => setEvento({ alcance: v })}>{nome}</button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={e.tem_inscricao} disabled={temInscricoes} onChange={(ev) => setEvento({ tem_inscricao: ev.target.checked })} />
+          Precisa de inscrição
+        </label>
+        {e.tem_inscricao && <>
         <div className="grid grid-cols-2 gap-3">
           <label className={label}>
             Parcelas no cartão (máx.)
@@ -235,8 +257,10 @@ export function EventoEditor({
             Tem hospedagem
           </label>
         </div>
+        </>}
       </section>
 
+      {e.tem_inscricao && <>
       <section className={card}>
         <h2 className="text-lg font-semibold">Tipos de ingresso</h2>
         {c.tipos.map((t, i) => (
@@ -307,7 +331,9 @@ export function EventoEditor({
           } icone="mais" rotulo="Adicionar lote" tom="suave" />
       </section>
 
-      {e.tem_onibus && (
+      </>}
+
+      {e.tem_inscricao && e.tem_onibus && (
         <section className={card}>
           <h2 className="text-lg font-semibold">Ônibus</h2>
           {c.onibus.map((o, i) => (
@@ -343,7 +369,7 @@ export function EventoEditor({
         {e.status !== "publicado" ? (
           <Acao disabled={salvando} onClick={() => salvar("publicado")} icone="publicar" rotulo="Salvar e publicar" />
         ) : (
-          <AcaoSegura disabled={salvando} aoConfirmar={() => salvar("encerrado")} icone="cancelar" rotulo="Encerrar inscrições" />
+          <AcaoSegura disabled={salvando} aoConfirmar={() => salvar("encerrado")} icone="cancelar" rotulo={e.tem_inscricao ? "Encerrar inscrições" : "Encerrar"} />
         )}
       </div>
     </div>

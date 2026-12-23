@@ -15,7 +15,16 @@ export interface OpcoesEvento {
   onibus: { id: string; nome: string; cidade_saida: string }[];
 }
 
+/** Quem está logado no app: já vem preenchido e inscreve a família com um toque. */
+export interface ContaInscricao {
+  eu: PessoaConta & { telefone: string | null; email: string | null };
+  jaVou: boolean;
+  familia: (PessoaConta & { parentesco: string })[];
+}
+interface PessoaConta { id: string; nome: string; cpf: string | null; data_nascimento: string | null; sexo: "M" | "F" | null }
+
 interface Participante {
+  pessoa_id?: string;
   nome: string;
   cpf: string;
   data_nascimento: string;
@@ -42,6 +51,8 @@ const vazio = (): Participante => ({
   resp_parentesco: "",
   aceite: false,
 });
+
+const daConta = (p: PessoaConta): Participante => ({ ...vazio(), pessoa_id: p.id, nome: p.nome, cpf: p.cpf ?? "", data_nascimento: p.data_nascimento ?? "", sexo: p.sexo ?? "" });
 
 function idadeEm(nasc: string, ref: Date) {
   if (!nasc) return null;
@@ -70,17 +81,19 @@ export function InscricaoForm({
   endpoint = "/api/inscricoes",
   formas = ["PIX", "CREDIT_CARD", "BOLETO"],
   balcao = false,
+  conta,
 }: {
   opcoes: OpcoesEvento;
   endpoint?: string;
   formas?: Forma[];
   balcao?: boolean;
+  conta?: ContaInscricao;
 }) {
   const router = useRouter();
   const inicio = useMemo(() => new Date(opcoes.inicio), [opcoes.inicio]);
-  const [comprador, setComprador] = useState({ nome: "", cpf: "", telefone: "", email: "" });
-  const [euVou, setEuVou] = useState(true);
-  const [parts, setParts] = useState<Participante[]>([vazio()]);
+  const [comprador, setComprador] = useState({ nome: conta?.eu.nome ?? "", cpf: conta?.eu.cpf ?? "", telefone: conta?.eu.telefone ?? "", email: conta?.eu.email ?? "" });
+  const [euVou, setEuVou] = useState(!conta?.jaVou);
+  const [parts, setParts] = useState<Participante[]>(conta?.jaVou ? [] : [conta ? daConta(conta.eu) : vazio()]);
   const [forma, setForma] = useState<Forma>(formas[0]);
   const [parcelas, setParcelas] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
@@ -88,7 +101,7 @@ export function InscricaoForm({
 
   // Participante 1 espelha o comprador quando "eu também vou"
   const lista = parts.map((p, i) =>
-    i === 0 && euVou ? { ...p, nome: comprador.nome, cpf: comprador.cpf } : p,
+    i === 0 && euVou ? { ...p, pessoa_id: conta?.eu.id, nome: comprador.nome, cpf: comprador.cpf } : p,
   );
 
   const calc = lista.map((p) => {
@@ -103,12 +116,19 @@ export function InscricaoForm({
   });
   const total = calc.reduce((s, c) => s + (c.tipo?.valor ?? 0), 0);
 
+  // No app a primeira ficha é a da própria pessoa: desmarcar tira a ficha, não deixa vazia
+  function trocarEuVou(vou: boolean) {
+    setEuVou(vou);
+    if (conta) setParts((ps) => (vou ? [daConta(conta.eu), ...ps] : ps.slice(1)));
+  }
+
   const set = (i: number, patch: Partial<Participante>) =>
     setParts((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+    if (!lista.length) return setErro("Escolha quem vai.");
     const semTipo = calc.findIndex((c) => !c.tipo);
     if (semTipo >= 0) return setErro(`Confira a data de nascimento do participante ${semTipo + 1}.`);
 
@@ -123,6 +143,7 @@ export function InscricaoForm({
           forma,
           parcelas: forma === "CREDIT_CARD" ? parcelas : 1,
           participantes: lista.map((p, i) => ({
+            pessoa_id: p.pessoa_id,
             nome: p.nome,
             cpf: p.cpf || undefined,
             data_nascimento: p.data_nascimento,
@@ -145,7 +166,7 @@ export function InscricaoForm({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Não foi possível concluir a inscrição.");
-      router.push(`/pedido/${data.pedidoId}${balcao ? "?balcao=1" : ""}`);
+      router.push(`/pedido/${data.pedidoId}${balcao ? "?balcao=1" : conta ? "?app=1" : ""}`);
     } catch (err) {
       setErro(err instanceof Error ? err.message : String(err));
       setEnviando(false);
@@ -174,10 +195,12 @@ export function InscricaoForm({
           E-mail (opcional)
           <input className={input} type="email" value={comprador.email} onChange={(e) => setComprador({ ...comprador, email: e.target.value })} />
         </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={euVou} onChange={(e) => setEuVou(e.target.checked)} />
-          {balcao ? "O comprador também vai participar" : "Eu também vou participar"}
-        </label>
+        {!conta?.jaVou && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={euVou} onChange={(e) => trocarEuVou(e.target.checked)} />
+            {balcao ? "O comprador também vai participar" : "Eu também vou participar"}
+          </label>
+        )}
       </fieldset>
 
       {lista.map((p, i) => (
@@ -262,12 +285,19 @@ export function InscricaoForm({
             </div>
           )}
 
-          {i > 0 && (
+          {(i > 0 || (conta && !euVou)) && (
             <Acao type="button" onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))} icone="remover" rotulo="Remover participante" tom="perigo" />
           )}
         </fieldset>
       ))}
 
+      {conta && conta.familia.some((f) => !lista.some((p) => p.pessoa_id === f.id)) && (
+        <div className="flex flex-wrap gap-2">
+          {conta.familia.filter((f) => !lista.some((p) => p.pessoa_id === f.id)).map((f) => (
+            <button key={f.id} type="button" className="escolha" onClick={() => setParts((ps) => [...ps, { ...daConta(f), resp_nome: comprador.nome, resp_cpf: comprador.cpf, resp_telefone: comprador.telefone, resp_parentesco: f.parentesco }])}>+ {f.nome.split(" ")[0]}</button>
+          ))}
+        </div>
+      )}
       <Acao type="button" onClick={() => setParts((ps) => [...ps, vazio()])} icone="mais" rotulo="Adicionar participante (família, filhos)" tom="suave" />
 
       <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">

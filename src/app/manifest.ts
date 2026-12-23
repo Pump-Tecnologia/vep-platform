@@ -9,6 +9,17 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#f7f9f7",
     theme_color: "#21483b",
-    icons: [],
+    id: "/app",
+    lang: "pt-BR",
+    orientation: "portrait",
+    icons: [
+      { src: "/icones/192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icones/512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icones/recorte.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    shortcuts: [
+      { name: "Eventos e ingressos", url: "/app/eventos" },
+      { name: "Agenda", url: "/app/agenda" },
+    ],
   };
 }

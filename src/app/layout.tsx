@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   title: { default: PRODUTO.nome, template: `%s | ${PRODUTO.nome}` },
   description: PRODUTO.descricao,
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icones/192.png", apple: "/icones/apple.png" },
+  appleWebApp: { capable: true, title: PRODUTO.nome },
 };
 
 export const viewport: Viewport = { themeColor: "#21483b", viewportFit: "cover" };

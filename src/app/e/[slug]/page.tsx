@@ -2,17 +2,17 @@ import { Espaco, Faixa, FaixaVazia } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { brl, dataBR } from "@/lib/format";
+import { diaDe } from "@/lib/datas";
+import { iconeEvento } from "@/lib/evento-visual";
+import { brl, dataBR, periodo } from "@/lib/format";
 import { InscricaoForm } from "./inscricao-form";
 import { opcoesDoEvento } from "@/lib/evento-opcoes";
 
 export default function EventoPage({ params }: PageProps<"/e/[slug]">) {
   return (
-    <Espaco area="evento" estreito>
-      <Suspense fallback={<FaixaVazia />}>
-        <Evento params={params} />
-      </Suspense>
-    </Espaco>
+    <Suspense fallback={<Espaco area="evento" estreito><FaixaVazia /></Espaco>}>
+      <Evento params={params} />
+    </Suspense>
   );
 }
 
@@ -22,19 +22,23 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
 
   const { data: evento } = await db
     .from("eventos")
-    .select("id, slug, nome, descricao, local, inicio, fim, max_parcelas, idade_maioridade, exige_autorizacao_menor, tem_onibus, status")
+    .select("id, slug, nome, descricao, local, inicio, fim, max_parcelas, idade_maioridade, exige_autorizacao_menor, tem_onibus, tem_inscricao, cor, icone, status")
     .eq("slug", slug)
     .in("status", ["publicado", "encerrado"])
     .maybeSingle();
   if (!evento) notFound();
+  // Lote que ainda vai abrir: diz quando, em vez de "encerradas"
+  const { data: proximo } = evento.status === "publicado"
+    ? await db.from("lotes").select("inicio").eq("evento_id", evento.id).gt("inicio", new Date().toISOString()).order("inicio").limit(1).maybeSingle()
+    : { data: null };
 
   const { lote, opcoes } = await opcoesDoEvento({ ...evento, slug });
 
-  const aberto = evento.status === "publicado" && !!lote;
+  const aberto = evento.status === "publicado" && evento.tem_inscricao && !!lote;
 
   return (
-    <>
-      <Faixa titulo={evento.nome} sobre={`${dataBR(evento.inicio)} a ${dataBR(evento.fim)}${evento.local ? `, ${evento.local}` : ""}`} arte="evento" />
+    <Espaco area="evento" cor={evento.cor} estreito>
+      <Faixa titulo={evento.nome} sobre={[periodo(diaDe(evento.inicio), diaDe(evento.fim)), evento.local].filter(Boolean).join(", ")} arte={iconeEvento(evento.icone)} />
       {evento.descricao && <p className="text-lg">{evento.descricao}</p>}
 
       {aberto ? (
@@ -54,11 +58,11 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
           </section>
           <InscricaoForm opcoes={opcoes} />
         </>
-      ) : (
+      ) : evento.tem_inscricao && (
         <p className="rounded-xl bg-atencao-leve p-4 text-atencao">
-          Inscrições encerradas
+          {proximo ? `Inscrições a partir de ${new Date(proximo.inicio).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" })}` : "Inscrições encerradas"}
         </p>
       )}
-    </>
+    </Espaco>
   );
 }

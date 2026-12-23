@@ -17,9 +17,11 @@ async function Topo({ params }: { params: Promise<{ id: string }> }) {
   const { m, edita } = await ministerioDoPainel(id);
   const base = `/painel/ministerios/${id}`;
   const abas = [
-    { href: base, nome: "Agenda", icone: "agenda", exata: true },
-    edita && { href: `${base}/membros`, nome: "Membros", icone: "membros" },
+    { href: base, nome: "Central", icone: "central", exata: true },
+    { href: `${base}/membros`, nome: "Líderes e integrantes", icone: "membros" },
+    { href: `${base}/agenda`, nome: "Agenda e escalas", icone: "agenda" },
     m.usa_repertorio && { href: `${base}/musicas`, nome: "Músicas", icone: "musicas" },
+    edita && { href: `${base}/comunicados`, nome: "Comunicados", icone: "comunicados" },
     edita && { href: `${base}/configuracoes`, nome: "Ajustes", icone: "config" },
   ].filter(Boolean) as Aba[];
   return <Faixa titulo={m.nome} voltar="/painel/ministerios" arte={m.usa_repertorio ? "musicas" : "ministerios"} abas={abas} />;
