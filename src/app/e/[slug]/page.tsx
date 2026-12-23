@@ -27,6 +27,10 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
     .in("status", ["publicado", "encerrado"])
     .maybeSingle();
   if (!evento) notFound();
+  // Lote que ainda vai abrir: diz quando, em vez de "encerradas"
+  const { data: proximo } = evento.status === "publicado"
+    ? await db.from("lotes").select("inicio").eq("evento_id", evento.id).gt("inicio", new Date().toISOString()).order("inicio").limit(1).maybeSingle()
+    : { data: null };
 
   const { lote, opcoes } = await opcoesDoEvento({ ...evento, slug });
 
@@ -56,7 +60,7 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
         </>
       ) : evento.tem_inscricao && (
         <p className="rounded-xl bg-atencao-leve p-4 text-atencao">
-          Inscrições encerradas
+          {proximo ? `Inscrições a partir de ${new Date(proximo.inicio).toLocaleDateString("pt-BR", { day: "numeric", month: "long", timeZone: "America/Sao_Paulo" })}` : "Inscrições encerradas"}
         </p>
       )}
     </Espaco>

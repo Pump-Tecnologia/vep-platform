@@ -10,17 +10,17 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
  */
 
 const centavos = z.number().int().min(0).max(100_000_00);
-const dataHora = z.iso.datetime({ offset: true });
+const dataHora = z.iso.datetime({ offset: true, error: "Confira as datas" });
 
 export const configSchema = z
   .object({
     evento: z.object({
       igreja_id: z.guid(),
-      nome: z.string().trim().min(3).max(120),
+      nome: z.string().trim().min(3, "Dê um nome ao evento").max(120),
       slug: z
         .string()
         .trim()
-        .min(3)
+        .min(3, "Dê um nome ao evento")
         .max(80)
         .regex(/^[a-z0-9-]+$/, "Use só letras minúsculas, números e hífen"),
       descricao: z.string().trim().max(4000).nullish(),
@@ -43,7 +43,7 @@ export const configSchema = z
         z.object({
           id: z.guid().nullish(),
           chave: z.string().min(1), // id temporário no navegador, liga tipo <-> preço
-          nome: z.string().trim().min(2).max(60),
+          nome: z.string().trim().min(2, "Dê um nome a cada tipo de ingresso").max(60),
           idade_min: z.number().int().min(0).max(120).nullish(),
           idade_max: z.number().int().min(0).max(120).nullish(),
         }),
@@ -63,7 +63,7 @@ export const configSchema = z
       z.object({
         id: z.guid().nullish(),
         nome: z.string().trim().min(2).max(60),
-        cidade_saida: z.string().trim().min(2).max(80),
+        cidade_saida: z.string().trim().min(2, "Diga de onde sai cada ônibus").max(80),
         local_saida: z.string().trim().max(200).nullish(),
         saida_em: dataHora.nullish(),
         capacidade: z.number().int().min(1).max(200),
