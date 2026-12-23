@@ -3,6 +3,7 @@
 import { AcaoSegura } from "@/components/acao-segura";
 import { Acao } from "@/components/acao";
 import { useState } from "react";
+import { slugify } from "@/lib/format";
 import { useRouter } from "next/navigation";
 
 /** Formato que a tela edita (datas em ISO com fuso, valores em centavos). */
@@ -50,15 +51,6 @@ const paraCentavos = (s: string) => {
   const n = Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined;
 };
-
-const slugify = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 80);
 
 const input = "campo w-full";
 const label = "flex flex-col gap-1 text-sm text-suave";

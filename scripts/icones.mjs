@@ -18,6 +18,10 @@ const ICONES = {
   // app do membro
   mais_opcoes: "dots-nine", mural: "megaphone-simple", cuidado: "heart", oracao: "hands-praying", conversa: "chats-circle", batismo: "drop", visita: "house-line", servir: "hand-heart", contribuir: "hand-coins", familia: "users-four",
   relogio: "clock", refeicao: "fork-knife", mala: "backpack", regra: "clipboard-text", semsinal: "wifi-slash", assistir: "youtube-logo", instagram: "instagram-logo", livro: "book", acessorio: "coffee", sacola: "bag", equipe: "crown-simple", crianca: "baby", conferir: "user-check", microfone: "microphone-stage",
+  central: "gauge", programacao: "clock", comunicados: "megaphone", logistica: "bus", refeicao: "fork-knife", tarefas: "list-checks", equipe: "users-four", arquivo: "paperclip", imprimir: "printer",
+  repetir: "repeat", lider: "crown-simple", auxiliar: "star-half", caixaVazia: "square", caixaFeita: "check-square", informacoes: "info", equipeSo: "lock-simple", mochila: "backpack", regra: "scroll", conversa: "chat-circle",
+  // desenhos dos eventos (src/lib/evento-visual.ts)
+  fogo: "flame", pomba: "bird", montanha: "mountains", microfone: "microphone-stage", coracao: "heart", flor: "flower-lotus", criancas: "balloon", cruz: "cross", estrela: "star",
 };
 
 const caminho = (nome, peso) => {

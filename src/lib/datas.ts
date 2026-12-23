@@ -6,3 +6,11 @@ export const inicioDoDia = (d: string) => `${d}T00:00:00-03:00`;
 export const fimDoDia = (d: string) => `${d}T23:59:59.999-03:00`;
 /** ISO de agora + n dias. */
 export const daquiADias = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
+export const FUSO = "America/Sao_Paulo";
+/** Dia (AAAA-MM-DD) e hora (HH:MM) de um instante, em Brasília. */
+export const diaDe = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: FUSO });
+export const horaDe = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO });
+/** "sábado, 6 de fevereiro" */
+export const diaPorExtenso = (dia: string) => new Date(`${dia}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSO });
+/** Instante de um dia e hora digitados na tela. */
+export const instante = (dia: string, hora: string) => `${dia}T${hora}:00-03:00`;
