@@ -1,12 +1,14 @@
+import { Carregando } from "@/components/ui";
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ministerioDoPainel } from "@/lib/ministerios/acesso";
 import { adicionarMembro, atualizarMembro } from "@/modulos/ministerios/acoes";
-import { Cartao, Selo, agoraIso, botao, botaoSec, campo } from "@/modulos/ministerios/ui";
+import { Cartao, Selo, agoraIso, campo } from "@/modulos/ministerios/ui";
 
 export default function Page({ params }: PageProps<"/painel/ministerios/[id]/membros">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Membros params={params} />
     </Suspense>
   );
@@ -38,14 +40,12 @@ async function Membros({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <Cartao>
-        <h2 className="mb-2 font-semibold">Adicionar pessoa</h2>
         <form action={adicionarMembro} className="flex flex-wrap gap-2">
           <input type="hidden" name="ministerioId" value={id} />
           <input name="nome" required placeholder="Nome" className={`${campo} flex-1`} />
           <input name="telefone" required placeholder="WhatsApp com DDD" inputMode="tel" className={`${campo} w-48`} />
-          <button className={botao}>Adicionar</button>
+          <Acao icone="mais" rotulo="Adicionar pessoa" />
         </form>
-        <p className="mt-2 text-xs text-slate-500">Se o telefone já existe no cadastro, usa a mesma pessoa.</p>
       </Cartao>
 
       <ul className="flex flex-col gap-2">
@@ -53,11 +53,11 @@ async function Membros({ params }: { params: Promise<{ id: string }> }) {
           const minhas = new Set((mf ?? []).filter((f) => f.pessoa_id === x.pessoa_id).map((f) => f.funcao_id));
           return (
             <li key={x.pessoa_id}>
-              <details className="rounded-xl border border-slate-200 bg-white p-3">
+              <details className="rounded-xl superficie p-4">
                 <summary className="flex cursor-pointer items-center justify-between gap-2">
                   <span>
                     <span className="font-medium">{x.p.nome}</span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-suave">
                       {(funcoes ?? []).filter((f) => minhas.has(f.id)).map((f) => f.nome).join(", ") || "sem função"} · {qtd.get(x.pessoa_id) ?? 0} escalas em 60 dias
                     </span>
                   </span>
@@ -88,12 +88,10 @@ async function Membros({ params }: { params: Promise<{ id: string }> }) {
                       <option value="auxiliar">Auxiliar</option>
                       <option value="lider">Líder</option>
                     </select>
-                    <button className={botaoSec}>Salvar</button>
+                    <Acao icone="salvar" rotulo="Salvar" tom="suave" />
                   </div>
                   {x.p.telefone && (
-                    <a href={`https://wa.me/55${x.p.telefone.replace(/^55/, "")}`} target="_blank" rel="noopener noreferrer" className="text-sm text-emerald-700 underline">
-                      Chamar no WhatsApp
-                    </a>
+                    <Acao href={`https://wa.me/55${x.p.telefone.replace(/^55/, "")}`} externo icone="whatsapp" rotulo="Chamar no WhatsApp" tom="suave" />
                   )}
                 </form>
               </details>

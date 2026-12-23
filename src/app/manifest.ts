@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: PRODUTO.nome,
     start_url: "/app",
     display: "standalone",
-    background_color: "#f8fafc",
-    theme_color: "#0f172a",
+    background_color: "#f7f9f7",
+    theme_color: "#21483b",
     icons: [],
   };
 }

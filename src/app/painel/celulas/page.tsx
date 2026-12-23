@@ -1,8 +1,10 @@
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Cabecalho, Carregando, Numero, Tabela, Vazio, botao } from "@/components/ui";
+import { Carregando, Numero, Numeros, Tabela, Vazio } from "@/components/ui";
 import { estruturasGeridas, filtroCelulas } from "@/lib/celulas/acesso";
 import { exigirArea, igrejasFiltradas } from "@/lib/painel";
+import { decimal } from "@/lib/format";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Células" };
@@ -24,26 +26,26 @@ async function Indicadores() {
   const soma = (campo: "membros" | "visitantes_8s" | "decisoes_8s" | "relatorios_atrasados") => (ind ?? []).reduce((a, i) => a + (i[campo] ?? 0), 0);
   return (
     <>
-      <Cabecalho titulo="Células">
-        {geridas.length > 0 && <Link href="/painel/celulas/nova" className={botao}>Nova célula</Link>}
-      </Cabecalho>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+      <Numeros>
         <Numero rotulo="Células ativas" valor={ind?.length ?? 0} />
         <Numero rotulo="Membros" valor={soma("membros")} />
         <Numero rotulo="Visitantes (8 sem.)" valor={soma("visitantes_8s")} />
         <Numero rotulo="Decisões (8 sem.)" valor={soma("decisoes_8s")} />
         <Numero rotulo="Relatórios atrasados" valor={soma("relatorios_atrasados")} alerta={soma("relatorios_atrasados") > 0} />
-      </section>
+      </Numeros>
+      {geridas.length > 0 && <Acao href="/painel/celulas/nova" icone="mais" rotulo="Nova célula" />}
+      </div>
       {ind?.length ? (
         <Tabela colunas={["Célula", "Rede", "Membros", "Média", "Visitantes", "Atrasados"]}>
           {ind.map((i) => (
             <tr key={i.celula_id}>
-              <td><Link className="font-medium underline-offset-2 hover:underline" href={`/painel/celulas/${i.celula_id}`}>{i.nome}</Link></td>
+              <td><Link className="font-medium hover:text-cor" href={`/painel/celulas/${i.celula_id}`}>{i.nome}</Link></td>
               <td>{rede.get(i.estrutura_id) ?? "Sem rede"}</td>
               <td>{i.membros}</td>
-              <td>{i.media_presentes ?? "–"}</td>
+              <td>{decimal(i.media_presentes)}</td>
               <td>{i.visitantes_8s ?? 0}</td>
-              <td className={i.relatorios_atrasados ? "font-medium text-red-700" : ""}>{i.relatorios_atrasados}</td>
+              <td className={i.relatorios_atrasados ? "font-medium text-erro" : ""}>{i.relatorios_atrasados}</td>
             </tr>
           ))}
         </Tabela>

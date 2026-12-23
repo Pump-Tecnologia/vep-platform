@@ -1,12 +1,15 @@
+import { Carregando } from "@/components/ui";
+import { Acao } from "@/components/acao";
+import { AcaoSegura } from "@/components/acao-segura";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ministerioDoPainel } from "@/lib/ministerios/acesso";
 import { criarModelo, desativarModelo, salvarFuncao } from "@/modulos/ministerios/acoes";
-import { Cartao, DIAS, botao, botaoSec, campo, rotulo } from "@/modulos/ministerios/ui";
+import { Cartao, DIAS, campo, rotulo } from "@/modulos/ministerios/ui";
 
 export default function Page({ params }: PageProps<"/painel/ministerios/[id]/configuracoes">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Config params={params} />
     </Suspense>
   );
@@ -24,8 +27,7 @@ async function Config({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <Cartao>
-        <h2 className="mb-1 font-semibold">Funções e vagas por culto</h2>
-        <p className="mb-3 text-sm text-slate-600">Vagas = quantas pessoas dessa função a escala automática coloca em cada culto.</p>
+        <h2 className="mb-3 font-semibold">Funções e vagas por culto</h2>
         <ul className="flex flex-col gap-2">
           {(funcoes ?? []).map((f) => (
             <li key={f.id}>
@@ -34,7 +36,7 @@ async function Config({ params }: { params: Promise<{ id: string }> }) {
                 <input type="hidden" name="funcaoId" value={f.id} />
                 <input name="nome" defaultValue={f.nome} className={`${campo} flex-1`} />
                 <input name="vagas" type="number" min={0} max={20} defaultValue={f.vagas_padrao} className={`${campo} w-20`} aria-label="Vagas" />
-                <button className={botaoSec}>Salvar</button>
+                <Acao icone="salvar" rotulo="Salvar" tom="suave" />
               </form>
             </li>
           ))}
@@ -43,25 +45,24 @@ async function Config({ params }: { params: Promise<{ id: string }> }) {
               <input type="hidden" name="ministerioId" value={id} />
               <input name="nome" required placeholder="Nova função" className={`${campo} flex-1`} />
               <input name="vagas" type="number" min={0} max={20} defaultValue={1} className={`${campo} w-20`} aria-label="Vagas" />
-              <button className={botao}>Adicionar</button>
+              <Acao icone="mais" rotulo="Adicionar" />
             </form>
           </li>
         </ul>
       </Cartao>
 
       <Cartao>
-        <h2 className="mb-1 font-semibold">Agenda fixa</h2>
-        <p className="mb-3 text-sm text-slate-600">O app cria sozinho os cultos e ensaios das próximas semanas a partir daqui.</p>
+        <h2 className="mb-3 font-semibold">Agenda fixa</h2>
         <ul className="mb-3 flex flex-col gap-2">
           {(modelos ?? []).map((mo) => (
-            <li key={mo.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
+            <li key={mo.id} className="flex items-center justify-between rounded-lg bg-cor-leve px-3 py-2">
               <span>
                 <b>{mo.titulo}</b> · {rotulo(mo.tipo)} · {DIAS[mo.dia_semana]} {String(mo.horario).slice(0, 5)} · {mo.duracao_min} min
               </span>
               <form action={desativarModelo}>
                 <input type="hidden" name="ministerioId" value={id} />
                 <input type="hidden" name="modeloId" value={mo.id} />
-                <button className="text-sm text-red-600">remover</button>
+                <AcaoSegura icone="remover" rotulo="Remover" tom="perigo" />
               </form>
             </li>
           ))}
@@ -83,7 +84,7 @@ async function Config({ params }: { params: Promise<{ id: string }> }) {
           </select>
           <input type="time" name="hora" required className={campo} />
           <input type="number" name="duracaoMin" defaultValue={120} min={15} className={campo} aria-label="Duração (min)" />
-          <button className={`${botao} col-span-2`}>Adicionar</button>
+          <Acao icone="mais" rotulo="Adicionar" />
         </form>
       </Cartao>
     </>

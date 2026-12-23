@@ -1,5 +1,6 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 interface Item {
@@ -53,7 +54,7 @@ function ler<T>(k: string, padrao: T): T {
  * Check-in que funciona sem internet: a lista fica salva no aparelho,
  * cada check-in entra numa fila local e sobe quando a rede volta.
  */
-export function CheckinApp({ eventoId, nome }: { eventoId: string; nome: string }) {
+export function CheckinApp({ eventoId }: { eventoId: string }) {
   const kRoster = `checkin:${eventoId}:roster`;
   const kFila = `checkin:${eventoId}:fila`;
   const kFeitos = `checkin:${eventoId}:feitos`;
@@ -211,51 +212,44 @@ export function CheckinApp({ eventoId, nome }: { eventoId: string; nome: string 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <div>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-suave">
           {presentes} de {confirmados.length} presentes ·{" "}
-          <span className={online ? "text-emerald-700" : "text-amber-700"}>{online ? "online" : "offline"}</span>
+          <span className={online ? "text-ok" : "text-atencao"}>{online ? "online" : "offline"}</span>
           {fila.length > 0 && ` · ${fila.length} aguardando envio`}
           {geradoEm && ` · lista de ${hora(geradoEm)}`}
         </p>
       </div>
 
-      {aviso && <p className="rounded-lg bg-slate-900 p-3 text-center font-semibold text-white">{aviso}</p>}
+      {aviso && <p className="rounded-lg bg-cor p-3 text-center font-semibold text-sobre">{aviso}</p>}
       {recusados.length > 0 && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+        <div className="rounded-lg bg-erro-leve p-3 text-sm text-erro">
           <p className="font-semibold">Check-in recusado pelo sistema:</p>
           {recusados.map((r, k) => (
             <p key={k}>
               {r.nome}: {r.motivo}
             </p>
           ))}
-          <button className="mt-1 underline" onClick={() => setRecusados([])}>
-            ok
-          </button>
+          <Acao onClick={() => setRecusados([])} icone="fechar" rotulo="Dispensar" tom="perigo" />
         </div>
       )}
 
-      <button
-        onClick={() => setCamera((c) => !c)}
-        className="rounded-xl bg-slate-900 py-4 text-lg font-semibold text-white"
-      >
-        {camera ? "Fechar câmera" : "Ler QR code"}
-      </button>
+      <Acao onClick={() => setCamera((c) => !c)} icone={camera ? "fechar" : "camera"} rotulo={camera ? "Fechar câmera" : "Ler QR code"} tom={camera ? "suave" : "cheio"} className="acao-grande" />
       {camera && <video ref={video} className="aspect-square w-full rounded-xl bg-black object-cover" muted playsInline />}
 
       <input
-        className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-lg"
+        className="campo"
         placeholder="Buscar por nome ou final do CPF"
         value={busca}
         onChange={(e) => setBusca(e.target.value)}
       />
       {resultados.length > 0 && (
-        <ul className="flex flex-col divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+        <ul className="flex flex-col rounded-xl superficie p-2">
           {resultados.map((i) => (
             <li key={i.id}>
-              <button className="flex w-full items-center justify-between p-3 text-left" onClick={() => setSelecionado(i)}>
+              <button className="flex w-full items-center justify-between rounded-lg p-3 text-left hover:bg-cor-leve" onClick={() => setSelecionado(i)}>
                 <span>
                   <span className="block font-medium">{i.nome}</span>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-suave">
                     {i.tipo}
                     {i.cpf_final && ` · CPF final ${i.cpf_final}`}
                   </span>
@@ -289,37 +283,37 @@ function Detalhe({
   const autOk = aut.responsavel_nome.trim().length >= 3 && aut.parentesco.trim().length >= 2;
   const pendente = item.status !== "confirmada";
   const faltaAutorizacao = item.menor && !item.autorizacao;
-  const cor = pendente ? "border-red-500 bg-red-50" : entrouEm ? "border-amber-500 bg-amber-50" : "border-emerald-500 bg-emerald-50";
+  const cor = pendente ? "bg-erro-leve" : entrouEm ? "bg-atencao-leve" : "bg-ok-leve";
 
   return (
-    <div className="fixed inset-0 z-10 flex items-end bg-black/40 p-4 sm:items-center" onClick={onFechar}>
-      <div className={`mx-auto flex w-full max-w-md flex-col gap-3 rounded-2xl border-4 bg-white p-5 ${cor}`} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 flex items-end z-50 bg-black/40 p-4 sm:items-center" onClick={onFechar}>
+      <div className={`mx-auto flex w-full max-w-md flex-col gap-3 rounded-xl p-5 ${cor}`} onClick={(e) => e.stopPropagation()}>
         <p className="text-2xl font-semibold">{item.nome}</p>
-        <p className="text-slate-600">
+        <p className="text-suave">
           {item.tipo}
           {item.onibus && ` · ${item.onibus}`}
           {item.quarto && ` · ${item.quarto}`}
         </p>
         {item.restricoes && <p className="text-sm">Restrições: {item.restricoes}</p>}
-        {pendente && <p className="font-semibold text-red-700">Pagamento pendente. Encaminhar para o balcão.</p>}
-        {!pendente && entrouEm && <p className="font-semibold text-amber-800">Já fez check-in às {hora(entrouEm)}.</p>}
+        {pendente && <p className="font-semibold text-erro">Pagamento pendente. Encaminhar para o balcão.</p>}
+        {!pendente && entrouEm && <p className="font-semibold text-atencao">Já fez check-in às {hora(entrouEm)}.</p>}
         {!pendente && !entrouEm && faltaAutorizacao && (
-          <div className="flex flex-col gap-2 rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
-            <p>Menor sem autorização no sistema. Registre o responsável que assinou/está presente:</p>
+          <div className="flex flex-col gap-2 text-sm text-atencao">
+            <p className="font-semibold">Falta a autorização do responsável</p>
             <input
-              className="rounded border border-amber-300 bg-white px-2 py-1.5"
+              className="campo"
               placeholder="Nome do responsável"
               value={aut.responsavel_nome}
               onChange={(e) => setAut({ ...aut, responsavel_nome: e.target.value })}
             />
             <input
-              className="rounded border border-amber-300 bg-white px-2 py-1.5"
+              className="campo"
               placeholder="Parentesco (mãe, pai, tio…)"
               value={aut.parentesco}
               onChange={(e) => setAut({ ...aut, parentesco: e.target.value })}
             />
             <input
-              className="rounded border border-amber-300 bg-white px-2 py-1.5"
+              className="campo"
               placeholder="CPF do responsável (opcional)"
               inputMode="numeric"
               value={aut.responsavel_cpf}
@@ -327,18 +321,10 @@ function Detalhe({
             />
           </div>
         )}
-        <div className="flex gap-2">
-          <button onClick={onFechar} className="flex-1 rounded-xl border border-slate-300 py-3 font-semibold">
-            Fechar
-          </button>
+        <div className="flex justify-between gap-2">
+          <Acao onClick={onFechar} icone="fechar" rotulo="Fechar" tom="suave" />
           {!pendente && !entrouEm && (
-            <button
-              disabled={faltaAutorizacao && !autOk}
-              onClick={() => onConfirmar(item, faltaAutorizacao ? { ...aut, responsavel_cpf: aut.responsavel_cpf || undefined } : undefined)}
-              className="flex-1 rounded-xl bg-emerald-600 py-3 font-semibold text-white disabled:opacity-40"
-            >
-              Confirmar entrada
-            </button>
+            <Acao disabled={faltaAutorizacao && !autOk} onClick={() => onConfirmar(item, faltaAutorizacao ? { ...aut, responsavel_cpf: aut.responsavel_cpf || undefined } : undefined)} icone="confirmar" rotulo="Confirmar entrada" className="acao-grande flex-1" />
           )}
         </div>
       </div>

@@ -1,10 +1,11 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ProdutoCatalogo } from "@/lib/loja/tipos";
 import { brl } from "@/lib/format";
-import { GradeProdutos, ResumoCarrinho, botao, input, label, lerErro, useCarrinho } from "../carrinho";
+import { GradeProdutos, ResumoCarrinho, input, label, lerErro, useCarrinho } from "../carrinho";
 
 const FORMAS = { PIX: "PIX", CREDIT_CARD: "Cartão de crédito", BOLETO: "Boleto" } as const;
 
@@ -46,10 +47,8 @@ export function LojaCliente({ igrejaSlug, produtos }: { igrejaSlug: string; prod
       <div className="flex flex-col gap-4 pb-24">
         <GradeProdutos produtos={produtos} c={c} />
         {c.itens > 0 && (
-          <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white p-3">
-            <button type="button" onClick={() => setEtapa("checkout")} className={`${botao} mx-auto block w-full max-w-xl`}>
-              Finalizar · {c.itens} {c.itens === 1 ? "item" : "itens"} · {brl(c.total)}
-            </button>
+          <div className="fixed inset-x-0 bottom-0 p-4">
+            <Acao type="button" onClick={() => setEtapa("checkout")} icone="carrinho" rotulo={`Finalizar, ${c.itens} ${c.itens === 1 ? "item" : "itens"}`} className="acao-grande mx-auto !flex max-w-xl">{brl(c.total)}</Acao>
           </div>
         )}
       </div>
@@ -58,12 +57,10 @@ export function LojaCliente({ igrejaSlug, produtos }: { igrejaSlug: string; prod
 
   return (
     <form onSubmit={finalizar} className="flex flex-col gap-4">
-      <button type="button" onClick={() => setEtapa("catalogo")} className="self-start text-sm text-slate-500">
-        ← Continuar comprando
-      </button>
+      <Acao type="button" onClick={() => setEtapa("catalogo")} icone="voltar" rotulo="Continuar comprando" tom="suave" />
       <ResumoCarrinho c={c} />
-      <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <legend className="px-1 text-lg font-semibold">Seus dados</legend>
+      <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">
+        <legend className="contents"><span className="block text-lg font-semibold">Seus dados</span></legend>
         <label className={label}>
           Nome completo
           <input className={input} required value={comprador.nome} onChange={(e) => setComprador({ ...comprador, nome: e.target.value })} />
@@ -83,22 +80,20 @@ export function LojaCliente({ igrejaSlug, produtos }: { igrejaSlug: string; prod
           <input className={input} type="email" value={comprador.email} onChange={(e) => setComprador({ ...comprador, email: e.target.value })} />
         </label>
       </fieldset>
-      <fieldset className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
-        <legend className="px-1 text-lg font-semibold">Pagamento</legend>
+      <fieldset className="flex flex-col gap-2 rounded-xl superficie p-4">
+        <legend className="contents"><span className="block text-lg font-semibold">Pagamento</span></legend>
         {(Object.keys(FORMAS) as (keyof typeof FORMAS)[]).map((f) => (
           <label key={f} className="flex items-center gap-2">
             <input type="radio" name="forma" checked={forma === f} onChange={() => setForma(f)} />
             {FORMAS[f]}
           </label>
         ))}
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-suave">
           Os itens ficam reservados por {forma === "BOLETO" ? "3 dias" : "24 horas"} esperando o pagamento.
         </p>
       </fieldset>
-      {erro && <p className="rounded-lg bg-red-50 p-3 text-red-800">{erro}</p>}
-      <button type="submit" disabled={enviando || !c.itens} className={botao}>
-        {enviando ? "Gerando pagamento…" : `Pagar ${brl(c.total)}`}
-      </button>
+      {erro && <p className="rounded-lg bg-erro-leve p-3 text-erro">{erro}</p>}
+      <Acao type="submit" disabled={enviando || !c.itens} icone="confirmar" rotulo={`Pagar ${brl(c.total)}`} className="acao-grande">{brl(c.total)}</Acao>
     </form>
   );
 }

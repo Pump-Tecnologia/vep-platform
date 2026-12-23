@@ -1,7 +1,8 @@
 "use client";
 
+import { Acao, AcaoAbre } from "@/components/acao";
 import { useState } from "react";
-import { botaoSec, campo } from "@/components/ui";
+import { campo } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 export function TrocarSenha() {
@@ -25,13 +26,13 @@ export function TrocarSenha() {
   }
 
   return (
-    <details className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-      <summary className="cursor-pointer font-medium">Trocar senha</summary>
+    <details className="abre text-sm">
+      <AcaoAbre icone="senha" rotulo="Trocar senha" />
       <form onSubmit={salvar} className="mt-3 flex flex-col gap-2">
         <input name="nova" type="password" required minLength={8} autoComplete="new-password" placeholder="Nova senha (8 ou mais)" aria-label="Nova senha" className={campo} />
         <input name="repete" type="password" required minLength={8} autoComplete="new-password" placeholder="Repita a senha" aria-label="Repita a senha" className={campo} />
-        <button disabled={salvando} className={botaoSec}>{salvando ? "Salvando…" : "Salvar senha"}</button>
-        {aviso && <p role="status" className={aviso.ok ? "text-emerald-700" : "text-red-700"}>{aviso.texto}</p>}
+        <Acao disabled={salvando} icone="salvar" rotulo="Salvar senha" />
+        {aviso && <p role="status" className={aviso.ok ? "text-ok" : "text-erro"}>{aviso.texto}</p>}
       </form>
     </details>
   );

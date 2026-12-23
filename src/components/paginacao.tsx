@@ -7,9 +7,9 @@ export function Paginacao({ base, filtros, pagina, porPagina, total }: { base: s
   const url = (n: number) => `${base}?${new URLSearchParams({ ...Object.fromEntries(Object.entries(filtros).filter(([, v]) => v)), p: String(n) })}`;
   return (
     <nav className="flex items-center justify-between text-sm" aria-label="Páginas">
-      {pagina > 1 ? <Link href={url(pagina - 1)} className="underline">Anterior</Link> : <span />}
-      <span className="text-slate-500">Página {pagina} de {ultima}</span>
-      {pagina < ultima ? <Link href={url(pagina + 1)} className="underline">Próxima</Link> : <span />}
+      {pagina > 1 ? <Link href={url(pagina - 1)}>Anterior</Link> : <span />}
+      <span className="text-suave">Página {pagina} de {ultima}</span>
+      {pagina < ultima ? <Link href={url(pagina + 1)}>Próxima</Link> : <span />}
     </nav>
   );
 }

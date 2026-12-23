@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Cabecalho, Carregando, Tabela, Vazio } from "@/components/ui";
+import { Carregando, Tabela, Vazio } from "@/components/ui";
 import { filtroCelulas } from "@/lib/celulas/acesso";
 import { exigirArea, igrejasFiltradas } from "@/lib/painel";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -20,12 +20,11 @@ async function Lideres() {
     : { data: [] };
   return (
     <>
-      <Cabecalho titulo="Líderes em treinamento" />
       {lista?.length ? (
         <Tabela colunas={["Pessoa", "Célula", "Índice de saúde (0 a 100)", "Critérios sem dado"]}>
           {lista.map((s) => (
             <tr key={s.pessoa_id}>
-              <td><Link href={`/painel/celulas/saude/${s.pessoa_id}`} className="font-medium underline-offset-2 hover:underline">{s.nome}</Link></td>
+              <td><Link href={`/painel/celulas/saude/${s.pessoa_id}`} className="font-medium hover:text-cor">{s.nome}</Link></td>
               <td>{s.celula}</td>
               <td className="font-medium">{s.indice ?? "–"}</td>
               <td>{s.criterios_sem_dado}</td>

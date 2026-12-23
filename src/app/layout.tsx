@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
+import { Dica } from "@/components/dica";
 import { PRODUTO } from "@/lib/produto";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Fonte do sistema: pra trocar, troque o import e esta linha. As cores ficam em tema.css.
+const fonte = Schibsted_Grotesk({ variable: "--fonte", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: PRODUTO.nome, template: `%s | ${PRODUTO.nome}` },
@@ -11,12 +13,15 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
 };
 
-export const viewport: Viewport = { themeColor: "#0f172a" };
+export const viewport: Viewport = { themeColor: "#21483b", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${geist.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">{children}</body>
+    <html lang="pt-BR" className={`${fonte.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Dica />
+      </body>
     </html>
   );
 }

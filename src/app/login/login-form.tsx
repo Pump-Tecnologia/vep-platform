@@ -1,5 +1,6 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -33,16 +34,14 @@ export function LoginForm() {
     window.location.assign(volta && /^\/(?![/\\])/.test(volta) ? volta : "/entrar");
   }
 
-  const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base";
+  const input = "campo w-full";
   return (
     <form onSubmit={entrar} className="flex flex-col gap-3">
       <input className={input} type="email" placeholder="E-mail" required value={email} onChange={(e) => setEmail(e.target.value)} />
       <input className={input} type="password" placeholder="Senha" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-      {motivo && !erro && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{motivo}</p>}
-      {erro && <p className="text-sm text-red-600">{erro}</p>}
-      <button disabled={enviando} className="rounded-lg bg-slate-900 py-3 font-semibold text-white disabled:opacity-60">
-        {enviando ? "Entrando…" : "Entrar"}
-      </button>
+      {motivo && !erro && <p className="rounded-lg bg-atencao-leve p-3 text-sm text-atencao">{motivo}</p>}
+      {erro && <p className="text-sm text-erro">{erro}</p>}
+      <Acao disabled={enviando} icone="entrar" rotulo="Entrar" className="acao-grande" />
     </form>
   );
 }

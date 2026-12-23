@@ -1,5 +1,6 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
@@ -10,5 +11,5 @@ export function Sair() {
     await supabaseBrowser().auth.signOut();
     window.location.assign("/login");
   }
-  return <button onClick={sair} disabled={saindo} className="py-2 text-sm text-red-700 disabled:opacity-60">Sair da conta</button>;
+  return <Acao onClick={sair} disabled={saindo} icone="sair" rotulo="Sair da conta" tom="perigo" />;
 }

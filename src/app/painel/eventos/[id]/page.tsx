@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Numero } from "@/components/ui";
+import { Carregando, Numero, Numeros } from "@/components/ui";
 import { eventoDaEquipe, exigirPermissao } from "@/lib/auth";
 import { pode as podeNa, type Permissao } from "@/lib/permissoes";
 import { rosterDoEvento } from "@/lib/roster";
@@ -13,7 +13,7 @@ export const metadata = { title: "Painel do evento" };
 
 export default function PainelPage({ params }: PageProps<"/painel/eventos/[id]">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando painel…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Painel params={params} />
     </Suspense>
   );
@@ -70,14 +70,12 @@ async function Painel({ params }: { params: PageProps<"/painel/eventos/[id]">["p
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <Numeros>
         {kpis.map((k) => <Numero key={k.rotulo} {...k} />)}
-      </section>
+      </Numeros>
 
       {semAutorizacao > 0 && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          {semAutorizacao} menor(es) confirmado(s) sem autorização do responsável. Coletar na chegada.
-        </p>
+        <p className="self-start rounded-lg bg-atencao-leve px-4 py-3 font-medium text-atencao">{semAutorizacao} menores sem autorização</p>
       )}
 
       {!!onibus?.length && (
@@ -87,9 +85,9 @@ async function Painel({ params }: { params: PageProps<"/painel/eventos/[id]">["p
             {onibus.map((o) => {
               const n = ativos.filter((i) => i.onibus === o.nome).length;
               return (
-                <div key={o.id} className="rounded-xl border border-slate-200 bg-white p-3">
+                <div key={o.id} className="rounded-xl superficie px-5 py-4">
                   <p className="font-medium">{o.nome}</p>
-                  <p className={`text-sm ${n >= o.capacidade ? "text-red-600" : "text-slate-500"}`}>
+                  <p className={`text-sm ${n >= o.capacidade ? "text-erro" : "text-suave"}`}>
                     {n} / {o.capacidade} lugares
                   </p>
                 </div>
@@ -100,19 +98,20 @@ async function Painel({ params }: { params: PageProps<"/painel/eventos/[id]">["p
       )}
 
       {pode("financeiro.ver") && (atencao ?? []).length > 0 && (
-        <section className="rounded-xl bg-red-50 p-4 text-sm text-red-800">
-          <p className="font-semibold">Pedidos que precisam de atenção</p>
+        <section className="rounded-xl bg-erro-leve p-4 text-sm text-erro">
+          <p className="font-semibold">Pedidos com problema</p>
           {(atencao ?? []).map((p) => (
-            <Link key={p.id} href={`/painel/financeiro/pedidos/${p.id}`} className="block underline">
+            <Link key={p.id} href={`/painel/financeiro/pedidos/${p.id}`} className="block">
               {(p.comprador as unknown as { nome: string }).nome}: {p.requer_atencao}
             </Link>
           ))}
         </section>
       )}
-      {pode(["eventos.editar", "financeiro.ver"]) && (
-        <a href={`/api/painel/eventos/${id}/export`} className="self-end text-sm text-slate-600 underline">Exportar planilha (CSV)</a>
-      )}
-      <TabelaInscricoes itens={veValor ? itens : itens.map((i) => ({ ...i, valor_centavos: 0 }))} abrePedido={veValor} />
+      <TabelaInscricoes
+        itens={veValor ? itens : itens.map((i) => ({ ...i, valor_centavos: 0 }))}
+        abrePedido={veValor}
+        planilha={pode(["eventos.editar", "financeiro.ver"]) ? `/api/painel/eventos/${id}/export` : undefined}
+      />
     </div>
   );
 }

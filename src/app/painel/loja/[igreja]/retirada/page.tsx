@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { exigirLojaPagina } from "@/lib/loja/equipe";
 import { RetiradaCliente } from "./retirada-cliente";
@@ -7,7 +8,7 @@ export const metadata = { title: "Retirada" };
 export default function RetiradaPage({ params }: PageProps<"/painel/loja/[igreja]/retirada">) {
   return (
     <div className="mx-auto w-full max-w-xl">
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+      <Suspense fallback={<Carregando />}>
         <Retirada params={params} />
       </Suspense>
     </div>
@@ -19,7 +20,6 @@ async function Retirada({ params }: { params: PageProps<"/painel/loja/[igreja]/r
   const { igreja } = await exigirLojaPagina(igrejaId, "loja.vender");
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Retirada de pedidos</h2>
       <RetiradaCliente igrejaId={igreja.id} />
     </div>
   );

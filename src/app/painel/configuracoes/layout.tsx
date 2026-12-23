@@ -1,20 +1,18 @@
 import { Suspense } from "react";
-import { Abas } from "@/components/abas";
-import { Cabecalho } from "@/components/ui";
+import { Espaco, Faixa, FaixaVazia } from "@/components/ui";
 import { exigirArea } from "@/lib/painel";
 import { SECOES_CONFIG } from "./secoes";
 
 export default function ConfigLayout({ children }: LayoutProps<"/painel/configuracoes">) {
   return (
-    <>
-      <Cabecalho titulo="Configurações" />
-      <Suspense fallback={<div className="h-10" />}><Secoes /></Suspense>
-      {children}
-    </>
+    <Espaco area="config">
+      <Suspense fallback={<FaixaVazia />}><Topo /></Suspense>
+      <div className="miolo">{children}</div>
+    </Espaco>
   );
 }
 
-async function Secoes() {
+async function Topo() {
   const { u } = await exigirArea("config");
-  return <Abas abas={SECOES_CONFIG(u.permissoes)} />;
+  return <Faixa titulo="Configurações" arte="config" abas={SECOES_CONFIG(u.permissoes)} />;
 }

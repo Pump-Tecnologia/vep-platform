@@ -1,7 +1,8 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useFormulario } from "@/components/usar-formulario";
-import { botao, campo } from "@/components/ui";
+import { campo } from "@/components/ui";
 import { criarTurma } from "./acoes";
 
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -18,8 +19,8 @@ export function FormTurma({ niveis }: { niveis: { id: string; nome: string }[] }
       <label className={rotulo}>Horário<input name="horario" type="time" required defaultValue="19:30" className={campo} /></label>
       <label className={`${rotulo} sm:col-span-2`}>Professor (telefone ou nome completo)<input name="professor" className={campo} /></label>
       <label className={rotulo}>Local<input name="local" className={campo} /></label>
-      {estado?.erro && <p className="text-sm text-red-700 sm:col-span-3">{estado.erro}</p>}
-      <button disabled={salvando} className={`${botao} justify-self-start`}>{salvando ? "Criando…" : "Criar turma"}</button>
+      {estado?.erro && <p className="text-sm text-erro sm:col-span-3">{estado.erro}</p>}
+      <Acao disabled={salvando} icone="salvar" rotulo="Criar turma" />
     </form>
   );
 }

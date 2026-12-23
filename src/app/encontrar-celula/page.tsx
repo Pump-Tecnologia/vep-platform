@@ -1,3 +1,5 @@
+import { Carregando, Espaco, Faixa } from "@/components/ui";
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { Participar } from "./participar";
@@ -5,16 +7,16 @@ import { Participar } from "./participar";
 export const metadata = { title: "Encontre uma célula" };
 
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
-const campo = "rounded-lg border border-slate-300 bg-white p-2 text-sm";
+const campo = "campo";
 
 export default function EncontrarPage({ searchParams }: PageProps<"/encontrar-celula">) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 p-4 sm:p-6">
-      <h1 className="text-2xl font-semibold">Encontre uma célula perto de você</h1>
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Espaco area="celulas" estreito>
+      <Faixa titulo="Encontre uma célula" arte="celulas" />
+      <Suspense fallback={<Carregando />}>
         <Busca searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Espaco>
   );
 }
 
@@ -81,28 +83,28 @@ async function Busca({ searchParams }: Pick<PageProps<"/encontrar-celula">, "sea
         </select>
         <input name="idade" type="number" min={0} max={120} defaultValue={idade ?? ""} placeholder="Sua idade" className={campo} />
         <input name="local" defaultValue={local} placeholder="Bairro ou cidade" className={campo} />
-        <button className="col-span-2 rounded-xl bg-slate-900 py-2.5 font-medium text-white">Buscar</button>
+        <Acao icone="buscar" rotulo="Buscar" />
       </form>
 
-      {atual && celulas.length === 0 && <p className="text-slate-600">Nenhuma célula com esses filtros. Tenta tirar algum.</p>}
+      {atual && celulas.length === 0 && <p className="text-suave">Nenhuma célula com esses filtros.</p>}
       <ul className="flex flex-col gap-2">
         {celulas.map((c) => {
           const onde = [c.bairro, c.cidade].filter(Boolean).join(", ");
           return (
-            <li key={c.id} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
+            <li key={c.id} className="flex flex-col gap-2 rounded-xl superficie p-4">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{c.nome}</span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-suave">
                   {c.sexo === "M" ? "Masculina" : c.sexo === "F" ? "Feminina" : "Mista"}
                   {(c.idade_min != null || c.idade_max != null) && ` · ${c.idade_min ?? 0}${c.idade_max != null ? `–${c.idade_max}` : "+"} anos`}
                 </span>
               </div>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-suave">
                 {DIAS[c.dia_semana]}, {c.horario.slice(0, 5)}
                 {onde && (
                   <>
                     {" · "}
-                    <a className="text-sky-700" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(onde)}`}>
+                    <a className="font-medium text-cor" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(onde)}`}>
                       {onde}
                     </a>
                   </>

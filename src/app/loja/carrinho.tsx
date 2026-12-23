@@ -1,13 +1,12 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useMemo, useState } from "react";
 import { CATEGORIAS, disponivel, type Categoria, type ProdutoCatalogo, type VariacaoCatalogo } from "@/lib/loja/tipos";
 import { brl } from "@/lib/format";
 
-export const input =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-900";
-export const label = "flex flex-col gap-1 text-sm font-medium text-slate-700";
-export const botao = "rounded-xl bg-slate-900 py-4 text-lg font-semibold text-white disabled:opacity-60";
+export const input = "campo w-full";
+export const label = "flex flex-col gap-1 text-sm text-suave";
 
 export interface LinhaCarrinho {
   produto: ProdutoCatalogo;
@@ -59,26 +58,16 @@ export type Carrinho = ReturnType<typeof useCarrinho>;
 function Quantidade({ c, p, v }: { c: Carrinho; p: ProdutoCatalogo; v: VariacaoCatalogo }) {
   const q = c.qtd(v);
   const ok = disponivel(p, v);
-  if (!ok) return <span className="text-sm text-slate-400">Esgotado</span>;
+  if (!ok) return <span className="text-sm text-suave">Esgotado</span>;
   return (
     <span className="flex items-center gap-2">
       {q > 0 && (
         <>
-          <button type="button" aria-label={`Tirar ${p.nome} ${v.nome}`} onClick={() => c.alterar(p, v, -1)} className="h-9 w-9 rounded-full border border-slate-300 text-lg">
-            −
-          </button>
+          <Acao type="button" onClick={() => c.alterar(p, v, -1)} icone="menos" rotulo={`Tirar ${p.nome} ${v.nome}`} tom="suave" />
           <span className="w-6 text-center font-semibold">{q}</span>
         </>
       )}
-      <button
-        type="button"
-        aria-label={`Adicionar ${p.nome} ${v.nome}`}
-        disabled={q >= c.maximo(p, v)}
-        onClick={() => c.alterar(p, v, 1)}
-        className="h-9 w-9 rounded-full bg-slate-900 text-lg text-white disabled:opacity-30"
-      >
-        +
-      </button>
+      <Acao type="button" disabled={q >= c.maximo(p, v)} onClick={() => c.alterar(p, v, 1)} icone="mais" rotulo={`Adicionar ${p.nome} ${v.nome}`} />
     </span>
   );
 }
@@ -98,7 +87,8 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
               key={k}
               type="button"
               onClick={() => setFiltro(k)}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm ${filtro === k ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white"}`}
+              aria-pressed={filtro === k}
+              className="escolha"
             >
               {k === "todas" ? "Tudo" : CATEGORIAS[k]}
             </button>
@@ -106,7 +96,7 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
         </div>
       )}
       {visiveis.map((p) => (
-        <article key={p.id} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3">
+        <article key={p.id} className="flex gap-3 rounded-xl superficie px-5 py-4">
           {p.foto_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={p.foto_url} alt="" width={88} height={88} className="h-22 w-22 shrink-0 rounded-lg object-cover" />
@@ -114,14 +104,14 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
           <div className="flex flex-1 flex-col gap-2">
             <div>
               <h3 className="font-semibold">{p.nome}</h3>
-              {p.descricao && <p className="text-sm text-slate-600">{p.descricao}</p>}
+              {p.descricao && <p className="text-sm text-suave">{p.descricao}</p>}
             </div>
             <ul className="flex flex-col gap-1.5">
               {p.variacoes.map((v) => (
                 <li key={v.id} className="flex items-center justify-between gap-2">
                   <span className="text-sm">
                     <span className="font-medium">{v.nome}</span> · {brl(v.valor_centavos)}
-                    {mostrarEstoque && <span className="text-slate-400"> · {v.estoque} em estoque</span>}
+                    {mostrarEstoque && <span className="text-suave"> · {v.estoque} em estoque</span>}
                   </span>
                   <Quantidade c={c} p={p} v={v} />
                 </li>
@@ -130,7 +120,7 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
           </div>
         </article>
       ))}
-      {!visiveis.length && <p className="text-slate-500">Nenhum produto por aqui ainda.</p>}
+      {!visiveis.length && <p className="text-suave">Nenhum produto por aqui ainda.</p>}
     </div>
   );
 }
@@ -138,8 +128,8 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
 export function ResumoCarrinho({ c }: { c: Carrinho }) {
   if (!c.linhas.length) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold">Seu carrinho</h2>
+    <section className="flex flex-col gap-2 rounded-xl superficie p-4">
+      <h2 className="font-semibold">Carrinho</h2>
       <ul className="flex flex-col gap-1 text-sm">
         {c.linhas.map((l) => (
           <li key={l.variacao.id} className="flex justify-between gap-2">
@@ -150,7 +140,7 @@ export function ResumoCarrinho({ c }: { c: Carrinho }) {
           </li>
         ))}
       </ul>
-      <p className="flex justify-between border-t border-slate-200 pt-2 font-semibold">
+      <p className="flex justify-between pt-2 font-semibold">
         <span>Total</span>
         <span>{brl(c.total)}</span>
       </p>

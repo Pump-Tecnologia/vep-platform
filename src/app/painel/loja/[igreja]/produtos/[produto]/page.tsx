@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { catalogoEquipe } from "@/lib/loja/catalogo";
@@ -10,7 +11,7 @@ export const metadata = { title: "Editar produto" };
 export default function EditarProdutoPage({ params }: PageProps<"/painel/loja/[igreja]/produtos/[produto]">) {
   return (
     <div className="mx-auto w-full max-w-xl">
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+      <Suspense fallback={<Carregando />}>
         <Editar params={params} />
       </Suspense>
     </div>

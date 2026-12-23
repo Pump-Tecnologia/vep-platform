@@ -1,8 +1,9 @@
+import { Acao, AcaoAbre } from "@/components/acao";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ministerioDoApp, ministerioDoPainel } from "@/lib/ministerios/acesso";
 import { criarMusica, definirMeuTom } from "./acoes";
-import { Cabecalho, Cartao, botao, campo } from "./ui";
+import { Cabecalho, campo } from "./ui";
 
 /** Biblioteca de músicas: no painel cadastra; no app cada um guarda o próprio tom. */
 export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente: "app" | "painel"; q?: string | string[] }) {
@@ -30,9 +31,8 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
       {!painel && <Cabecalho titulo={`Músicas · ${m.nome}`} voltar="/app/escala" />}
 
       {edita && (
-        <Cartao>
-          <details>
-            <summary className="cursor-pointer font-semibold">Cadastrar música</summary>
+        <details className="abre">
+            <AcaoAbre icone="mais" rotulo="Cadastrar música" />
             <form action={criarMusica} className="mt-3 grid grid-cols-2 gap-2">
               <input type="hidden" name="ministerioId" value={id} />
               <input name="titulo" required placeholder="Título" className={`${campo} col-span-2`} />
@@ -43,10 +43,9 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
               </div>
               <input name="linkCifra" type="url" placeholder="Link da cifra (https://…)" className={`${campo} col-span-2`} />
               <input name="linkVideo" type="url" placeholder="Link do YouTube/Spotify" className={`${campo} col-span-2`} />
-              <button className={`${botao} col-span-2`}>Salvar</button>
+              <Acao icone="salvar" rotulo="Salvar" />
             </form>
           </details>
-        </Cartao>
       )}
 
       <form className="flex gap-2">
@@ -55,37 +54,33 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
 
       <ul className="flex flex-col gap-2">
         {(musicas ?? []).map((mu) => (
-          <li key={mu.id} className="rounded-xl border border-slate-200 bg-white p-3">
+          <li key={mu.id} className="rounded-xl superficie px-5 py-4">
             <div className="flex items-start justify-between gap-2">
               <span>
                 <span className="font-medium">{mu.titulo}</span>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-suave">
                   {[mu.artista, mu.tom_original && `tom ${mu.tom_original}`, mu.bpm && `${mu.bpm} bpm`].filter(Boolean).join(" · ")}
                   {ultimaVez.has(mu.id) && ` · última vez ${new Date(ultimaVez.get(mu.id)!).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
                 </span>
               </span>
               <span className="flex gap-2 text-sm">
                 {mu.link_cifra && (
-                  <a href={mu.link_cifra} target="_blank" rel="noopener noreferrer" className="underline">
-                    cifra
-                  </a>
+                  <Acao href={mu.link_cifra} externo icone="texto" rotulo="Abrir cifra" tom="suave" />
                 )}
                 {mu.link_video && (
-                  <a href={mu.link_video} target="_blank" rel="noopener noreferrer" className="underline">
-                    vídeo
-                  </a>
+                  <Acao href={mu.link_video} externo icone="video" rotulo="Abrir vídeo" tom="suave" />
                 )}
               </span>
             </div>
             {!painel && <form action={definirMeuTom} className="mt-2 flex items-center gap-2 text-sm">
               <input type="hidden" name="musicaId" value={mu.id} />
-              <span className="text-slate-500">Meu tom:</span>
-              <input name="tom" defaultValue={meuTom.get(mu.id) ?? ""} placeholder="—" className={`${campo} w-16 py-1 text-sm`} maxLength={4} />
-              <button className="text-slate-600 underline">salvar</button>
+              <span className="text-suave">Meu tom</span>
+              <input name="tom" defaultValue={meuTom.get(mu.id) ?? ""} aria-label="Meu tom" className={`${campo} w-16 py-1 text-sm`} maxLength={4} />
+              <Acao icone="salvar" rotulo="Salvar" tom="suave" />
             </form>}
           </li>
         ))}
-        {!musicas?.length && <p className="text-slate-500">Nenhuma música {busca ? "encontrada" : "cadastrada"}.</p>}
+        {!musicas?.length && <p className="text-suave">Nenhuma música {busca ? "encontrada" : "cadastrada"}.</p>}
       </ul>
     </>
   );

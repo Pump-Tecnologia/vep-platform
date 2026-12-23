@@ -1,15 +1,17 @@
+import { Carregando } from "@/components/ui";
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
 import { meusMinisterios } from "@/lib/ministerios/acesso";
 import { adicionarIndisponibilidade, removerIndisponibilidade } from "@/modulos/ministerios/acoes";
-import { Cabecalho, Cartao, botao, campo, diaBR } from "@/modulos/ministerios/ui";
+import { Cabecalho, Cartao, campo, diaBR } from "@/modulos/ministerios/ui";
 
 export const metadata = { title: "Disponibilidade" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Disponibilidade />
     </Suspense>
   );
@@ -28,10 +30,7 @@ async function Disponibilidade() {
 
   return (
     <>
-      <Cabecalho titulo="Dias que não posso" voltar="/app/escala" />
-      <p className="text-sm text-slate-600">
-        Marca aqui viagem, plantão, prova etc. A escala automática não te coloca nesses dias.
-      </p>
+      <Cabecalho titulo="Dias que não posso" arte="disponibilidade" voltar="/app/escala" />
 
       <Cartao>
         <form action={adicionarIndisponibilidade} className="flex flex-col gap-3">
@@ -56,26 +55,26 @@ async function Disponibilidade() {
             </select>
           )}
           <input name="motivo" placeholder="Motivo (opcional)" className={campo} maxLength={200} />
-          <button className={botao}>Adicionar</button>
+          <Acao icone="mais" rotulo="Adicionar" />
         </form>
       </Cartao>
 
       <ul className="flex flex-col gap-2">
         {(lista ?? []).map((i) => (
-          <li key={i.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-3">
+          <li key={i.id} className="flex items-center justify-between rounded-xl superficie px-5 py-4">
             <span>
               <span className="font-medium">{i.de === i.ate ? diaBR(i.de) : `${diaBR(i.de)} a ${diaBR(i.ate)}`}</span>
-              <span className="block text-sm text-slate-500">
+              <span className="block text-sm text-suave">
                 {[i.motivo, (i.ministerios as unknown as { nome: string } | null)?.nome].filter(Boolean).join(" · ") || "Todos os ministérios"}
               </span>
             </span>
             <form action={removerIndisponibilidade}>
               <input type="hidden" name="id" value={i.id} />
-              <button className="text-sm text-red-600">remover</button>
+              <Acao icone="remover" rotulo="Remover" tom="perigo" />
             </form>
           </li>
         ))}
-        {!lista?.length && <p className="text-slate-500">Nenhum dia marcado.</p>}
+        {!lista?.length && <p className="text-suave">Nenhum dia marcado.</p>}
       </ul>
     </>
   );

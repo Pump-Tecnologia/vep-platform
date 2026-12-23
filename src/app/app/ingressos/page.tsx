@@ -22,15 +22,15 @@ async function Ingressos() {
   type I = { id: string; pessoas: { nome: string }; eventos: { nome: string; inicio: string } };
   return (
     <>
-      <Cabecalho titulo="Meus ingressos" voltar="/app/perfil" />
+      <Cabecalho titulo="Meus ingressos" arte="ingresso" voltar="/app/perfil" />
       {(data ?? []).map((p) => {
         const itens = p.inscricoes as unknown as I[];
         return (
           <Link key={p.id} href={`/pedido/${p.id}`}>
-            <Cartao className="hover:border-slate-400">
+            <Cartao>
               <p className="font-medium">{itens[0].eventos.nome}</p>
-              <p className="text-sm text-slate-600">{dataBR(itens[0].eventos.inicio)} · {itens.map((i) => i.pessoas.nome).join(", ")}</p>
-              <p className="text-sm text-slate-500">{p.status === "pago" ? "Pago: ver QR code" : p.status}</p>
+              <p className="text-sm text-suave">{dataBR(itens[0].eventos.inicio)} · {itens.map((i) => i.pessoas.nome).join(", ")}</p>
+              <p className="text-sm text-suave">{p.status === "pago" ? "Pago: ver QR code" : p.status}</p>
             </Cartao>
           </Link>
         );

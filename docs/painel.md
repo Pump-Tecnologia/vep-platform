@@ -18,5 +18,24 @@
 ## Criar uma área nova
 1. Acrescente em `AREAS` (`src/lib/permissoes.ts`) e no menu.
 2. Páginas em `src/app/painel/<area>`, com `exigirArea` ou `exigirPermissao`.
-3. Resumo em `RESUMOS` (`src/app/painel/page.tsx`).
-4. Tabela nova: policy com `tem_permissao(igreja_id, '{area.acao}')`.
+3. Azulejo na visão geral (`NUMERO` em `src/app/painel/page.tsx`) e, se a área gera trabalho pra alguém, uma linha em `src/lib/pendencias.ts`: é a fila "Esperando você" e o número no trilho.
+4. Cor em `src/app/tema.css` (`[data-espaco=…]`), ícone em `ICONE_ESPACO` (`src/components/ui.tsx`) e `<Espaco area>` no layout da área.
+5. Tabela nova: policy com `tem_permissao(igreja_id, '{area.acao}')`.
+
+## Visual
+Regras do Davi, valem até o layout final:
+- Nada separado por linha e nada de borda simples. Quem separa é espaço e bloco de cor.
+- Sem texto explicando a tela. Se precisa explicar, a tela está errada.
+- Botão é ícone. Texto só quando é dado (valor, quantidade).
+- Cada frente é um espaço com cor e desenho próprios.
+
+Onde trocar:
+- Cores, cantos e a cor de cada espaço: `src/app/tema.css`. Nenhuma tela usa cor fixa.
+- Fonte: uma linha em `src/app/layout.tsx`.
+- Ícones: mapa em `scripts/icones.mjs`, depois `node scripts/icones.mjs` (gera `src/components/icones.ts`).
+
+Peças:
+- `Acao` (`src/components/acao.tsx`): todo botão e link de ação. O `rotulo` é obrigatório: vira dica no mouse e nome pro leitor de tela.
+- `AcaoSegura`: pro que não tem volta fácil ou avisa gente. O primeiro toque pergunta, o segundo faz.
+- `Faixa`, `Abas`, `Cartao`, `Numeros`, `Tabela`, `Situacao` e `Vazio` em `src/components/ui.tsx` e `abas.tsx`.
+- Busca geral (Ctrl K): `src/app/painel/busca.ts`, já filtrada por permissão.

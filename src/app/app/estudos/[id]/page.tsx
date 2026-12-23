@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -9,7 +10,7 @@ export const metadata = { title: "Estudo" };
 export default function EstudoPage({ params }: PageProps<"/app/estudos/[id]">) {
   return (
     <>
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+      <Suspense fallback={<Carregando />}>
         <Estudo params={params} />
       </Suspense>
     </>
@@ -30,15 +31,15 @@ async function Estudo({ params }: { params: PageProps<"/app/estudos/[id]">["para
   return (
     <>
       <Cabecalho titulo={e.titulo} voltar="/app/celula" />
-      <p className="-mt-2 text-sm text-slate-500">
+      <p className="-mt-2 text-sm text-suave">
         Semana de {new Date(e.semana + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}
       </p>
       {e.arquivo_url && (
-        <a href={e.arquivo_url} target="_blank" rel="noreferrer" className="rounded-xl bg-slate-900 p-3 text-center font-medium text-white">
+        <a href={e.arquivo_url} target="_blank" rel="noreferrer" className="rounded-xl bg-cor p-3 text-center font-medium text-sobre">
           Abrir PDF do estudo
         </a>
       )}
-      {e.texto && <article className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 leading-relaxed">{e.texto}</article>}
+      {e.texto && <article className="whitespace-pre-wrap rounded-xl superficie p-4 leading-relaxed">{e.texto}</article>}
     </>
   );
 }

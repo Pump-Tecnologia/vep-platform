@@ -1,9 +1,10 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
 import { alcanceEstudos, estruturasGeridas } from "@/lib/celulas/acesso";
-import { Cabecalho, agoraMs } from "@/modulos/celulas/ui";
+import { agoraMs } from "@/modulos/celulas/ui";
 import { FormEstudo } from "@/modulos/celulas/formularios";
 
 export const metadata = { title: "Estudos da semana" };
@@ -11,8 +12,7 @@ export const metadata = { title: "Estudos da semana" };
 export default function EstudosPage({ searchParams }: PageProps<"/painel/celulas/estudos">) {
   return (
     <>
-      <Cabecalho titulo="Estudos da semana" />
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+      <Suspense fallback={<Carregando />}>
         <Conteudo searchParams={searchParams} />
       </Suspense>
     </>
@@ -23,7 +23,7 @@ async function Conteudo({ searchParams }: Pick<PageProps<"/painel/celulas/estudo
   const { ok } = await searchParams;
   const u = await exigirLogin();
   const [g, estruturas] = await Promise.all([alcanceEstudos(u), estruturasGeridas(u, "celulas.estudos")]);
-  if (!g.pode) return <p className="text-slate-600">Só a secretaria e os pastores de rede publicam estudos.</p>;
+  if (!g.pode) return <p className="text-suave">Só a secretaria e os pastores de rede publicam estudos.</p>;
 
   const db = supabaseAdmin();
   const igrejaIds = [...new Set([...g.igrejas, ...estruturas.map((e) => e.igreja_id)])];
@@ -38,14 +38,14 @@ async function Conteudo({ searchParams }: Pick<PageProps<"/painel/celulas/estudo
 
   return (
     <>
-      {ok && <p className="rounded-xl bg-emerald-50 p-3 text-emerald-800">Publicado. Os líderes recebem o aviso em até 15 minutos.</p>}
+      {ok && <p className="rounded-xl bg-ok-leve p-3 text-ok">Publicado. Os líderes recebem o aviso em até 15 minutos.</p>}
       <FormEstudo igrejas={igrejas ?? []} estruturas={estruturas} hoje={hoje} podeTodas={g.igrejas.length > 0} />
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Publicados</h2>
         {(recentes ?? []).map((e) => (
-          <Link key={e.id} href={`/app/estudos/${e.id}`} className="flex justify-between rounded-xl border border-slate-200 bg-white p-3 text-sm">
+          <Link key={e.id} href={`/app/estudos/${e.id}`} className="flex justify-between rounded-xl superficie px-5 py-4 text-sm">
             <span>{e.titulo}</span>
-            <span className="text-slate-500">
+            <span className="text-suave">
               {new Date(e.semana + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
               {" · "}{(e.estruturas as unknown as { nome: string } | null)?.nome ?? "Todas"}
             </span>

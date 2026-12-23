@@ -1,16 +1,18 @@
+import { Carregando } from "@/components/ui";
+import { Acao, AcaoAbre } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
 import { meusMinisterios } from "@/lib/ministerios/acesso";
 import { cancelarTroca, pedirTroca, responderEscala, responderTroca } from "@/modulos/ministerios/acoes";
-import { Cabecalho, Cartao, Selo, agoraIso, botao, botaoSec, campo, quando } from "@/modulos/ministerios/ui";
+import { Cabecalho, Cartao, Selo, agoraIso, campo, quando } from "@/modulos/ministerios/ui";
 
 export const metadata = { title: "Minha escala" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <MinhaEscala />
     </Suspense>
   );
@@ -55,34 +57,24 @@ async function MinhaEscala() {
 
   return (
     <>
-      <Cabecalho titulo="Minha escala">
-        <Link href="/app/disponibilidade" className={botaoSec}>Dias que não posso</Link>
+      <Cabecalho titulo="Minha escala" arte="escala">
+        <Acao href="/app/disponibilidade" icone="disponibilidade" rotulo="Dias que não posso" tom="faixa" />
+        {ministerios.filter((m) => m.usa_repertorio).map((m) => <Acao key={m.id} href={`/app/musicas/${m.id}`} icone="musicas" rotulo={`Músicas do ${m.nome}`} tom="faixa" />)}
       </Cabecalho>
-      {ministerios.some((m) => m.usa_repertorio) && (
-        <nav className="flex flex-wrap gap-3 text-sm">
-          {ministerios.filter((m) => m.usa_repertorio).map((m) => (
-            <Link key={m.id} href={`/app/musicas/${m.id}`} className="text-slate-600 underline">Músicas do {m.nome}</Link>
-          ))}
-        </nav>
-      )}
 
       {pedidasPraMim.map((t) => {
         const e = t.escalas as unknown as { ministerio_funcoes: { nome: string }; compromissos: { titulo: string; inicio: string } };
         return (
-          <Cartao key={t.id} className="border-amber-200 bg-amber-50">
+          <Cartao key={t.id} className="!bg-atencao-leve">
             <p>
               <b>{(t.solicitante as unknown as { nome: string }).nome}</b> pediu pra você assumir <b>{e.ministerio_funcoes.nome}</b> em{" "}
               {e.compromissos.titulo} ({quando(e.compromissos.inicio)}).
             </p>
-            {t.motivo && <p className="text-sm text-slate-600">“{t.motivo}”</p>}
+            {t.motivo && <p className="text-sm text-suave">“{t.motivo}”</p>}
             <form action={responderTroca} className="mt-3 flex gap-2">
               <input type="hidden" name="trocaId" value={t.id} />
-              <button name="resposta" value="aceitar" className={botao}>
-                Assumo
-              </button>
-              <button name="resposta" value="recusar" className={botaoSec}>
-                Não posso
-              </button>
+              <Acao name="resposta" value="aceitar" icone="confirmar" rotulo="Assumo" />
+              <Acao name="resposta" value="recusar" icone="fechar" rotulo="Não posso" tom="suave" />
             </form>
           </Cartao>
         );
@@ -96,7 +88,7 @@ async function MinhaEscala() {
             <div className="flex items-start justify-between gap-2">
               <Link href={`/app/compromissos/${e.c.id}`}>
                 <span className="block font-semibold">{e.c.titulo}</span>
-                <span className="text-sm text-slate-500">
+                <span className="text-sm text-suave">
                   {quando(e.c.inicio)} · {e.c.ministerios.nome} · {e.funcao}
                 </span>
               </Link>
@@ -106,29 +98,25 @@ async function MinhaEscala() {
             {e.status === "pendente" && (
               <form action={responderEscala} className="mt-3 flex flex-wrap gap-2">
                 <input type="hidden" name="escalaId" value={e.id} />
-                <button name="resposta" value="confirmar" className={botao}>
-                  Confirmo
-                </button>
+                <Acao name="resposta" value="confirmar" icone="confirmar" rotulo="Confirmo" />
                 <input name="motivo" placeholder="Motivo (se não puder)" className={`${campo} flex-1 text-sm`} />
-                <button name="resposta" value="recusar" className={botaoSec}>
-                  Não posso
-                </button>
+                <Acao name="resposta" value="recusar" icone="fechar" rotulo="Não posso" tom="suave" />
               </form>
             )}
 
             {e.status !== "recusado" &&
               (troca ? (
-                <form action={cancelarTroca} className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+                <form action={cancelarTroca} className="mt-3 flex items-center gap-2 text-sm text-suave">
                   <input type="hidden" name="trocaId" value={troca.id} />
                   Troca com {(troca.substituto as unknown as { nome: string }).nome}:{" "}
                   {troca.status === "aguardando_substituto" ? "esperando resposta" : "esperando a liderança"}
-                  <button className="underline">cancelar</button>
+                  <Acao icone="cancelar" rotulo="Cancelar" tom="suave" />
                 </form>
               ) : (
                 subs.length > 0 &&
                 e.c.ministerios.permite_troca && (
                   <details className="mt-3 text-sm">
-                    <summary className="cursor-pointer text-slate-600">Pedir troca</summary>
+                    <AcaoAbre icone="trocar" rotulo="Pedir troca" />
                     <form action={pedirTroca} className="mt-2 flex flex-wrap gap-2">
                       <input type="hidden" name="escalaId" value={e.id} />
                       <select name="substitutoId" required className={campo}>
@@ -139,7 +127,7 @@ async function MinhaEscala() {
                         ))}
                       </select>
                       <input name="motivo" placeholder="Motivo" className={`${campo} flex-1`} />
-                      <button className={botaoSec}>Pedir</button>
+                      <Acao icone="enviar" rotulo="Pedir" tom="suave" />
                     </form>
                   </details>
                 )
@@ -147,7 +135,7 @@ async function MinhaEscala() {
           </Cartao>
         );
       })}
-      {!lista.length && !pedidasPraMim.length && <p className="text-slate-500">Nenhuma escala publicada pra você.</p>}
+      {!lista.length && !pedidasPraMim.length && <p className="text-suave">Nenhuma escala publicada pra você.</p>}
     </>
   );
 }

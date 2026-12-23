@@ -1,5 +1,6 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useState, useTransition } from "react";
 import { enviarRelatorio } from "./acoes";
 
@@ -49,9 +50,7 @@ export function FormRelatorio({ encontroId, pessoas, ambiente }: { encontroId: s
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="font-medium">Quem veio? ({presentes.size + visitantes.filter((v) => v.nome.trim()).length})</h2>
-          <button type="button" className="text-sm text-slate-500" onClick={() => setPresentes(new Set(pessoas.map((p) => p.id)))}>
-            Marcar todos
-          </button>
+          <Acao type="button" onClick={() => setPresentes(new Set(pessoas.map((p) => p.id)))} icone="todos" rotulo="Marcar todos" tom="suave" />
         </div>
         <div className="grid grid-cols-2 gap-2">
           {pessoas.map((p) => (
@@ -59,11 +58,11 @@ export function FormRelatorio({ encontroId, pessoas, ambiente }: { encontroId: s
               key={p.id}
               type="button"
               onClick={() => alternar(p.id)}
-              className={`rounded-xl border p-3 text-left text-sm ${
-                presentes.has(p.id) ? "border-emerald-500 bg-emerald-50 font-medium" : "border-slate-200 bg-white"
+              aria-pressed={presentes.has(p.id)}
+              className={`rounded-xl p-3 text-left text-sm ${
+                presentes.has(p.id) ? "bg-cor font-semibold text-sobre" : "superficie"
               }`}
             >
-              {presentes.has(p.id) ? "✓ " : ""}
               {p.nome}
             </button>
           ))}
@@ -75,53 +74,46 @@ export function FormRelatorio({ encontroId, pessoas, ambiente }: { encontroId: s
         {visitantes.map((v, i) => (
           <div key={i} className="flex gap-2">
             <input
-              className="flex-1 rounded-lg border border-slate-300 p-2"
+              className="campo flex-1"
               placeholder="Nome"
               value={v.nome}
               onChange={(e) => setVisitantes((l) => l.map((x, k) => (k === i ? { ...x, nome: e.target.value } : x)))}
             />
             <input
-              className="w-36 rounded-lg border border-slate-300 p-2"
+              className="campo w-36"
               placeholder="WhatsApp"
               inputMode="tel"
               value={v.telefone}
               onChange={(e) => setVisitantes((l) => l.map((x, k) => (k === i ? { ...x, telefone: e.target.value } : x)))}
             />
-            <button type="button" aria-label="Remover" className="px-2 text-slate-400" onClick={() => setVisitantes((l) => l.filter((_, k) => k !== i))}>
-              ✕
-            </button>
+            <Acao type="button" onClick={() => setVisitantes((l) => l.filter((_, k) => k !== i))} icone="fechar" rotulo="Remover" tom="suave" />
           </div>
         ))}
-        <button type="button" className="self-start rounded-lg border border-dashed border-slate-400 px-3 py-2 text-sm"
-          onClick={() => setVisitantes((l) => [...l, { nome: "", telefone: "" }])}>
-          + Visitante
-        </button>
+        <Acao type="button" onClick={() => setVisitantes((l) => [...l, { nome: "", telefone: "" }])} icone="mais" rotulo="Adicionar visitante" tom="suave" />
       </section>
 
       <section className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-sm">
           Decisões / conversões
           <div className="flex items-center gap-2">
-            <button type="button" className="h-10 w-10 rounded-lg border border-slate-300" onClick={() => setDecisoes((d) => Math.max(0, d - 1))}>−</button>
+            <Acao type="button" onClick={() => setDecisoes((d) => Math.max(0, d - 1))} icone="menos" rotulo="Diminuir" tom="suave" />
             <span className="w-6 text-center text-lg font-semibold">{decisoes}</span>
-            <button type="button" className="h-10 w-10 rounded-lg border border-slate-300" onClick={() => setDecisoes((d) => d + 1)}>+</button>
+            <Acao type="button" onClick={() => setDecisoes((d) => d + 1)} icone="mais" rotulo="Aumentar" tom="suave" />
           </div>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Oferta (R$)
-          <input className="rounded-lg border border-slate-300 p-2" inputMode="decimal" placeholder="0,00" value={oferta} onChange={(e) => setOferta(e.target.value)} />
+          <input className="campo" inputMode="decimal" placeholder="0,00" value={oferta} onChange={(e) => setOferta(e.target.value)} />
         </label>
       </section>
 
       <label className="flex flex-col gap-1 text-sm">
         Observações / pedidos de oração
-        <textarea className="rounded-lg border border-slate-300 p-2" rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
+        <textarea className="campo" rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
       </label>
 
-      {erro && <p className="text-sm text-red-700">{erro}</p>}
-      <button type="button" disabled={enviando} onClick={enviar} className="rounded-xl bg-slate-900 py-3 font-medium text-white disabled:opacity-60">
-        {enviando ? "Enviando…" : "Enviar relatório"}
-      </button>
+      {erro && <p className="text-sm text-erro">{erro}</p>}
+      <Acao type="button" disabled={enviando} onClick={enviar} icone="enviar" rotulo="Enviar relatório" />
     </div>
   );
 }

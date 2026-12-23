@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { eventoDaEquipe, exigirPermissao } from "@/lib/auth";
@@ -8,7 +9,7 @@ export const metadata = { title: "Quartos" };
 
 export default function QuartosPage({ params }: PageProps<"/painel/eventos/[id]/quartos">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Quartos params={params} />
     </Suspense>
   );

@@ -1,61 +1,86 @@
-import Link from "next/link";
+import type { AreaId } from "@/lib/permissoes";
+import { Abas, type Aba } from "./abas";
+import { Acao } from "./acao";
+import { Icone, type NomeIcone } from "./icone";
 
-/** Peças visuais compartilhadas pelo painel e pelo app. O layout final troca aqui. */
+/**
+ * Peças visuais do painel e do app. Regras: nada separado por linha nem borda (só espaço
+ * e tom), sem texto explicando a tela, ação é ícone (acao.tsx). Cores e fonte: tema.css.
+ */
 
-export const botao = "rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60";
-export const botaoSec = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium";
-export const campo = "rounded-lg border border-slate-300 bg-white px-3 py-2 text-base";
+export const campo = "campo";
 
-/** Título da tela. children = ações à direita. */
-export function Cabecalho({ titulo, voltar, children }: { titulo: string; voltar?: string; children?: React.ReactNode }) {
+/** Cor de cada frente. "igreja" é o geral. */
+export type EspacoId = AreaId | "igreja";
+export const ICONE_ESPACO: Record<EspacoId, NomeIcone> = {
+  igreja: "igreja", pessoas: "pessoas", celulas: "celulas", escola: "escola", ministerios: "ministerios", eventos: "eventos", loja: "loja", financeiro: "financeiro", config: "config",
+};
+
+/** Pinta tudo que está dentro com a cor da frente. */
+export function Espaco({ area, estreito, children }: { area: EspacoId | "evento"; estreito?: boolean; children: React.ReactNode }) {
+  return <main className={`espaco ${estreito ? "espaco-estreito" : ""}`} data-espaco={area}>{children}</main>;
+}
+
+/** Faixa de cor no topo. Dentro de .miolo (tela que já tem faixa) vira só o título. children = ações. */
+export function Faixa({ titulo, sobre, voltar, arte, abas, children }: { titulo: string; sobre?: React.ReactNode; voltar?: string; arte?: NomeIcone; abas?: Aba[]; children?: React.ReactNode }) {
   return (
-    <header className="flex flex-wrap items-center gap-3">
-      {voltar && (
-        <Link href={voltar} className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-200" aria-label="Voltar">
-          ←
-        </Link>
-      )}
-      <h1 className="flex-1 text-xl font-semibold">{titulo}</h1>
-      {children}
+    <header className="faixa">
+      {arte && <Icone nome={arte} cheio className="faixa-arte" />}
+      <div className="faixa-topo">
+        {voltar && <Acao href={voltar} icone="voltar" rotulo="Voltar" tom="faixa" />}
+        <div className="min-w-0 flex-1">
+          <h1>{titulo}</h1>
+          {sobre && <p className="faixa-sobre">{sobre}</p>}
+        </div>
+        {children && <div className="flex items-center gap-2">{children}</div>}
+      </div>
+      {abas && <Abas abas={abas} />}
     </header>
   );
 }
 
+/** Mesma peça com o nome antigo: título da tela. */
+export const Cabecalho = Faixa;
+
+/** Lugar da faixa enquanto carrega, pra tela não pular. */
+export const FaixaVazia = () => <div className="faixa" aria-hidden><div className="faixa-topo"><div className="h-9" /></div></div>;
+
 export function Cartao({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-slate-200 bg-white p-4 ${className}`}>{children}</section>;
+  return <section className={`superficie rounded-xl p-5 ${className}`}>{children}</section>;
 }
 
+/** Fileira de números soltos, sem caixa. */
+export const Numeros = ({ children }: { children: React.ReactNode }) => <section className="numeros">{children}</section>;
+
 export function Numero({ rotulo, valor, alerta, href }: { rotulo: string; valor: string | number; alerta?: boolean; href?: string }) {
-  const corpo = (
-    <>
-      <div className="text-xs text-slate-500">{rotulo}</div>
-      <div className={`text-lg font-semibold ${alerta ? "text-red-700" : ""}`}>{valor}</div>
-    </>
-  );
-  const classe = `block rounded-xl border p-3 ${alerta ? "border-red-200 bg-red-50" : "border-slate-200 bg-white"}`;
-  return href ? <Link href={href} className={`${classe} hover:border-slate-400`}>{corpo}</Link> : <div className={classe}>{corpo}</div>;
+  const corpo = <><strong>{valor}</strong><span>{rotulo}</span></>;
+  const classe = `numero ${alerta ? "numero-alerta" : ""}`;
+  return href ? <a href={href} className={classe}>{corpo}</a> : <div className={classe}>{corpo}</div>;
 }
 
 export function Vazio({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{children}</p>;
+  return <p className="py-10 text-center text-suave">{children}</p>;
 }
 
-export const Carregando = () => <p className="text-slate-500">Carregando…</p>;
+export const Carregando = () => <div className="carregando" role="status" aria-label="Carregando"><i /><i /><i /></div>;
 
-/** Tabela do painel: rola de lado no celular em vez de espremer. */
+/** Tabela do painel: rola de lado no celular em vez de espremer. Coluna "" não mostra título. */
 export function Tabela({ colunas, children }: { colunas: string[]; children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <table className="w-full min-w-[36rem] text-sm">
-        <thead className="border-b border-slate-200 text-left text-slate-500">
-          <tr>
-            {colunas.map((c) => (
-              <th key={c} className="px-3 py-2 font-medium">{c}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100 [&_td]:px-3 [&_td]:py-2">{children}</tbody>
+    <div className="tabela superficie">
+      <table>
+        <thead><tr>{colunas.map((c, i) => <th key={i}>{c}</th>)}</tr></thead>
+        <tbody>{children}</tbody>
       </table>
     </div>
   );
+}
+
+const TONS: Record<string, string> = {
+  pago: "ok", confirmada: "ok", confirmado: "ok", publicado: "ok", publicada: "ok", aprovado: "ok", aprovada: "ok", ativo: "ok", ativa: "ok",
+  pendente: "atencao", enviado: "atencao", em_teste: "atencao", expirado: "neutro", reembolsado: "neutro", recusado: "erro",
+};
+/** Situação de alguma coisa, com a cor certa. */
+export function Situacao({ s, children }: { s: string; children?: React.ReactNode }) {
+  return <span className={`selo selo-${TONS[s] ?? "neutro"}`}>{children ?? s}</span>;
 }

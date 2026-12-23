@@ -22,19 +22,19 @@ async function Escola() {
   const { data: nomes } = await db.from("escola_turmas").select("id, nome").in("id", (minhas ?? []).map((m) => m.turma_id));
   return (
     <>
-      <Cabecalho titulo="Escola" />
+      <Cabecalho titulo="Escola" arte="escola" />
       {(minhas ?? []).map((m) => (
         <Cartao key={m.matricula_id}>
           <p className="font-medium">{nomes?.find((n) => n.id === m.turma_id)?.nome}</p>
-          <p className="text-sm text-slate-600">{m.presencas} presenças · {m.faltas} faltas · {m.frequencia_pct ?? "–"}% de frequência</p>
+          <p className="text-sm text-suave">{m.presencas} presenças · {m.faltas} faltas · {m.frequencia_pct ?? "–"}% de frequência</p>
         </Cartao>
       ))}
       {(turmas ?? []).length > 0 && <h2 className="font-medium">Turmas que eu ensino</h2>}
       {(turmas ?? []).map((t) => (
         <Link key={t.id} href={`/app/escola/turma/${t.id}`}>
-          <Cartao className="flex justify-between gap-2 hover:border-slate-400">
+          <Cartao className="flex justify-between gap-2">
             <span className="font-medium">{t.nome}</span>
-            <span className="text-sm text-slate-500">{(t.escola_niveis as unknown as { nome: string }).nome}{t.encerrada && " · encerrada"}</span>
+            <span className="text-sm text-suave">{(t.escola_niveis as unknown as { nome: string }).nome}{t.encerrada && " · encerrada"}</span>
           </Cartao>
         </Link>
       ))}

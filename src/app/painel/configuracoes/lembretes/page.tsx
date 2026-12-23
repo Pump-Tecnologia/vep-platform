@@ -16,7 +16,9 @@ type Regra = { codigo: string; titulo: string; corpo: string; ativa: boolean; of
 function momento(min: number) {
   if (!min) return "Na hora";
   const h = Math.abs(min) / 60;
-  const t = h >= 24 && h % 24 === 0 ? `${h / 24} dia(s)` : `${h} hora(s)`;
+  const dias = h >= 24 && h % 24 === 0;
+  const n = dias ? h / 24 : h;
+  const t = `${n.toLocaleString("pt-BR")} ${dias ? "dia" : "hora"}${n === 1 ? "" : "s"}`;
   return min < 0 ? `${t} antes` : `${t} depois`;
 }
 
@@ -25,17 +27,16 @@ async function Lembretes() {
   const ids = await igrejasFiltradas(u, "config.lembretes");
   const { lista } = await igrejasDoPainel(u);
   const igreja = lista.find((i) => ids.includes(i.id));
-  if (!igreja) return <p className="text-slate-600">Escolha no topo uma igreja em que você cuida dos lembretes.</p>;
+  if (!igreja) return <p className="text-suave">Escolha no topo uma igreja em que você cuida dos lembretes.</p>;
   const { data } = await supabaseAdmin().from("regras_lembrete").select("codigo, titulo, corpo, ativa, offset_min, igreja_id").or(`igreja_id.is.null,igreja_id.eq.${igreja.id}`).order("codigo");
   const regras = new Map<string, Regra>();
   for (const r of (data ?? []) as Regra[]) if (r.igreja_id || !regras.has(r.codigo)) regras.set(r.codigo, r);
   return (
     <>
-      <p className="text-sm text-slate-600">Avisos que o app manda sozinho em {igreja.nome}. O que está entre chaves, como {"{celula}"}, o sistema preenche.</p>
       <div className="grid gap-3 lg:grid-cols-2">
         {[...regras.values()].map((r) => (
           <Cartao key={`${igreja.id}:${r.codigo}`}>
-            <p className="mb-2 text-xs text-slate-500">{momento(r.offset_min)}</p>
+            <p className="mb-2 text-xs text-suave">{momento(r.offset_min)}</p>
             <FormLembrete igreja={igreja.id} regra={r} />
           </Cartao>
         ))}

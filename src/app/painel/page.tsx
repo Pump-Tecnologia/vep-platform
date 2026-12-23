@@ -1,117 +1,129 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Cabecalho, Carregando, Cartao, Numero } from "@/components/ui";
+import { Icone } from "@/components/icone";
 import { MENU } from "@/components/painel/menu";
+import { Carregando, Espaco, Faixa, FaixaVazia, ICONE_ESPACO } from "@/components/ui";
 import type { Usuario } from "@/lib/auth";
 import { filtroCelulas } from "@/lib/celulas/acesso";
 import { daquiADias, hojeBR } from "@/lib/datas";
-import { brl, dataBR } from "@/lib/format";
+import { brl } from "@/lib/format";
 import { ministeriosDoPainel } from "@/lib/ministerios/acesso";
-import { exigirPainel, igrejasFiltradas } from "@/lib/painel";
+import { exigirPainel, igrejasDoPainel, igrejasFiltradas } from "@/lib/painel";
+import { pendencias, proximosEventos } from "@/lib/pendencias";
 import type { AreaId } from "@/lib/permissoes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
+/** Pra quem cuida de uma frente ou de todas: o que está parado, em ordem, e o número de cada frente. */
 export default function VisaoGeralPage() {
-  return <Suspense fallback={<Carregando />}><VisaoGeral /></Suspense>;
+  return (
+    <Espaco area="igreja">
+      <Suspense fallback={<FaixaVazia />}><Topo /></Suspense>
+      <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
+        <section className="min-w-0">
+          <Suspense fallback={<Carregando />}><Fila /></Suspense>
+        </section>
+        <section className="min-w-0">
+          <Suspense fallback={<Carregando />}><Mosaico /></Suspense>
+        </section>
+      </div>
+    </Espaco>
+  );
 }
 
-type Item = { rotulo: string; valor: string | number; alerta?: boolean; href?: string };
-type Resumo = (u: Usuario) => Promise<Item[]>;
+async function Topo() {
+  const { u } = await exigirPainel();
+  const { lista, atual } = await igrejasDoPainel(u);
+  return <Faixa titulo={atual?.nome ?? (lista.length === 1 ? lista[0].nome : "Igreja toda")} arte="igreja" />;
+}
 
-/** Um resumo por área. Só roda (e só aparece) o das áreas que a pessoa tem. */
-const RESUMOS: Partial<Record<AreaId, Resumo>> = {
-  async pessoas(u) {
-    const igrejas = await igrejasFiltradas(u, ["pessoas.ver", "pessoas.editar"]);
-    const contar = (status: string) => supabaseAdmin().from("pessoas").select("id, vinculos!inner(igreja_id)", { count: "exact", head: true }).in("vinculos.igreja_id", igrejas).eq("vinculos.status", status);
-    const [m, v] = await Promise.all([contar("membro"), contar("visitante")]);
-    return [
-      { rotulo: "Membros", valor: m.count ?? 0, href: "/painel/pessoas?vinculo=membro" },
-      { rotulo: "Visitantes", valor: v.count ?? 0, href: "/painel/pessoas?vinculo=visitante" },
-    ];
-  },
-  async celulas(u) {
-    const filtro = await filtroCelulas(u, await igrejasFiltradas(u, ["celulas.ver", "celulas.editar"]));
-    if (!filtro) return [];
-    const db = supabaseAdmin();
-    const [{ data }, { count }] = await Promise.all([
-      db.from("celulas_indicadores").select("membros, relatorios_atrasados").or(filtro),
-      db.from("acompanhamentos").select("id, celulas!inner(id)", { count: "exact", head: true }).in("status", ["aberto", "em_andamento"]).is("ultimo_contato", null).lt("prazo", new Date().toISOString()).or(filtro, { referencedTable: "celulas" }),
-    ]);
-    const atrasados = (data ?? []).reduce((s, c) => s + (c.relatorios_atrasados ?? 0), 0);
-    return [
-      { rotulo: "Células", valor: data?.length ?? 0 },
-      { rotulo: "Em células", valor: (data ?? []).reduce((s, c) => s + (c.membros ?? 0), 0) },
-      { rotulo: "Relatórios atrasados", valor: atrasados, alerta: atrasados > 0 },
-      { rotulo: "Visitantes sem contato", valor: count ?? 0, alerta: !!count, href: "/painel/celulas/consolidacao" },
-    ];
-  },
-  async escola(u) {
-    const igrejas = await igrejasFiltradas(u, ["escola.ver", "escola.editar"]);
-    const { data } = await supabaseAdmin().from("escola_turmas").select("id, escola_matriculas(count)").in("igreja_id", igrejas).eq("encerrada", false).eq("escola_matriculas.status", "ativa");
-    return [
-      { rotulo: "Turmas em andamento", valor: data?.length ?? 0 },
-      { rotulo: "Alunos", valor: (data ?? []).reduce((s, t) => s + ((t.escola_matriculas as unknown as { count: number }[])[0]?.count ?? 0), 0) },
-    ];
-  },
-  async ministerios(u) {
-    const ids = (await ministeriosDoPainel(u, await igrejasFiltradas(u, ["ministerios.ver", "ministerios.editar"]))).map((m) => m.id);
-    const { data } = await supabaseAdmin()
-      .from("compromissos").select("id, escala_status, escalas(status)").in("ministerio_id", ids).eq("cancelado", false).neq("tipo", "ensaio")
-      .gte("inicio", daquiADias(0)).lte("inicio", daquiADias(14));
-    const semEscala = (data ?? []).filter((c) => c.escala_status !== "publicada").length;
-    const semResposta = (data ?? []).filter((c) => c.escala_status === "publicada").flatMap((c) => c.escalas).filter((e) => e.status === "pendente").length;
-    return [
-      { rotulo: "Ministérios", valor: ids.length },
-      { rotulo: "Escalas a publicar (14 dias)", valor: semEscala, alerta: semEscala > 0 },
-      { rotulo: "Convocados sem resposta", valor: semResposta },
-    ];
-  },
-  async eventos(u) {
-    const { data } = await supabaseAdmin()
-      .from("eventos").select("id, nome, inicio, inscricoes(count)").in("igreja_id", await igrejasFiltradas(u, ["eventos.ver", "eventos.editar", "eventos.vender", "eventos.checkin"]))
-      .eq("status", "publicado").gte("fim", new Date().toISOString()).eq("inscricoes.status", "confirmada").order("inicio").limit(3);
-    return (data ?? []).map((e) => ({ rotulo: `${e.nome}, ${dataBR(e.inicio)}`, valor: `${(e.inscricoes as unknown as { count: number }[])[0]?.count ?? 0} confirmados`, href: `/painel/eventos/${e.id}` }));
-  },
-  async loja(u) {
-    const igrejas = await igrejasFiltradas(u, ["loja.vender", "loja.produtos", "loja.caixa"]);
-    const { data } = await supabaseAdmin().from("itens_pedido").select("pedido_id, pedidos!inner(igreja_id, status)").is("entregue_em", null).in("pedidos.igreja_id", igrejas).eq("pedidos.status", "pago").limit(1000);
-    return [{ rotulo: "Pedidos pra entregar", valor: new Set((data ?? []).map((i) => i.pedido_id)).size }];
-  },
-  async financeiro(u) {
-    const igrejas = await igrejasFiltradas(u, "financeiro.ver");
-    const hoje = hojeBR();
-    const db = supabaseAdmin();
-    const [{ data }, { count }] = await Promise.all([
-      db.rpc("resumo_financeiro", { p_igrejas: igrejas, p_de: `${hoje.slice(0, 7)}-01`, p_ate: hoje }),
-      db.from("pedidos").select("id", { count: "exact", head: true }).in("igreja_id", igrejas).not("requer_atencao", "is", null),
-    ]);
-    return [
-      { rotulo: "Recebido no mês", valor: brl(((data ?? []) as { recebido_centavos: number }[]).reduce((s, l) => s + Number(l.recebido_centavos), 0)) },
-      { rotulo: "Precisa de atenção", valor: count ?? 0, alerta: !!count, href: "/painel/financeiro?status=atencao" },
-    ];
-  },
-};
-
-async function VisaoGeral() {
-  const { u, areas } = await exigirPainel();
-  const minhas = MENU.filter((m) => areas.has(m.area));
+async function Fila() {
+  const { u } = await exigirPainel();
+  const fila = await pendencias(u);
+  if (!fila.length) {
+    return (
+      <div className="flex items-center gap-4 py-6 text-lg font-semibold">
+        <Icone nome="feito" cheio className="h-12 w-12 text-cor" />Tudo em dia
+      </div>
+    );
+  }
   return (
     <>
-      <Cabecalho titulo="Visão geral" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {minhas.map((m) => (
-          <Cartao key={m.area}>
-            <Link href={m.href} className="font-medium underline-offset-2 hover:underline">{m.nome}</Link>
-            <Suspense fallback={<div className="mt-3 h-16" />}><Numeros area={m.area} u={u} /></Suspense>
-          </Cartao>
+      <h2 className="mb-3 text-xl">Esperando você</h2>
+      <ul className="fila">
+        {fila.map((p) => (
+          <li key={p.titulo + p.href}>
+            <Link href={p.href} data-espaco={p.area}>
+              <span className="ladrilho"><Icone nome={ICONE_ESPACO[p.area]} cheio /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{p.titulo}</span>
+                {p.detalhe && <span className="block truncate text-sm text-suave">{p.detalhe}</span>}
+              </span>
+              <strong>{p.n}</strong>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   );
 }
 
-async function Numeros({ area, u }: { area: AreaId; u: Usuario }) {
-  const itens = (await RESUMOS[area]?.(u)) ?? [];
-  if (!itens.length) return <p className="mt-2 text-sm text-slate-500">{area === "config" ? "Acessos, perfis, igrejas e lembretes." : "Nada por aqui agora."}</p>;
-  return <div className="mt-3 grid grid-cols-2 gap-2">{itens.map((i) => <Numero key={i.rotulo} {...i} />)}</div>;
+const qtd = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** O número que resume cada frente. Só roda o das áreas que a pessoa tem. */
+const NUMERO: Partial<Record<AreaId, (u: Usuario) => Promise<[string | number, string]>>> = {
+  async pessoas(u) {
+    const { count } = await supabaseAdmin().from("pessoas").select("id, vinculos!inner(igreja_id)", { count: "exact", head: true })
+      .in("vinculos.igreja_id", await igrejasFiltradas(u, ["pessoas.ver", "pessoas.editar"])).eq("vinculos.status", "membro");
+    return [count ?? 0, "membros"];
+  },
+  async celulas(u) {
+    const filtro = await filtroCelulas(u, await igrejasFiltradas(u, ["celulas.ver", "celulas.editar"]));
+    const { data } = filtro ? await supabaseAdmin().from("celulas_indicadores").select("membros").or(filtro) : { data: [] };
+    return [(data ?? []).reduce((s, c) => s + (c.membros ?? 0), 0), `pessoas em ${qtd(data?.length ?? 0, "célula", "células")}`];
+  },
+  async escola(u) {
+    const { data } = await supabaseAdmin().from("escola_turmas").select("id, escola_matriculas(count)")
+      .in("igreja_id", await igrejasFiltradas(u, ["escola.ver", "escola.editar"])).eq("encerrada", false).eq("escola_matriculas.status", "ativa");
+    return [(data ?? []).reduce((s, t) => s + ((t.escola_matriculas as unknown as { count: number }[])[0]?.count ?? 0), 0), `alunos em ${qtd(data?.length ?? 0, "turma", "turmas")}`];
+  },
+  async ministerios(u) {
+    const ids = (await ministeriosDoPainel(u, await igrejasFiltradas(u, ["ministerios.ver", "ministerios.editar"]))).map((m) => m.id);
+    const { count } = await supabaseAdmin().from("compromissos").select("id", { count: "exact", head: true }).in("ministerio_id", ids).eq("cancelado", false)
+      .gte("inicio", daquiADias(0)).lte("inicio", daquiADias(7));
+    return [count ?? 0, "compromissos em 7 dias"];
+  },
+  async loja(u) {
+    const { count } = await supabaseAdmin().from("produtos").select("id", { count: "exact", head: true })
+      .in("igreja_id", await igrejasFiltradas(u, ["loja.vender", "loja.produtos", "loja.caixa"])).eq("ativo", true);
+    return [count ?? 0, "produtos à venda"];
+  },
+  async financeiro(u) {
+    const hoje = hojeBR();
+    const { data } = await supabaseAdmin().rpc("resumo_financeiro", { p_igrejas: await igrejasFiltradas(u, "financeiro.ver"), p_de: `${hoje.slice(0, 7)}-01`, p_ate: hoje });
+    return [brl(((data ?? []) as { recebido_centavos: number }[]).reduce((s, l) => s + Number(l.recebido_centavos), 0)), "recebidos no mês"];
+  },
+};
+
+async function Mosaico() {
+  const { u, areas } = await exigirPainel();
+  const minhas = MENU.filter((m) => areas.has(m.area) && NUMERO[m.area]);
+  const [eventos, ...numeros] = await Promise.all([areas.has("eventos") ? proximosEventos(u) : [], ...minhas.map((m) => NUMERO[m.area]!(u))]);
+  return (
+    <div className="mosaico">
+      {eventos.map((e) => (
+        <Link key={e.id} href={`/painel/eventos/${e.id}`} data-espaco="evento" className="largo">
+          <Icone nome="evento" cheio />
+          <strong>{e.dias ? `${e.dias} ${e.dias === 1 ? "dia" : "dias"}` : "É hoje"}</strong>
+          <span>{e.nome}, {e.confirmados} confirmados</span>
+        </Link>
+      ))}
+      {minhas.map((m, i) => (
+        <Link key={m.area} href={m.href} data-espaco={m.area} aria-label={`${m.nome}: ${numeros[i][0]} ${numeros[i][1]}`}>
+          <Icone nome={ICONE_ESPACO[m.area]} cheio />
+          <strong className={String(numeros[i][0]).length > 9 ? "!text-2xl" : ""}>{numeros[i][0]}</strong>
+          <span>{numeros[i][1]}</span>
+        </Link>
+      ))}
+    </div>
+  );
 }
