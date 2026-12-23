@@ -1,4 +1,5 @@
 import type { AreaId } from "@/lib/permissoes";
+import { corEvento } from "@/lib/evento-visual";
 import { Abas, type Aba } from "./abas";
 import { Acao } from "./acao";
 import { Icone, type NomeIcone } from "./icone";
@@ -17,8 +18,8 @@ export const ICONE_ESPACO: Record<EspacoId, NomeIcone> = {
 };
 
 /** Pinta tudo que está dentro com a cor da frente. */
-export function Espaco({ area, estreito, children }: { area: EspacoId | "evento"; estreito?: boolean; children: React.ReactNode }) {
-  return <main className={`espaco ${estreito ? "espaco-estreito" : ""}`} data-espaco={area}>{children}</main>;
+export function Espaco({ area, cor, estreito, children }: { area: EspacoId | "evento"; /** Só evento tem cor própria. */ cor?: string | null; estreito?: boolean; children: React.ReactNode }) {
+  return <main className={`espaco ${estreito ? "espaco-estreito" : ""}`} data-espaco={area} style={corEvento(cor)}>{children}</main>;
 }
 
 /** Faixa de cor no topo. Dentro de .miolo (tela que já tem faixa) vira só o título. children = ações. */

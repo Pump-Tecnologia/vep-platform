@@ -15,6 +15,10 @@ const ICONES = {
   lista: "list-bullets", balcao: "storefront", quartos: "bed", importar: "file-arrow-up", redes: "tree-structure", lideres: "plant", consolidacao: "handshake", estudos: "book-bookmark",
   musicas: "music-notes", membros: "users", agenda: "calendar-blank", produtos: "t-shirt", caixa: "cash-register", acessos: "key", perfis: "identification-badge", igrejas: "church", lembretes: "bell",
   onibus: "bus", ingresso: "ticket", app: "device-mobile", painel: "squares-four", alerta: "warning", feito: "seal-check", senha: "password", seta: "caret-down", dinheiro: "money", cartao: "credit-card", pix: "qr-code", disponibilidade: "calendar-x",
+  central: "gauge", programacao: "clock", comunicados: "megaphone", logistica: "bus", refeicao: "fork-knife", tarefas: "list-checks", equipe: "users-four", arquivo: "paperclip", imprimir: "printer",
+  repetir: "repeat", lider: "crown-simple", auxiliar: "star-half", caixaVazia: "square", caixaFeita: "check-square", informacoes: "info", equipeSo: "lock-simple", mochila: "backpack", regra: "scroll", conversa: "chat-circle",
+  // desenhos dos eventos (src/lib/evento-visual.ts)
+  fogo: "flame", pomba: "bird", montanha: "mountains", microfone: "microphone-stage", coracao: "heart", flor: "flower-lotus", criancas: "balloon", cruz: "cross", estrela: "star",
 };
 
 const caminho = (nome, peso) => {

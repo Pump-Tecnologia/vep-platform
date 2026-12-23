@@ -1,6 +1,5 @@
 "use client";
 
-import { Icone } from "@/components/icone";
 import { Situacao } from "@/components/ui";
 import { useMemo, useState } from "react";
 import { brl, FORMA, ORIGEM } from "@/lib/format";
@@ -9,7 +8,9 @@ import type { ItemRoster } from "@/lib/roster";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export function TabelaInscricoes({ itens, abrePedido, planilha }: { itens: ItemRoster[]; abrePedido: boolean; planilha?: string }) {
+const FILTROS: ["" | ItemRoster["status"], string][] = [["", "Todas"], ["confirmada", "Confirmadas"], ["pendente", "Pendentes"], ["cancelada", "Canceladas"]];
+
+export function TabelaInscricoes({ itens, abrePedido, children }: { itens: ItemRoster[]; abrePedido: boolean; children?: React.ReactNode }) {
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState<"" | ItemRoster["status"]>("");
 
@@ -32,19 +33,15 @@ export function TabelaInscricoes({ itens, abrePedido, planilha }: { itens: ItemR
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
-        <select
-          className="campo"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as typeof status)}
-        >
-          <option value="">Todos os status</option>
-          <option value="confirmada">Confirmados</option>
-          <option value="pendente">Pendentes</option>
-          <option value="cancelada">Cancelados</option>
-        </select>
-        {planilha && <a href={planilha} className="acao acao-suave" aria-label="Baixar planilha" data-dica="Baixar planilha"><Icone nome="baixar" /></a>}
+        {children}
       </div>
-      <p className="text-sm text-suave">{filtrados.length} {filtrados.length === 1 ? "inscrição" : "inscrições"}</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Situação">
+        {FILTROS.map(([v, nome]) => (
+          <button key={v} type="button" className="escolha" aria-pressed={status === v} onClick={() => setStatus(v)}>
+            {nome} <small className="opacity-75">{v ? itens.filter((i) => i.status === v).length : itens.length}</small>
+          </button>
+        ))}
+      </div>
       <div className="tabela superficie">
         <table>
           <thead>
