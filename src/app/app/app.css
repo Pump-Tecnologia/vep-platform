@@ -4,6 +4,7 @@
   .espaco:has(> .tela) { padding-bottom: 0; gap: 0; }
   .espaco > .tela.tela { width: 100%; max-width: none; margin: 0; }
   .tela { display: flex; flex-direction: column; }
+  .tela.tela > .acao-grande { width: min(100% - 2 * var(--margem), 36rem) !important; }
 
   .topo-app { position: relative; display: inline-grid; place-items: center; }
   .topo-app b { position: absolute; right: -0.25rem; top: -0.25rem; min-width: 1.25rem; border-radius: 99px; background: var(--erro); color: #fff; padding-inline: 0.3rem; text-align: center; font-size: 0.72rem; line-height: 1.25rem; pointer-events: none; }
