@@ -5,6 +5,7 @@ delete from pedidos   where id::text like 'f1c7%';            -- itens e pagamen
 delete from variacoes where id::text like 'f1c7%';
 delete from produtos  where id::text like 'f1c7%';
 delete from papeis    where pessoa_id::text like 'f1c7%';
+delete from acessos   where pessoa_id::text like 'f1c7%';
 delete from vinculos  where pessoa_id::text like 'f1c7%';
 delete from asaas_clientes where pessoa_id::text like 'f1c7%';
 delete from pessoas   where id::text like 'f1c7%'

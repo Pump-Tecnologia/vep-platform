@@ -22,7 +22,8 @@ begin
   if exists (select 1 from eventos where slug = 'power-camp-2027' or id = v_evento) then
     raise exception 'Já existe um evento power-camp-2027. Nada foi alterado.';
   end if;
-  select pessoa_id into v_staff from papeis where igreja_id = v_igreja and papel = 'admin' limit 1;
+  select a.pessoa_id into v_staff from acessos a join perfis pf on pf.id = a.perfil_id
+   where pf.acesso_total and (a.igreja_id is null or a.igreja_id = v_igreja) limit 1;
 
   insert into eventos (id, igreja_id, slug, nome, descricao, local, inicio, fim, status,
                        max_parcelas, idade_maioridade, exige_autorizacao_menor, tem_onibus, tem_hospedagem)

@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 const MOTIVOS: Record<string, string> = {
-  "sem-cadastro": "Seu e-mail e senha estão certos, mas essa conta ainda não está ligada a ninguém da equipe. Peça para um administrador te cadastrar.",
+  "sem-cadastro": "Seu e-mail e senha estão certos, mas essa conta ainda não está ligada ao cadastro da igreja. Peça para a secretaria te cadastrar.",
   "erro-servidor": "Seu e-mail e senha estão certos, mas o servidor não conseguiu ler seu cadastro. É configuração do sistema, não sua: avise o suporte.",
 };
 
@@ -26,11 +26,11 @@ export function LoginForm() {
       setEnviando(false);
       return;
     }
-    // ?volta=/celulas leva o líder de volta pra área dele (só caminhos internos)
+    // ?volta=/app/celula leva a pessoa de volta pra onde ela estava (só caminhos internos)
     const volta = new URLSearchParams(window.location.search).get("volta");
     // Navegação completa (não router.push + refresh): o refresh da /login cancelava a ida
-    // pra /admin e o botão ficava preso em "Entrando…". Assim o servidor já lê o cookie novo.
-    window.location.assign(volta && /^\/(?!\/)/.test(volta) ? volta : "/admin");
+    // pro painel e o botão ficava preso em "Entrando…". Assim o servidor já lê o cookie novo.
+    window.location.assign(volta && /^\/(?![/\\])/.test(volta) ? volta : "/entrar");
   }
 
   const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base";

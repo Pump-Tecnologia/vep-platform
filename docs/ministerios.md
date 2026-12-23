@@ -31,12 +31,12 @@ Cron: `GET /api/cron/ministerios` com `Authorization: Bearer CRON_SECRET` a cada
 - Escala automática não coloca a mesma pessoa em dois ministérios no mesmo horário (`conflitos_horario`); na tela, o líder vê "(já no Mídia)" ao escalar.
 
 ## Telas
-- `/ministerios`: início do músico (pendências, próximas escalas, meus ministérios)
-- `/ministerios/minha-escala`: confirmar, recusar, pedir/aceitar troca
-- `/ministerios/disponibilidade`
-- `/ministerios/[id]`: agenda + montar mês (liderança)
-- `/ministerios/[id]/membros`, `/configuracoes`, `/musicas`
-- `/ministerios/compromissos/[id]`: escala, trocas, repertório, presença do ensaio
+- `/app/escala`: início do músico (pendências, próximas escalas, meus ministérios)
+- `/app/escala`: confirmar, recusar, pedir/aceitar troca
+- `/app/disponibilidade`
+- `/painel/ministerios/[id]`: agenda + montar mês (liderança)
+- `/painel/ministerios/[id]/membros`, `/configuracoes`, `/musicas`
+- `/app/compromissos/[id]` (quem serve) e `/painel/ministerios/[id]/compromissos/[id]` (liderança): escala, trocas, repertório, presença do ensaio
 
 ## Dados fictícios
 `supabase/seeds/ministerios_demo.sql` (roda no `supabase db reset` e pode ser colado no SQL editor; é idempotente):

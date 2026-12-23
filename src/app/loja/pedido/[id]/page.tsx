@@ -44,7 +44,7 @@ async function Pedido({
   const pagamento = [...(pedido.pagamentos ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const entregue = itens.every((i) => i.entregue_em);
   const voltarPdv = typeof pdv === "string" && /^[0-9a-f-]{36}$/.test(pdv) && (
-    <a href={`/admin/loja/${pdv}/pdv`} className="rounded-xl border border-slate-900 py-3 text-center font-semibold">
+    <a href={`/painel/loja/${pdv}/pdv`} className="rounded-xl border border-slate-900 py-3 text-center font-semibold">
       Nova venda
     </a>
   );

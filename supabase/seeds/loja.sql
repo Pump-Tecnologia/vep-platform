@@ -14,9 +14,8 @@ insert into pessoas (id, nome, telefone, email) values
 insert into vinculos (pessoa_id, igreja_id, status) values
   ('f1c70000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', 'membro'),
   ('f1c70000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000001', 'membro');
-insert into papeis (pessoa_id, igreja_id, papel) values
-  ('f1c70000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-000000000001', 'vendedor'),
-  ('f1c70000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-000000000001', 'vendedor');
+select conceder_acesso(p.id, '00000000-0000-0000-0000-000000000001', 'Vendedor') from pessoas p
+ where p.id in ('f1c70000-0000-0000-0000-0000000000a1', 'f1c70000-0000-0000-0000-0000000000a2');
 
 -- Compradores
 insert into pessoas (id, nome, telefone) values

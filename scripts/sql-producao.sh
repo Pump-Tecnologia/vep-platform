@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Gera os SQLs pra colar no SQL Editor do Supabase de produção:
-#   producao-dev.sql              migrações 2026122x + grants do service_role + Louvor/Mídia
+#   producao-dev.sql              migrações 20261221 a 24 + grants do service_role + Louvor/Mídia
+#   producao-painel.sql           painel geral: perfis/acessos e financeiro (migrações 20261225)
 #   dados-ficticios-producao.sql  seeds fictícios de todos os módulos, com a igreja buscada pelo slug
 # Uso: scripts/sql-producao.sh [pasta-de-saida]   (padrão: /tmp)
 set -euo pipefail
@@ -19,7 +20,7 @@ grant execute on all functions in schema public to service_role;"
   echo "alter default privileges in schema public grant all on tables to service_role;"
   echo "alter default privileges in schema public grant all on sequences to service_role;"
   echo "alter default privileges in schema public grant execute on functions to service_role;"
-  for m in supabase/migrations/2026122[1-9]*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
+  for m in supabase/migrations/2026122[1-4]*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
   echo; echo "-- permissões nas tabelas novas (garantia)"; echo "$GRANTS"
   echo; echo "-- Louvor e Mídia já criados em cada igreja cadastrada"
   echo "select criar_ministerio_louvor(id), criar_ministerio_midia(id) from igrejas;"
@@ -27,8 +28,17 @@ grant execute on all functions in schema public to service_role;"
 } > "$OUT/producao-dev.sql"
 
 {
+  echo "-- vep-platform: painel geral com perfis de acesso. Gerado por scripts/sql-producao.sh em $(date +%F)."
+  echo "-- Rodar UMA vez, DEPOIS do producao-dev.sql e ANTES de publicar o código novo. Se der erro, nada é aplicado."
+  echo; echo "begin;"; echo; echo "$GRANTS"
+  for m in supabase/migrations/20261225*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
+  echo; echo "$GRANTS"; echo; echo "commit;"
+  echo "notify pgrst, 'reload schema';"
+} > "$OUT/producao-painel.sql"
+
+{
   echo "-- vep-platform: DADOS FICTÍCIOS de todos os módulos, pra produção. Gerado por scripts/sql-producao.sh em $(date +%F)."
-  echo "-- Rodar UMA vez DEPOIS do producao-dev.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
+  echo "-- Rodar UMA vez DEPOIS do producao-painel.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
   echo; echo "begin;"
   echo; echo "-- ===== seeds/celulas.sql ====="; sed "s/'00000000-0000-0000-0000-000000000001'/$SEDE/g" supabase/seeds/celulas.sql
   # Power Camp antes da loja (a loja tem produto ligado ao evento)
@@ -39,4 +49,4 @@ grant execute on all functions in schema public to service_role;"
   echo; echo "$GRANTS"; echo; echo "commit;"
 } > "$OUT/dados-ficticios-producao.sql"
 
-echo "Gerados em $OUT: producao-dev.sql, dados-ficticios-producao.sql"
+echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, dados-ficticios-producao.sql"

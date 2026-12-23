@@ -1,15 +1,16 @@
 import "server-only";
+import { cache } from "react";
 import { redirect, notFound } from "next/navigation";
 import { connection } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { conferirChaveServico, supabaseAdmin } from "@/lib/supabase/admin";
-
-export type Papel = "admin" | "secretaria" | "financeiro" | "vendedor" | "checkin";
+import { igrejasCom, pode, type Permissao, type Permissoes } from "@/lib/permissoes";
 
 export interface Usuario {
   pessoaId: string;
   nome: string;
-  papeis: { igreja_id: string; papel: Papel }[];
+  /** Vêm dos perfis (tabelas perfis/acessos). Liderança de rede/ministério é à parte. */
+  permissoes: Permissoes;
 }
 
 /**
@@ -29,7 +30,8 @@ export async function usuarioAtual(): Promise<Usuario | null> {
   return (await lerUsuario()).usuario;
 }
 
-async function lerUsuario(): Promise<{ usuario: Usuario | null; motivo?: MotivoSemAcesso }> {
+/** Uma leitura por request, mesmo com menu, página e ações perguntando. */
+export const lerUsuario = cache(async (): Promise<{ usuario: Usuario | null; motivo?: MotivoSemAcesso }> => {
   // Sempre na hora do request: o cliente do Supabase lê Date.now() e o Next 16
   // reclama ("unstable value while prerendering") se isso cair no pré-render.
   await connection();
@@ -54,7 +56,7 @@ async function lerUsuario(): Promise<{ usuario: Usuario | null; motivo?: MotivoS
 
   const { data: pessoa, error } = await supabaseAdmin()
     .from("pessoas")
-    .select("id, nome, papeis(igreja_id, papel)")
+    .select("id, nome")
     .eq(filtro.col, filtro.val)
     .maybeSingle();
   if (error) {
@@ -62,23 +64,32 @@ async function lerUsuario(): Promise<{ usuario: Usuario | null; motivo?: MotivoS
     return { usuario: null, motivo: "erro-servidor" };
   }
   if (!pessoa) return { usuario: null, motivo: "sem-cadastro" };
-  return { usuario: { pessoaId: pessoa.id, nome: pessoa.nome, papeis: (pessoa.papeis ?? []) as Usuario["papeis"] } };
+
+  const { data: linhas, error: erroAcessos } = await supabaseAdmin().rpc("acessos_efetivos", { p_pessoa: pessoa.id });
+  if (erroAcessos) {
+    console.error("auth: falha ao ler acessos", erroAcessos.code, erroAcessos.message);
+    return { usuario: null, motivo: "erro-servidor" };
+  }
+  const permissoes: Permissoes = {};
+  for (const l of (linhas ?? []) as { igreja_id: string; permissao: string }[]) (permissoes[l.igreja_id] ??= []).push(l.permissao);
+  return { usuario: { pessoaId: pessoa.id, nome: pessoa.nome, permissoes } };
+});
+
+/** Pessoa logada, com qualquer nível de acesso. Deslogado vai pro login. */
+export async function exigirLogin(): Promise<Usuario> {
+  const { usuario, motivo } = await lerUsuario();
+  // Logado mas sem cadastro: volta pro login explicando o porquê (senão parece que "não entrou")
+  if (!usuario) redirect(motivo ? `/login?motivo=${motivo}` : "/login");
+  return usuario;
 }
 
-export function temPapel(u: Usuario, igrejaId: string, papeis: Papel[]) {
-  return u.papeis.some((p) => p.igreja_id === igrejaId && (p.papel === "admin" || papeis.includes(p.papel)));
-}
-
-export function igrejasDaEquipe(u: Usuario) {
-  return [...new Set(u.papeis.map((p) => p.igreja_id))];
-}
-
-/** Para páginas: manda pro login se deslogado; 404 se sem papel (não revela que existe). */
-export async function exigirEquipePagina(igrejaId?: string, papeis: Papel[] = []) {
-  const { usuario: u, motivo } = await lerUsuario();
-  // Logado mas sem acesso: volta pro login explicando o porquê (senão parece que "não entrou")
-  if (!u) redirect(motivo ? `/login?motivo=${motivo}` : "/login");
-  if (igrejaId ? !temPapel(u, igrejaId, papeis) : u.papeis.length === 0) notFound();
+/**
+ * Páginas do painel: exige alguma das permissões. Com igrejaId, naquela igreja;
+ * sem, em qualquer uma. 404 se não tiver (não revela que existe).
+ */
+export async function exigirPermissao(quais: Permissao | Permissao[], igrejaId?: string) {
+  const u = await exigirLogin();
+  if (igrejaId ? !pode(u.permissoes, igrejaId, quais) : !igrejasCom(u.permissoes, quais).length) notFound();
   return u;
 }
 
@@ -89,10 +100,10 @@ export class AcessoNegado extends Error {
 }
 
 /** Para route handlers. */
-export async function exigirEquipeApi(igrejaId: string, papeis: Papel[]) {
+export async function exigirPermissaoApi(igrejaId: string, quais: Permissao | Permissao[]) {
   const u = await usuarioAtual();
   if (!u) throw new AcessoNegado(401);
-  if (!temPapel(u, igrejaId, papeis)) throw new AcessoNegado(403);
+  if (!pode(u.permissoes, igrejaId, quais)) throw new AcessoNegado(403);
   return u;
 }
 
