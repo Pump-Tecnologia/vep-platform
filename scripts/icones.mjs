@@ -15,6 +15,9 @@ const ICONES = {
   lista: "list-bullets", balcao: "storefront", quartos: "bed", importar: "file-arrow-up", redes: "tree-structure", lideres: "plant", consolidacao: "handshake", estudos: "book-bookmark",
   musicas: "music-notes", membros: "users", agenda: "calendar-blank", produtos: "t-shirt", caixa: "cash-register", acessos: "key", perfis: "identification-badge", igrejas: "church", lembretes: "bell",
   onibus: "bus", ingresso: "ticket", app: "device-mobile", painel: "squares-four", alerta: "warning", feito: "seal-check", senha: "password", seta: "caret-down", dinheiro: "money", cartao: "credit-card", pix: "qr-code", disponibilidade: "calendar-x",
+  // app do membro
+  mais_opcoes: "dots-nine", mural: "megaphone-simple", cuidado: "heart", oracao: "hands-praying", conversa: "chats-circle", batismo: "drop", visita: "house-line", servir: "hand-heart", contribuir: "hand-coins", familia: "users-four",
+  relogio: "clock", refeicao: "fork-knife", mala: "backpack", regra: "clipboard-text", semsinal: "wifi-slash", assistir: "youtube-logo", instagram: "instagram-logo", livro: "book", acessorio: "coffee", sacola: "bag", equipe: "crown-simple", crianca: "baby", conferir: "user-check", microfone: "microphone-stage",
 };
 
 const caminho = (nome, peso) => {
