@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { CORES_EVENTO, ICONES_EVENTO } from "@/lib/evento-visual";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /**
@@ -32,6 +33,10 @@ export const configSchema = z
       exige_autorizacao_menor: z.boolean(),
       tem_onibus: z.boolean(),
       tem_hospedagem: z.boolean(),
+      tem_inscricao: z.boolean(),
+      alcance: z.enum(["igreja", "organizacao"]),
+      cor: z.enum(CORES_EVENTO).nullable(),
+      icone: z.enum(ICONES_EVENTO).nullable(),
     }),
     tipos: z
       .array(
@@ -83,7 +88,7 @@ export const configSchema = z
         if (l.precos[t.chave] == null)
           ctx.addIssue({ code: "custom", message: `${l.nome}: falta o preço de "${t.nome}"`, path: ["lotes"] });
     });
-    if (c.evento.status === "publicado" && c.lotes.length === 0)
+    if (c.evento.status === "publicado" && c.evento.tem_inscricao && c.lotes.length === 0)
       ctx.addIssue({ code: "custom", message: "Para publicar, cadastre pelo menos um lote", path: ["lotes"] });
   });
 
@@ -118,6 +123,10 @@ export async function carregarConfig(eventoId: string): Promise<ConfigEvento & {
       exige_autorizacao_menor: e.exige_autorizacao_menor,
       tem_onibus: e.tem_onibus,
       tem_hospedagem: e.tem_hospedagem,
+      tem_inscricao: e.tem_inscricao,
+      alcance: e.alcance,
+      cor: e.cor,
+      icone: e.icone,
     },
     tipos: (tipos ?? []).map((t) => ({ id: t.id, chave: t.id, nome: t.nome, idade_min: t.idade_min, idade_max: t.idade_max })),
     lotes: (lotes ?? []).map((l) => ({
@@ -171,6 +180,10 @@ export async function salvarConfig(c: ConfigEvento, eventoId?: string) {
       db.from("onibus").select("id").eq("evento_id", eventoId),
       db.from("eventos").select("igreja_id").eq("id", eventoId).single(),
     ]);
+    if (!c.evento.tem_inscricao) {
+      const { count } = await db.from("inscricoes").select("id", { count: "exact", head: true }).eq("evento_id", eventoId);
+      if (count) throw new ConfigError("Esse evento já tem inscrições.");
+    }
     if (atual?.igreja_id !== c.evento.igreja_id) throw new ConfigError("Não dá para mudar o evento de igreja.");
     const fora = <T extends { id: string }>(atuais: T[] | null, novos: { id?: string | null }[]) =>
       (atuais ?? []).map((a) => a.id).filter((id) => !novos.some((n) => n.id === id));

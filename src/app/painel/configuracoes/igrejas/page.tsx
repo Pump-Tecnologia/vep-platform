@@ -15,7 +15,7 @@ export default function IgrejasPage() {
 async function Igrejas() {
   const u = await exigirPermissao("config.igrejas");
   const [{ data: igrejas }, adm] = await Promise.all([
-    supabaseAdmin().from("igrejas").select("id, nome, cidade, uf, sede_id").in("id", igrejasCom(u.permissoes, "config.igrejas")).order("sede_id", { nullsFirst: true }).order("nome"),
+    supabaseAdmin().from("igrejas").select("id, nome, cidade, uf, sede_id, endereco, pix_chave, pix_nome, youtube_url, instagram_url").in("id", igrejasCom(u.permissoes, "config.igrejas")).order("sede_id", { nullsFirst: true }).order("nome"),
     organizacoesQueAdministra(u.pessoaId),
   ]);
   return (
