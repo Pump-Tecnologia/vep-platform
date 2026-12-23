@@ -82,7 +82,7 @@ async function Inscricoes({ id, dinheiro, lembra, abrePedido }: { id: string; di
           {vagas && <span className="medidor"><i style={{ width: `${Math.min(100, (confirmados.length / vagas) * 100)}%` }} /></span>}
         </Link>
         <div className="bloco-numero"><strong>{pago}%</strong><span>já pagaram</span><span className="medidor"><i style={{ width: `${pago}%` }} /></span></div>
-        {dinheiro && <div className="bloco-numero"><strong>{brl(bruto)}</strong><span>{liquido === bruto ? "recebidos" : `recebidos, ${brl(liquido)} líquido`}</span></div>}
+        {dinheiro && <div className="bloco-numero"><strong>{brl(Math.round(bruto / 100) * 100).replace(/,00$/, "")}</strong><span>{liquido === bruto ? "recebidos" : `recebidos, ${brl(liquido)} líquido`}</span></div>}
         {presentes > 0 && <div className="bloco-numero"><strong>{presentes}<small> / {confirmados.length}</small></strong><span>chegaram</span></div>}
       </section>
 
@@ -139,12 +139,13 @@ async function Inscricoes({ id, dinheiro, lembra, abrePedido }: { id: string; di
 async function Agora({ id, edita }: { id: string; edita: boolean }) {
   const itens = await programacaoDo(id);
   const agora = new Date().toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(0, 16);
-  const proximos = itens.filter((i) => `${i.dia} ${i.hora}` >= agora).slice(0, 4);
+  const futuros = itens.filter((i) => `${i.dia} ${i.hora}` >= agora);
+  const proximos = futuros.filter((i) => i.dia === futuros[0].dia).slice(0, 4);
   const url = `/painel/eventos/${id}/programacao`;
   if (!proximos.length) return edita && !itens.length ? <section><h2 className="mb-3 text-xl">Programação</h2><Acao href={url} icone="mais" rotulo="Montar programação" tom="suave" /></section> : null;
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between"><h2 className="text-xl"><span className="first-letter:uppercase">{proximos[0].dia === diaDe(new Date().toISOString()) ? "Hoje" : diaPorExtenso(proximos[0].dia)}</span></h2><Acao href={url} icone="ir" rotulo="Programação completa" tom="suave" /></div>
+      <div className="mb-3 flex items-center justify-between"><h2 className="text-xl"><span className="inline-block first-letter:uppercase">{proximos[0].dia === diaDe(new Date().toISOString()) ? "Hoje" : diaPorExtenso(proximos[0].dia)}</span></h2><Acao href={url} icone="ir" rotulo="Programação completa" tom="suave" /></div>
       <ul className="programacao">
         {proximos.map((i) => (
           <li key={i.id} data-tipo={i.tipo}>

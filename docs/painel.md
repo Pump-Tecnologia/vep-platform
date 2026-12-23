@@ -22,6 +22,14 @@
 4. Cor em `src/app/tema.css` (`[data-espaco=…]`), ícone em `ICONE_ESPACO` (`src/components/ui.tsx`) e `<Espaco area>` no layout da área.
 5. Tabela nova: policy com `tem_permissao(igreja_id, '{area.acao}')`.
 
+## Central do evento
+- Evento é de criação livre: `cor`, `icone` (chaves em `src/lib/evento-visual.ts`), `alcance` (`igreja` ou `organizacao` = todas as igrejas) e `tem_inscricao` (sem ela somem ingresso, balcão e check-in).
+- `/painel/eventos/[id]` é a central: números, formas de pagamento, quem falta pagar, próximos horários, tarefas, equipe e arquivos. As partes ficam nas abas (inscrições, programação, comunicados, quartos, transporte e refeições, balcão, check-in, editar).
+- Evento anual: `repetir_evento` copia a estrutura pra nova data, em rascunho e sem inscrições.
+- `tarefas` serve evento e ministério (`<ListaTarefas>`); atrasada entra nas pendências. `evento_equipe` é só contato, não dá permissão.
+- Comunicado: `<Escrever>` e `<Historico>` (`src/modulos/comunicados`), que publicam por `publicarComunicado`.
+- Linha marcada `so_equipe` (programação e informações) nunca aparece no app.
+
 ## Visual
 Regras do Davi, valem até o layout final:
 - Nada separado por linha e nada de borda simples. Quem separa é espaço e bloco de cor.
