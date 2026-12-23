@@ -1,5 +1,7 @@
 "use client";
 
+import { AcaoSegura } from "@/components/acao-segura";
+import { Acao } from "@/components/acao";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -58,10 +60,9 @@ const slugify = (s: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 80);
 
-const input = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base";
-const label = "flex flex-col gap-1 text-sm font-medium text-slate-700";
-const card = "flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4";
-const linkBtn = "self-start text-sm font-medium text-slate-700 underline";
+const input = "campo w-full";
+const label = "flex flex-col gap-1 text-sm text-suave";
+const card = "flex flex-col gap-4 rounded-xl superficie p-5";
 
 let seq = 0;
 const novaChave = () => `novo-${Date.now()}-${seq++}`;
@@ -179,7 +180,7 @@ export function EventoEditor({
         </label>
         <label className={label}>
           Endereço da página
-          <div className="flex items-center gap-1 text-slate-500">
+          <div className="flex items-center gap-1 text-suave">
             <span className="text-sm">/e/</span>
             <input
               className={input}
@@ -190,7 +191,7 @@ export function EventoEditor({
               }}
             />
           </div>
-          {temInscricoes && <span className="text-xs text-amber-700">Já tem inscrições: mudar o endereço quebra links já enviados.</span>}
+          {temInscricoes && <span className="text-xs text-atencao">Já tem inscrições: mudar o endereço quebra links já enviados.</span>}
         </label>
         <label className={label}>
           Descrição
@@ -238,7 +239,6 @@ export function EventoEditor({
 
       <section className={card}>
         <h2 className="text-lg font-semibold">Tipos de ingresso</h2>
-        <p className="text-xs text-slate-500">O tipo é escolhido sozinho pela idade na data do evento. Deixe a idade em branco para não limitar.</p>
         {c.tipos.map((t, i) => (
           <div key={t.chave} className="grid grid-cols-[1fr_5rem_5rem_auto] items-end gap-2">
             <label className={label}>
@@ -253,23 +253,16 @@ export function EventoEditor({
               Até
               <input className={input} type="number" min={0} value={t.idade_max ?? ""} onChange={(ev) => setTipo(i, { idade_max: ev.target.value === "" ? null : Number(ev.target.value) })} />
             </label>
-            <button type="button" className="pb-2 text-sm text-red-600" onClick={() => setC((x) => ({ ...x, tipos: x.tipos.filter((_, j) => j !== i) }))}>
-              Remover
-            </button>
+            <Acao type="button" onClick={() => setC((x) => ({ ...x, tipos: x.tipos.filter((_, j) => j !== i) }))} icone="remover" rotulo="Remover" tom="perigo" />
           </div>
         ))}
-        <button type="button" className={linkBtn} onClick={() => setC((x) => ({ ...x, tipos: [...x.tipos, { chave: novaChave(), nome: "", idade_min: null, idade_max: null }] }))}>
-          + Tipo de ingresso
-        </button>
+        <Acao type="button" onClick={() => setC((x) => ({ ...x, tipos: [...x.tipos, { chave: novaChave(), nome: "", idade_min: null, idade_max: null }] }))} icone="mais" rotulo="Adicionar tipo de ingresso" tom="suave" />
       </section>
 
       <section className={card}>
         <h2 className="text-lg font-semibold">Lotes e preços</h2>
-        <p className="text-xs text-slate-500">
-          O lote vira sozinho na data de fim ou quando as vagas acabam. Preço 0 = isento.
-        </p>
         {c.lotes.map((l, i) => (
-          <div key={l.id ?? `n${i}`} className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3">
+          <div key={l.id ?? `n${i}`} className="flex flex-col gap-2 pb-4">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1.5fr_1.5fr_0.8fr]">
               <label className={label}>
                 Nome
@@ -302,24 +295,16 @@ export function EventoEditor({
                 </label>
               ))}
             </div>
-            <button type="button" className="self-start text-sm text-red-600" onClick={() => removerLote(i)}>
-              Remover lote
-            </button>
+            <Acao type="button" onClick={() => removerLote(i)} icone="remover" rotulo="Remover lote" tom="perigo" />
           </div>
         ))}
-        <button
-          type="button"
-          className={linkBtn}
-          onClick={() =>
+        <Acao type="button" onClick={() =>
             setC((x) => {
               const ultimo = x.lotes.at(-1);
               const inicio = ultimo?.fim ?? new Date().toISOString();
               return { ...x, lotes: [...x.lotes, { nome: `${x.lotes.length + 1}º lote`, inicio, fim: x.evento.inicio, vagas: null, precos: {} }] };
             })
-          }
-        >
-          + Lote
-        </button>
+          } icone="mais" rotulo="Adicionar lote" tom="suave" />
       </section>
 
       {e.tem_onibus && (
@@ -343,39 +328,22 @@ export function EventoEditor({
                 Lugares
                 <input className={input} type="number" min={1} value={o.capacidade} onChange={(ev) => setBus(i, { capacidade: Number(ev.target.value) || 1 })} />
               </label>
-              <button type="button" className="pb-2 text-sm text-red-600" onClick={() => setC((x) => ({ ...x, onibus: x.onibus.filter((_, j) => j !== i) }))}>
-                Remover
-              </button>
+              <Acao type="button" onClick={() => setC((x) => ({ ...x, onibus: x.onibus.filter((_, j) => j !== i) }))} icone="remover" rotulo="Remover" tom="perigo" />
             </div>
           ))}
-          <button
-            type="button"
-            className={linkBtn}
-            onClick={() => setC((x) => ({ ...x, onibus: [...x.onibus, { nome: `Ônibus ${x.onibus.length + 1}`, cidade_saida: "", capacidade: 46 }] }))}
-          >
-            + Ônibus
-          </button>
+          <Acao type="button" onClick={() => setC((x) => ({ ...x, onibus: [...x.onibus, { nome: `Ônibus ${x.onibus.length + 1}`, cidade_saida: "", capacidade: 46 }] }))} icone="mais" rotulo="Adicionar ônibus" tom="suave" />
         </section>
       )}
 
-      {erro && <p className="rounded-lg bg-red-50 p-3 text-red-700">{erro}</p>}
-      {ok && <p className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{ok}</p>}
+      {erro && <p className="rounded-lg bg-erro-leve p-3 text-erro">{erro}</p>}
+      {ok && <p className="rounded-lg bg-ok-leve p-3 text-ok">{ok}</p>}
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-slate-50 py-3">
-        <span className="mr-auto text-sm text-slate-600">
-          Status: <strong>{e.status}</strong>
-        </span>
-        <button disabled={salvando} onClick={() => salvar()} className="rounded-lg border border-slate-900 px-4 py-2.5 font-semibold disabled:opacity-60">
-          {salvando ? "Salvando…" : "Salvar"}
-        </button>
+      <div className="sticky bottom-24 z-10 flex items-center gap-2 self-end rounded-xl superficie p-2 md:bottom-4">
+        <Acao type="button" disabled={salvando} onClick={() => salvar()} icone="salvar" rotulo="Salvar" tom={e.status === "publicado" ? "cheio" : "suave"} />
         {e.status !== "publicado" ? (
-          <button disabled={salvando} onClick={() => salvar("publicado")} className="rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-white disabled:opacity-60">
-            Salvar e publicar
-          </button>
+          <Acao disabled={salvando} onClick={() => salvar("publicado")} icone="publicar" rotulo="Salvar e publicar" />
         ) : (
-          <button disabled={salvando} onClick={() => salvar("encerrado")} className="rounded-lg bg-slate-900 px-4 py-2.5 font-semibold text-white disabled:opacity-60">
-            Encerrar inscrições
-          </button>
+          <AcaoSegura disabled={salvando} aoConfirmar={() => salvar("encerrado")} icone="cancelar" rotulo="Encerrar inscrições" />
         )}
       </div>
     </div>

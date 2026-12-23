@@ -1,7 +1,8 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useFormulario } from "@/components/usar-formulario";
-import { botao, campo } from "@/components/ui";
+import { campo } from "@/components/ui";
 import { salvarRede } from "./acoes";
 
 export interface RedeForm { id: string; igrejaId: string; nome: string; publico: string | null; responsavel: string | null }
@@ -29,10 +30,9 @@ export function FormRede({ rede, igrejas, pais }: { rede?: RedeForm; igrejas?: {
       <input name="nome" required minLength={2} defaultValue={rede?.nome} placeholder="Nome" className={campo} aria-label="Nome" />
       <input name="publico" defaultValue={rede?.publico ?? ""} placeholder="Público (ex.: jovens)" className={campo} aria-label="Público" />
       <input name="responsavel" defaultValue={rede?.responsavel ?? ""} placeholder="Responsável: telefone ou nome completo" className={`${campo} sm:col-span-2`} aria-label="Responsável" />
-      <p className="text-xs text-slate-500 sm:col-span-2">O responsável passa a ver no painel esta rede e tudo que fica dentro dela.</p>
-      {estado?.erro && <p className="text-sm text-red-700 sm:col-span-2">{estado.erro}</p>}
-      {estado?.ok && <p className="text-sm text-emerald-700 sm:col-span-2">Salvo.</p>}
-      <button disabled={salvando} className={`${botao} justify-self-start`}>{salvando ? "Salvando…" : "Salvar"}</button>
+      {estado?.erro && <p className="text-sm text-erro sm:col-span-2">{estado.erro}</p>}
+      {estado?.ok && <p className="text-sm text-ok sm:col-span-2">Salvo.</p>}
+      <Acao disabled={salvando} icone="salvar" rotulo="Salvar" />
     </form>
   );
 }

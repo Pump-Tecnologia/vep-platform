@@ -1,5 +1,7 @@
 "use client";
 
+import { Acao } from "@/components/acao";
+import { Numero, Numeros } from "@/components/ui";
 import { useState } from "react";
 import type { Hospede, Quarto } from "@/lib/quartos";
 
@@ -14,9 +16,7 @@ type Plano = {
 };
 type Linha = { id?: string; nome: string; capacidade: number; sexo: "M" | "F" | null; bloco: string; reservado_equipe: boolean };
 
-const campo = "rounded-lg border border-slate-300 px-2 py-1.5 text-sm";
-const botao = "rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40";
-const secundario = "rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-40";
+const campo = "campo";
 const SEXO = { M: "Masc.", F: "Fem." } as const;
 
 export function QuartosApp({ eventoId, inicial }: { eventoId: string; inicial: Ocupacao }) {
@@ -83,13 +83,14 @@ export function QuartosApp({ eventoId, inicial }: { eventoId: string; inicial: O
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-slate-600">
-        {dados.quartos.length} quartos · {ocupadas}/{vagas} vagas ocupadas · {dados.sem_quarto.length} pessoa(s) sem quarto
-      </p>
+      <Numeros>
+        <Numero rotulo="Vagas ocupadas" valor={`${ocupadas}/${vagas}`} />
+        <Numero rotulo="Quartos" valor={dados.quartos.length} />
+        <Numero rotulo="Sem quarto" valor={dados.sem_quarto.length} alerta={dados.sem_quarto.length > 0} />
+      </Numeros>
 
       {editando ? (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold">Cadastro de quartos</h2>
           {linhas.map((l, k) => (
             <div key={l.id ?? `n${k}`} className="flex flex-wrap items-center gap-2">
               <input className={campo} placeholder="Nome" value={l.nome} onChange={(e) => atualizar(k, { nome: e.target.value })} />
@@ -108,77 +109,60 @@ export function QuartosApp({ eventoId, inicial }: { eventoId: string; inicial: O
                 <input type="checkbox" checked={l.reservado_equipe} onChange={(e) => atualizar(k, { reservado_equipe: e.target.checked })} />
                 Equipe
               </label>
-              <button className="text-xs text-red-700 underline" onClick={() => setLinhas(linhas.filter((_, i) => i !== k))}>
-                remover
-              </button>
+              <Acao onClick={() => setLinhas(linhas.filter((_, i) => i !== k))} icone="remover" rotulo="Remover" tom="perigo" />
             </div>
           ))}
           <div className="flex gap-2">
-            <button
-              className={secundario}
-              onClick={() => setLinhas([...linhas, { nome: `Quarto ${linhas.length + 1}`, capacidade: 4, sexo: null, bloco: "", reservado_equipe: false }])}
-            >
-              + Quarto
-            </button>
-            <button className={botao} disabled={ocupado} onClick={salvar}>
-              Salvar quartos
-            </button>
+            <Acao onClick={() => setLinhas([...linhas, { nome: `Quarto ${linhas.length + 1}`, capacidade: 4, sexo: null, bloco: "", reservado_equipe: false }])} icone="mais" rotulo="Adicionar quarto" tom="suave" />
+            <Acao disabled={ocupado} onClick={salvar} icone="salvar" rotulo="Salvar quartos" />
           </div>
         </section>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          <button className={secundario} onClick={() => setEditando(true)}>
-            Editar quartos
-          </button>
-          <button className={secundario} disabled={ocupado} onClick={() => distribuir(false)}>
-            Simular distribuição
-          </button>
-          <button className={botao} disabled={ocupado || !plano || plano.aplicado} onClick={() => distribuir(true)}>
-            Aplicar distribuição
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Acao onClick={() => setEditando(true)} icone="editar" rotulo="Editar quartos" tom="suave" />
+          <Acao disabled={ocupado} onClick={() => distribuir(false)} icone="automatico" rotulo="Simular distribuição" tom="suave" />
+          <Acao disabled={ocupado || !plano || plano.aplicado} onClick={() => distribuir(true)} icone="salvar" rotulo="Aplicar distribuição" />
           <label className="flex items-center gap-1 text-sm">
             <input type="checkbox" checked={pendentes} onChange={(e) => setPendentes(e.target.checked)} />
             incluir pagamentos pendentes
           </label>
         </div>
       )}
-      {msg && <p className="text-sm text-red-700">{msg}</p>}
+      {msg && <p className="text-sm text-erro">{msg}</p>}
 
       {plano && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+        <section className="rounded-xl superficie p-4 text-sm">
           <p className="font-semibold">
             {plano.aplicado ? "Aplicado" : "Simulação"}: {plano.alocacoes.length} alocada(s), {plano.nao_alocados.length} sem vaga
           </p>
           {plano.nao_alocados.map((n) => (
-            <p key={n.inscricao_id} className="text-amber-800">
+            <p key={n.inscricao_id} className="text-atencao">
               {n.nome}: {n.motivo}
             </p>
           ))}
           {plano.erros?.map((e) => (
-            <p key={e.inscricao_id} className="text-red-700">
+            <p key={e.inscricao_id} className="text-erro">
               {e.erro}
             </p>
           ))}
         </section>
       )}
 
-      <section className="grid gap-3 sm:grid-cols-2">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {dados.quartos.map((q) => (
-          <div key={q.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
-            <p className="font-semibold">
-              {q.nome} · {q.ocupantes.length}/{q.capacidade} · {q.sexo ? SEXO[q.sexo] : "Misto"}
-              {q.bloco && ` · ${q.bloco}`}
-              {q.reservado_equipe && " · equipe"}
+          <div key={q.id} className="rounded-xl superficie p-5 text-sm">
+            <p className="flex items-baseline justify-between text-base font-semibold">
+              {q.nome}
+              <span className="text-lg text-cor">{q.ocupantes.length}/{q.capacidade}</span>
             </p>
+            <p className="text-suave">{[q.sexo ? SEXO[q.sexo] : "Misto", q.bloco, q.reservado_equipe && "equipe"].filter(Boolean).join(", ")}</p>
             <ul>
               {q.ocupantes.map((o) => (
-                <li key={o.inscricao_id} className="flex justify-between gap-2">
+                <li key={o.inscricao_id} className="flex items-center justify-between gap-2">
                   <span>
-                    {o.nome} {o.idade != null && <span className="text-slate-500">({o.idade})</span>}
+                    {o.nome} {o.idade != null && <span className="text-suave">({o.idade})</span>}
                   </span>
-                  <button className="text-xs underline" onClick={() => mover(o.inscricao_id, null)}>
-                    tirar
-                  </button>
+                  <Acao onClick={() => mover(o.inscricao_id, null)} icone="fechar" rotulo="Tirar" tom="suave" />
                 </li>
               ))}
             </ul>

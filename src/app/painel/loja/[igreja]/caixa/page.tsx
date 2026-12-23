@@ -1,3 +1,5 @@
+import { Carregando } from "@/components/ui";
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { exigirLojaPagina } from "@/lib/loja/equipe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -18,7 +20,7 @@ const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10
 
 export default function CaixaPage({ params, searchParams }: PageProps<"/painel/loja/[igreja]/caixa">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Caixa params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -73,17 +75,16 @@ async function Caixa({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-2">
-        <h2 className="text-lg font-semibold">Caixa da loja</h2>
+      <div className="flex items-end justify-end gap-2">
         <form className="flex gap-2">
-          <input type="date" name="dia" defaultValue={dia} className="rounded-lg border border-slate-300 px-2 py-1.5" />
-          <button className="rounded-lg border border-slate-300 px-3">Ver</button>
+          <input type="date" name="dia" defaultValue={dia} className="campo" />
+          <Acao icone="buscar" rotulo="Ver o dia" tom="suave" />
         </form>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <p className="text-sm text-slate-500">Total vendido no dia</p>
-        <p className="text-3xl font-semibold">{brl(total)}</p>
+      <section className="rounded-xl superficie p-4">
+        <p className="text-sm text-suave">Vendido no dia</p>
+        <p className="text-4xl font-bold text-cor">{brl(total)}</p>
         <ul className="mt-2 flex flex-col gap-1 text-sm">
           {porForma.map(([f, v]) => (
             <li key={f} className="flex justify-between">
@@ -97,7 +98,7 @@ async function Caixa({
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Por vendedor</h2>
         {porVendedor.map(([v, formas]) => (
-          <div key={v} className="rounded-xl border border-slate-200 bg-white p-4">
+          <div key={v} className="rounded-xl superficie p-4">
             <p className="font-semibold">{v}</p>
             <ul className="mt-1 flex flex-col gap-0.5 text-sm">
               {Object.entries(formas).map(([f, val]) => (
@@ -107,10 +108,10 @@ async function Caixa({
                 </li>
               ))}
             </ul>
-            {formas.DINHEIRO ? <p className="mt-1 text-sm text-slate-500">Conferir na gaveta: {brl(formas.DINHEIRO)} em dinheiro</p> : null}
+            {formas.DINHEIRO ? <p className="mt-1 text-sm text-suave">Conferir na gaveta: {brl(formas.DINHEIRO)} em dinheiro</p> : null}
           </div>
         ))}
-        {!linhas.length && <p className="text-slate-500">Nenhuma venda paga nesse dia.</p>}
+        {!linhas.length && <p className="text-suave">Nenhuma venda paga nesse dia.</p>}
       </section>
     </div>
   );

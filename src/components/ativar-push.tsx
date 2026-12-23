@@ -1,5 +1,6 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useEffect, useState } from "react";
 
 const CHAVE = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
@@ -56,13 +57,11 @@ export function AtivarPush() {
 
   if (estado === "carregando" || estado === "ativo") return null;
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+    <div className="rounded-xl bg-atencao-leve p-3 text-sm text-atencao">
       {estado === "desativado" && (
         <div className="flex items-center justify-between gap-3">
-          <span>Ative os lembretes pra não esquecer nenhum passo da célula.</span>
-          <button onClick={ativar} className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 font-medium text-white">
-            Ativar
-          </button>
+          <span>Ativar lembretes</span>
+          <Acao onClick={ativar} icone="sino" rotulo="Ativar" />
         </div>
       )}
       {estado === "instalar-ios" && (
@@ -70,7 +69,7 @@ export function AtivarPush() {
       )}
       {estado === "bloqueado" && <span>Notificações bloqueadas. Libere nas configurações do navegador pra receber os lembretes.</span>}
       {estado === "sem-suporte" && <span>Este navegador não recebe notificações. Use o Chrome no Android ou o app instalado no iPhone.</span>}
-      {erro && <p className="mt-1 text-red-700">{erro}</p>}
+      {erro && <p className="mt-1 text-erro">{erro}</p>}
     </div>
   );
 }

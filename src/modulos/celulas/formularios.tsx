@@ -1,16 +1,15 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useFormulario } from "@/components/usar-formulario";
 import { adicionarPessoa, criarCelula, publicarEstudo } from "./acoes";
 
-const campo = "rounded-lg border border-slate-300 bg-white p-2";
+const campo = "campo";
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
-function Enviar({ pendente, texto }: { pendente: boolean; texto: string }) {
+function Enviar({ pendente, texto, icone }: { pendente: boolean; texto: string; icone: "salvar" | "publicar" }) {
   return (
-    <button disabled={pendente} className="rounded-xl bg-slate-900 py-3 font-medium text-white disabled:opacity-60">
-      {pendente ? "Salvando…" : texto}
-    </button>
+    <Acao disabled={pendente} icone={icone} rotulo={texto} />
   );
 }
 
@@ -19,7 +18,7 @@ type Estrutura = { id: string; igreja_id: string; nome: string; nivel: string };
 export function FormEstudo({ igrejas, estruturas, hoje, podeTodas }: { igrejas: { id: string; nome: string }[]; estruturas: Estrutura[]; hoje: string; podeTodas: boolean }) {
   const [estado, acao, pendente] = useFormulario(publicarEstudo, true);
   return (
-    <form onSubmit={acao} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+    <form onSubmit={acao} className="flex flex-col gap-3 rounded-xl superficie p-4">
       <h2 className="font-medium">Publicar estudo da semana</h2>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
@@ -52,8 +51,8 @@ export function FormEstudo({ igrejas, estruturas, hoje, podeTodas }: { igrejas: 
         Link do PDF (opcional)
         <input name="arquivo" type="url" className={campo} placeholder="https://…" />
       </label>
-      {estado?.erro && <p className="text-sm text-red-700">{estado.erro}</p>}
-      <Enviar pendente={pendente} texto="Publicar e avisar os líderes" />
+      {estado?.erro && <p className="text-sm text-erro">{estado.erro}</p>}
+      <Enviar pendente={pendente} icone="publicar" texto="Publicar e avisar os líderes" />
     </form>
   );
 }
@@ -107,14 +106,13 @@ export function FormNovaCelula({ estruturas }: { estruturas: Estrutura[] }) {
           </div>
         </div>
       </div>
-      <fieldset className="flex flex-col gap-2 rounded-xl border border-slate-200 p-3">
-        <legend className="px-1 text-sm font-medium">Líder</legend>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm">Líder</legend>
         <input name="liderNome" className={campo} placeholder="Nome" required minLength={2} />
         <input name="liderTelefone" className={campo} placeholder="WhatsApp com DDD" inputMode="tel" />
-        <p className="text-xs text-slate-500">Se o líder já participa de outra célula, ele sai dela e a nova fica registrada como multiplicação.</p>
       </fieldset>
-      {estado?.erro && <p className="text-sm text-red-700">{estado.erro}</p>}
-      <Enviar pendente={pendente} texto="Criar célula" />
+      {estado?.erro && <p className="text-sm text-erro">{estado.erro}</p>}
+      <Enviar pendente={pendente} icone="salvar" texto="Criar célula" />
     </form>
   );
 }
@@ -122,7 +120,7 @@ export function FormNovaCelula({ estruturas }: { estruturas: Estrutura[] }) {
 export function FormAdicionarPessoa({ celulaId }: { celulaId: string }) {
   const [estado, acao, pendente] = useFormulario(adicionarPessoa, true);
   return (
-    <form onSubmit={acao} className="flex flex-col gap-2 rounded-xl border border-dashed border-slate-300 p-3 text-sm">
+    <form onSubmit={acao} className="flex flex-col gap-2 text-sm">
       <input type="hidden" name="celulaId" value={celulaId} />
       <div className="flex gap-2">
         <input name="nome" className={`${campo} flex-1`} placeholder="Nome" required minLength={2} />
@@ -135,12 +133,10 @@ export function FormAdicionarPessoa({ celulaId }: { celulaId: string }) {
           <option value="anfitriao">Anfitrião</option>
           <option value="lider_treinamento">Líder em treinamento</option>
         </select>
-        <button disabled={pendente} className="rounded-lg bg-slate-900 px-4 text-white disabled:opacity-60">
-          {pendente ? "…" : "Adicionar"}
-        </button>
+        <Acao disabled={pendente} icone="mais" rotulo="Adicionar" />
       </div>
-      {estado?.erro && <p className="text-red-700">{estado.erro}</p>}
-      {estado?.ok && <p className="text-emerald-700">Adicionado.</p>}
+      {estado?.erro && <p className="text-erro">{estado.erro}</p>}
+      {estado?.ok && <p className="text-ok">Adicionado.</p>}
     </form>
   );
 }

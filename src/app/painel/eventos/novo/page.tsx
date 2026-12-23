@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Cabecalho } from "@/components/ui";
+import { Cabecalho, Espaco, FaixaVazia } from "@/components/ui";
 import { exigirPermissao } from "@/lib/auth";
 import { igrejasCom } from "@/lib/permissoes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -9,9 +9,9 @@ export const metadata = { title: "Novo evento" };
 
 export default function NovoEventoPage() {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
-      <Novo />
-    </Suspense>
+    <Espaco area="eventos">
+      <Suspense fallback={<FaixaVazia />}><Novo /></Suspense>
+    </Espaco>
   );
 }
 
@@ -45,9 +45,9 @@ async function Novo() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <>
       <Cabecalho titulo="Novo evento" voltar="/painel/eventos" />
-      <EventoEditor inicial={inicial} igrejas={igrejas ?? []} />
-    </div>
+      <div className="miolo"><EventoEditor inicial={inicial} igrejas={igrejas ?? []} /></div>
+    </>
   );
 }

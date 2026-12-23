@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { eventoDaEquipe, exigirPermissao } from "@/lib/auth";
@@ -9,7 +10,7 @@ export const metadata = { title: "Editar evento" };
 
 export default function EditarEventoPage({ params }: PageProps<"/painel/eventos/[id]/editar">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Editar params={params} />
     </Suspense>
   );

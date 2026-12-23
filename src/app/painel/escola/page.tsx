@@ -1,6 +1,7 @@
+import { AcaoAbre } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Cabecalho, Carregando, Cartao, Tabela, Vazio } from "@/components/ui";
+import { Cabecalho, Carregando, Tabela, Vazio } from "@/components/ui";
 import { exigirArea, igrejasFiltradas } from "@/lib/painel";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { FormTurma } from "./form";
@@ -24,20 +25,18 @@ async function Turmas() {
   type N = { nome: string } | null;
   return (
     <>
-      <Cabecalho titulo="Escola" />
+      <Cabecalho titulo="Escola" arte="escola" />
       {!!niveis?.length && (
-        <Cartao>
-          <details>
-            <summary className="cursor-pointer font-medium">Nova turma</summary>
+        <details className="abre">
+            <AcaoAbre icone="mais" rotulo="Nova turma" />
             <FormTurma niveis={niveis.map((n) => ({ id: n.id, nome: editar.length > 1 ? `${n.nome} · ${(n.igrejas as unknown as N)?.nome}` : n.nome }))} />
           </details>
-        </Cartao>
       )}
       {turmas?.length ? (
         <Tabela colunas={["Turma", "Nível", "Professor", "Alunos ativos", "Igreja", "Situação"]}>
           {turmas.map((t) => (
             <tr key={t.id}>
-              <td><Link href={`/painel/escola/turma/${t.id}`} className="font-medium underline-offset-2 hover:underline">{t.nome}</Link></td>
+              <td><Link href={`/painel/escola/turma/${t.id}`} className="font-medium hover:text-cor">{t.nome}</Link></td>
               <td>{(t.escola_niveis as unknown as N)?.nome}</td>
               <td>{(t.professor as unknown as N)?.nome ?? "Sem professor"}</td>
               <td>{(t.escola_matriculas as unknown as { count: number }[])[0]?.count ?? 0}</td>

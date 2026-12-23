@@ -1,9 +1,10 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIAS, type Categoria, type ProdutoCatalogo } from "@/lib/loja/tipos";
-import { botao, input, label, lerErro } from "@/app/loja/carrinho";
+import { input, label, lerErro } from "@/app/loja/carrinho";
 
 interface LinhaVariacao {
   id?: string;
@@ -92,7 +93,7 @@ export function ProdutoForm({
 
   return (
     <form onSubmit={salvar} className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">
         <label className={label}>
           Nome
           <input className={input} required value={dados.nome} onChange={(e) => setDados({ ...dados, nome: e.target.value })} />
@@ -140,9 +141,8 @@ export function ProdutoForm({
         </label>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <legend className="px-1 text-lg font-semibold">Variações (tamanho, cor…)</legend>
-        <p className="text-xs text-slate-500">Estoque = quantidade disponível agora (vendas com PIX pendente já foram descontadas).</p>
+      <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">
+        <legend className="contents"><span className="block text-lg font-semibold">Variações</span></legend>
         {variacoes.map((v, i) => (
           <div key={v.id ?? `nova-${i}`} className={`grid grid-cols-[1fr_6rem_5rem_auto] items-end gap-2 ${v.ativo ? "" : "opacity-50"}`}>
             <label className={label}>
@@ -162,28 +162,20 @@ export function ProdutoForm({
                 onChange={(e) => setVar(i, { estoque: e.target.value })}
               />
             </label>
-            <button
+            <Acao
               type="button"
               onClick={() => (v.id ? setVar(i, { ativo: !v.ativo }) : setVariacoes((vs) => vs.filter((_, k) => k !== i)))}
-              className="h-11 rounded-lg border border-slate-300 px-2 text-sm"
-            >
-              {v.id ? (v.ativo ? "Desativar" : "Ativar") : "Remover"}
-            </button>
+              icone={v.id ? (v.ativo ? "desligar" : "ligar") : "remover"}
+              rotulo={v.id ? (v.ativo ? "Desativar" : "Ativar") : "Remover"}
+              tom="suave"
+            />
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => setVariacoes((vs) => [...vs, { nome: "", sku: "", preco: vs.at(-1)?.preco ?? "", estoque: "0", ativo: true }])}
-          className="self-start text-sm font-semibold underline"
-        >
-          + Variação
-        </button>
+        <Acao type="button" onClick={() => setVariacoes((vs) => [...vs, { nome: "", sku: "", preco: vs.at(-1)?.preco ?? "", estoque: "0", ativo: true }])} icone="mais" rotulo="Adicionar variação" tom="suave" />
       </fieldset>
 
-      {erro && <p className="rounded-lg bg-red-50 p-3 text-red-800">{erro}</p>}
-      <button type="submit" disabled={salvando} className={botao}>
-        {salvando ? "Salvando…" : "Salvar produto"}
-      </button>
+      {erro && <p className="rounded-lg bg-erro-leve p-3 text-erro">{erro}</p>}
+      <Acao type="submit" disabled={salvando} icone="salvar" rotulo="Salvar produto" />
     </form>
   );
 }

@@ -1,3 +1,5 @@
+import { Acao } from "@/components/acao";
+import { AcaoSegura } from "@/components/acao-segura";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +18,7 @@ import {
   removerRepertorio,
   sugerirEscala,
 } from "./acoes";
-import { Cabecalho, Cartao, Selo, botao, botaoSec, campo, quando, rotulo } from "./ui";
+import { Cabecalho, Cartao, Selo, campo, quando, rotulo } from "./ui";
 
 type Pessoa = { nome: string };
 
@@ -92,27 +94,26 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
 
   return (
     <>
-      <Cabecalho titulo={c.titulo} voltar={painel ? `/painel/ministerios/${c.ministerio_id}` : "/app/escala"}>
+      <Cabecalho titulo={c.titulo} sobre={`${quando(c.inicio)}${c.local ? `, ${c.local}` : ""}`} voltar={painel ? `/painel/ministerios/${c.ministerio_id}` : "/app/escala"}>
         {lider && !c.cancelado && (
           <form action={cancelarCompromisso}>
             <input type="hidden" name="compromissoId" value={c.id} />
-            <button className="text-sm text-red-600">cancelar</button>
+            <AcaoSegura icone="cancelar" rotulo="Cancelar compromisso" tom="faixa" />
           </form>
         )}
         {!painel && (await lideraMinisterio(u.pessoaId, c.ministerio_id)) && (
-          <Link href={`/painel/ministerios/${c.ministerio_id}/compromissos/${c.id}`} className={botaoSec}>Gerenciar no painel</Link>
+          <Acao href={`/painel/ministerios/${c.ministerio_id}/compromissos/${c.id}`} icone="painel" rotulo="Gerenciar no painel" tom="faixa" />
         )}
       </Cabecalho>
-      <p className="text-slate-600">
-        {rotulo(c.tipo)} · {quando(c.inicio)}
-        {c.local && ` · ${c.local}`} · {min.nome}
+      <p className="text-suave">
+        {rotulo(c.tipo)}{!painel && ` · ${min.nome}`}
         {c.eventos && ` · ${(c.eventos as unknown as { nome: string }).nome}`}
-        {c.cancelado && <b className="text-red-700"> · CANCELADO</b>}
+        {c.cancelado && <b className="text-erro"> · CANCELADO</b>}
       </p>
 
       {ensaio && c.ensaio_para_id && (
-        <Link href={`${base}/${c.ensaio_para_id}`} className="text-sm text-slate-600 underline">
-          Ensaio para o próximo culto: ver escala e repertório
+        <Link href={`${base}/${c.ensaio_para_id}`} className="text-sm text-suave">
+          Ver escala e repertório do culto
         </Link>
       )}
 
@@ -124,7 +125,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
             {lider && <Selo s={c.escala_status} />}
           </div>
           {!escalaVisivel ? (
-            <p className="text-sm text-slate-500">A escala ainda não foi publicada.</p>
+            <p className="text-sm text-suave">A escala ainda não foi publicada.</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {(funcoes ?? []).map((f) => {
@@ -134,24 +135,22 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
                 if (!lider && !aqui.length) return null;
                 return (
                   <li key={f.id}>
-                    <div className="text-sm font-medium text-slate-500">
+                    <div className="text-sm font-medium text-suave">
                       {f.nome}
-                      {lider && ativos < f.vagas_padrao && <span className="text-amber-700"> · falta {f.vagas_padrao - ativos}</span>}
+                      {lider && ativos < f.vagas_padrao && <span className="text-atencao"> · falta {f.vagas_padrao - ativos}</span>}
                     </div>
                     {aqui.map((e) => (
                       <div key={e.id} className="flex items-center justify-between gap-2 py-1">
-                        <span className={e.status === "recusado" ? "text-slate-400 line-through" : ""}>
+                        <span className={e.status === "recusado" ? "text-suave line-through" : ""}>
                           {(e.pessoas as unknown as Pessoa).nome}
-                          {e.motivo_recusa && <span className="text-xs text-slate-500"> ({e.motivo_recusa})</span>}
+                          {e.motivo_recusa && <span className="text-xs text-suave"> ({e.motivo_recusa})</span>}
                         </span>
                         <span className="flex items-center gap-2">
                           {(c.escala_status === "publicada" || e.status !== "pendente") && <Selo s={e.status} />}
                           {lider && (
                             <form action={removerEscala}>
                               <input type="hidden" name="escalaId" value={e.id} />
-                              <button className="px-1 text-slate-400 hover:text-red-600" aria-label="Remover">
-                                ×
-                              </button>
+                              <Acao icone="fechar" rotulo="Remover" tom="perigo" />
                             </form>
                           )}
                         </span>
@@ -170,7 +169,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
                             </option>
                           ))}
                         </select>
-                        <button className={`${botaoSec} py-1`}>+ escalar</button>
+                        <Acao icone="mais" rotulo="Escalar" tom="suave" />
                       </form>
                     )}
                   </li>
@@ -183,13 +182,13 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
               {c.escala_status === "rascunho" && (
                 <form action={sugerirEscala}>
                   <input type="hidden" name="compromissoId" value={c.id} />
-                  <button className={botaoSec}>Preencher vagas automático</button>
+                  <Acao icone="automatico" rotulo="Preencher vagas automático" tom="suave" />
                 </form>
               )}
               {c.escala_status === "rascunho" && (
                 <form action={publicarEscala}>
                   <input type="hidden" name="compromissoId" value={c.id} />
-                  <button className={botao}>Publicar e avisar a galera</button>
+                  <AcaoSegura icone="publicar" rotulo="Publicar e avisar a galera" tom="cheio" />
                 </form>
               )}
             </div>
@@ -199,7 +198,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
 
       {/* ---------------- Trocas ---------------- */}
       {!!trocas?.length && (
-        <Cartao className="border-amber-200 bg-amber-50">
+        <Cartao className="!bg-atencao-leve">
           <h2 className="mb-2 font-semibold">Trocas pra aprovar</h2>
           {trocas.map((t) => (
             <form key={t.id} action={decidirTroca} className="flex flex-wrap items-center gap-2 py-1">
@@ -208,12 +207,8 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
                 {(t.solicitante as unknown as Pessoa).nome} → {(t.substituto as unknown as Pessoa).nome} (
                 {(t.escalas as unknown as { ministerio_funcoes: { nome: string } }).ministerio_funcoes.nome})
               </span>
-              <button name="decisao" value="aprovar" className={botao}>
-                Aprovar
-              </button>
-              <button name="decisao" value="recusar" className={botaoSec}>
-                Recusar
-              </button>
+              <Acao name="decisao" value="aprovar" icone="salvar" rotulo="Aprovar" />
+              <Acao name="decisao" value="recusar" icone="fechar" rotulo="Recusar" tom="suave" />
             </form>
           ))}
         </Cartao>
@@ -273,23 +268,19 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
                 <span className="font-medium">
                   {i.ordem}. {m.titulo}
                 </span>{" "}
-                {i.tom && <span className="rounded bg-slate-100 px-1.5 text-sm font-semibold">{i.tom}</span>}
-                <span className="block text-xs text-slate-500">
+                {i.tom && <span className="rounded bg-cor-leve px-1.5 text-sm font-semibold">{i.tom}</span>}
+                <span className="block text-xs text-suave">
                   {[m.artista, m.bpm && `${m.bpm} bpm`, (i.ministro as unknown as Pessoa | null)?.nome].filter(Boolean).join(" · ")}
                   {m.link_cifra && (
                     <>
                       {" · "}
-                      <a href={m.link_cifra} target="_blank" rel="noopener noreferrer" className="underline">
-                        cifra
-                      </a>
+                      <a href={m.link_cifra} target="_blank" rel="noopener noreferrer" className="font-semibold text-cor">cifra</a>
                     </>
                   )}
                   {m.link_video && (
                     <>
                       {" · "}
-                      <a href={m.link_video} target="_blank" rel="noopener noreferrer" className="underline">
-                        vídeo
-                      </a>
+                      <a href={m.link_video} target="_blank" rel="noopener noreferrer" className="font-semibold text-cor">vídeo</a>
                     </>
                   )}
                 </span>
@@ -298,15 +289,13 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
                 <form action={removerRepertorio}>
                   <input type="hidden" name="compromissoId" value={props.compromissoId} />
                   <input type="hidden" name="itemId" value={i.id} />
-                  <button className="px-1 text-slate-400 hover:text-red-600" aria-label="Remover">
-                    ×
-                  </button>
+                  <Acao icone="fechar" rotulo="Remover" tom="perigo" />
                 </form>
               )}
             </li>
           );
         })}
-        {!itens?.length && <p className="text-sm text-slate-500">Nenhuma música ainda.</p>}
+        {!itens?.length && <p className="text-sm text-suave">Nenhuma música ainda.</p>}
       </ol>
       {podeEditar && (
         <>
@@ -321,19 +310,19 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
               ))}
             </select>
             <input name="tom" placeholder="Tom" className={`${campo} w-20`} maxLength={4} />
-            <button className={botaoSec}>Adicionar</button>
+            <Acao icone="mais" rotulo="Adicionar" tom="suave" />
           </form>
           <div className="mt-3 flex gap-2">
             {status === "rascunho" && !!itens?.length && (
               <form action={enviarRepertorio}>
                 <input type="hidden" name="compromissoId" value={props.compromissoId} />
-                <button className={botao}>{props.lider ? "Aprovar e avisar a banda" : "Enviar pra aprovação"}</button>
+                <Acao icone={props.lider ? "publicar" : "enviar"} rotulo={props.lider ? "Aprovar e avisar a banda" : "Enviar pra aprovação"} />
               </form>
             )}
             {status === "enviado" && props.lider && (
               <form action={aprovarRepertorio}>
                 <input type="hidden" name="compromissoId" value={props.compromissoId} />
-                <button className={botao}>Aprovar e avisar a banda</button>
+                <AcaoSegura icone="publicar" rotulo="Aprovar e avisar a banda" tom="cheio" />
               </form>
             )}
           </div>
@@ -368,11 +357,11 @@ async function Presenca(props: {
         {esperados.map((p) => (
           <label key={p.id} className="flex items-center gap-2 py-1">
             <input type="hidden" name="esperado" value={p.id} />
-            <input type="checkbox" name="presente" value={p.id} defaultChecked={marcado.get(p.id) ?? false} className="h-5 w-5" />
+            <input type="checkbox" name="presente" value={p.id} defaultChecked={marcado.get(p.id) ?? false} />
             {p.nome}
           </label>
         ))}
-        <button className={`${botao} mt-2`}>{registradas?.length ? "Atualizar presença" : "Salvar presença"}</button>
+        <Acao icone="salvar" rotulo={registradas?.length ? "Atualizar presença" : "Salvar presença"} />
       </form>
     </Cartao>
   );

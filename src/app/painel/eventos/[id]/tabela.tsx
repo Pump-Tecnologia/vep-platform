@@ -1,19 +1,15 @@
 "use client";
 
+import { Icone } from "@/components/icone";
+import { Situacao } from "@/components/ui";
 import { useMemo, useState } from "react";
-import { brl } from "@/lib/format";
+import { brl, FORMA, ORIGEM } from "@/lib/format";
 import Link from "next/link";
 import type { ItemRoster } from "@/lib/roster";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const COR: Record<ItemRoster["status"], string> = {
-  confirmada: "bg-emerald-100 text-emerald-800",
-  pendente: "bg-amber-100 text-amber-800",
-  cancelada: "bg-slate-100 text-slate-500",
-};
-
-export function TabelaInscricoes({ itens, abrePedido }: { itens: ItemRoster[]; abrePedido: boolean }) {
+export function TabelaInscricoes({ itens, abrePedido, planilha }: { itens: ItemRoster[]; abrePedido: boolean; planilha?: string }) {
   const [busca, setBusca] = useState("");
   const [status, setStatus] = useState<"" | ItemRoster["status"]>("");
 
@@ -29,15 +25,15 @@ export function TabelaInscricoes({ itens, abrePedido }: { itens: ItemRoster[]; a
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-wrap gap-2">
         <input
-          className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5"
-          placeholder="Buscar por nome, telefone ou final do CPF"
+          className="campo flex-1 basis-60"
+          placeholder="Nome, telefone ou final do CPF"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
         />
         <select
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+          className="campo"
           value={status}
           onChange={(e) => setStatus(e.target.value as typeof status)}
         >
@@ -46,52 +42,52 @@ export function TabelaInscricoes({ itens, abrePedido }: { itens: ItemRoster[]; a
           <option value="pendente">Pendentes</option>
           <option value="cancelada">Cancelados</option>
         </select>
+        {planilha && <a href={planilha} className="acao acao-suave" aria-label="Baixar planilha" data-dica="Baixar planilha"><Icone nome="baixar" /></a>}
       </div>
-      <p className="text-sm text-slate-500">{filtrados.length} inscrição(ões)</p>
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-slate-500">
+      <p className="text-sm text-suave">{filtrados.length} {filtrados.length === 1 ? "inscrição" : "inscrições"}</p>
+      <div className="tabela superficie">
+        <table>
+          <thead>
             <tr>
-              <th className="p-3">Nome</th>
-              <th className="p-3">Tipo</th>
-              <th className="p-3">Status</th>
-              <th className="p-3">Origem</th>
-              {abrePedido && <th className="p-3">Valor</th>}
-              <th className="p-3">Ônibus</th>
-              <th className="p-3">Quarto</th>
-              <th className="p-3">Check-in</th>
+              <th>Nome</th>
+              <th>Tipo</th>
+              <th>Status</th>
+              <th>Origem</th>
+              {abrePedido && <th>Valor</th>}
+              <th>Ônibus</th>
+              <th>Quarto</th>
+              <th>Check-in</th>
             </tr>
           </thead>
           <tbody>
             {filtrados.map((i) => (
-              <tr key={i.id} className="border-b border-slate-100 last:border-0">
-                <td className="p-3">
+              <tr key={i.id}>
+                <td>
                   {abrePedido ? (
-                    <Link href={`/painel/financeiro/pedidos/${i.pedido_id}`} className="font-medium underline-offset-2 hover:underline">
+                    <Link href={`/painel/financeiro/pedidos/${i.pedido_id}`} className="font-medium hover:text-cor">
                       {i.nome}
                     </Link>
                   ) : (
                     <span className="font-medium">{i.nome}</span>
                   )}
                   {i.menor && (
-                    <span className={`ml-2 text-xs ${i.autorizacao ? "text-slate-500" : "text-amber-700"}`}>
+                    <span className={`ml-2 text-xs ${i.autorizacao ? "text-suave" : "text-atencao"}`}>
                       menor{i.autorizacao ? "" : " · sem autorização"}
                     </span>
                   )}
-                  {i.telefone && <span className="block text-xs text-slate-500">{i.telefone}</span>}
+                  {i.telefone && <span className="block text-xs text-suave">{i.telefone}</span>}
                 </td>
-                <td className="p-3">{i.tipo}</td>
-                <td className="p-3">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${COR[i.status]}`}>{i.status}</span>
+                <td>{i.tipo}</td>
+                <td>
+                  <Situacao s={i.status} />
                 </td>
-                <td className="p-3 text-slate-600">
-                  {i.origem}
-                  {i.forma ? ` · ${i.forma}` : ""}
+                <td className="text-suave">
+                  {[ORIGEM[i.origem] ?? i.origem, i.forma && (FORMA[i.forma] ?? i.forma)].filter(Boolean).join(", ")}
                 </td>
-                {abrePedido && <td className="p-3">{brl(i.valor_centavos)}</td>}
-                <td className="p-3">{i.onibus ?? "-"}</td>
-                <td className="p-3">{i.quarto ?? "-"}</td>
-                <td className="p-3">
+                {abrePedido && <td>{brl(i.valor_centavos)}</td>}
+                <td>{i.onibus ?? "-"}</td>
+                <td>{i.quarto ?? "-"}</td>
+                <td>
                   {i.checkin_em
                     ? new Date(i.checkin_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })
                     : "-"}

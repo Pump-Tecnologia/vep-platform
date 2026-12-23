@@ -1,5 +1,6 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { brl } from "@/lib/format";
@@ -51,9 +52,8 @@ function idadeEm(nasc: string, ref: Date) {
   return i;
 }
 
-const input =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-slate-900";
-const label = "flex flex-col gap-1 text-sm font-medium text-slate-700";
+const input = "campo w-full";
+const label = "flex flex-col gap-1 text-sm text-suave";
 
 type Forma = "PIX" | "CREDIT_CARD" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
 
@@ -154,8 +154,8 @@ export function InscricaoForm({
 
   return (
     <form onSubmit={enviar} className="flex flex-col gap-6">
-      <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <legend className="px-1 text-lg font-semibold">{balcao ? "Comprador" : "Seus dados"}</legend>
+      <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">
+        <legend className="contents"><span className="block text-lg font-semibold">{balcao ? "Comprador" : "Seus dados"}</span></legend>
         <label className={label}>
           Nome completo
           <input className={input} required value={comprador.nome} onChange={(e) => setComprador({ ...comprador, nome: e.target.value })} />
@@ -181,15 +181,15 @@ export function InscricaoForm({
       </fieldset>
 
       {lista.map((p, i) => (
-        <fieldset key={i} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-          <legend className="px-1 text-lg font-semibold">
+        <fieldset key={i} className="flex flex-col gap-3 rounded-xl superficie p-4">
+          <legend className="contents"><span className="block text-lg font-semibold">
             Participante {i + 1}
             {calc[i].tipo && (
-              <span className="ml-2 text-sm font-normal text-slate-500">
+              <span className="ml-2 text-sm font-normal text-suave">
                 {calc[i].tipo!.nome} · {calc[i].tipo!.valor ? brl(calc[i].tipo!.valor!) : "Isento"}
               </span>
             )}
-          </legend>
+          </span></legend>
           {!(i === 0 && euVou) && (
             <>
               <label className={label}>
@@ -235,8 +235,8 @@ export function InscricaoForm({
           </label>
 
           {calc[i].menor && opcoes.exigeAutorizacao && (
-            <div className="flex flex-col gap-3 rounded-lg bg-amber-50 p-3">
-              <p className="text-sm font-semibold text-amber-900">Autorização do responsável (menor de idade)</p>
+            <div className="flex flex-col gap-3 rounded-lg bg-atencao-leve p-3">
+              <p className="text-sm font-semibold text-atencao">Autorização do responsável (menor de idade)</p>
               <label className={label}>
                 Nome do responsável
                 <input className={input} required value={p.resp_nome} onChange={(e) => set(i, { resp_nome: e.target.value })} />
@@ -255,7 +255,7 @@ export function InscricaoForm({
                 Parentesco
                 <input className={input} required placeholder="Mãe, pai, tio…" value={p.resp_parentesco} onChange={(e) => set(i, { resp_parentesco: e.target.value })} />
               </label>
-              <label className="flex items-start gap-2 text-sm text-amber-900">
+              <label className="flex items-start gap-2 text-sm text-atencao">
                 <input type="checkbox" required checked={p.aceite} onChange={(e) => set(i, { aceite: e.target.checked })} className="mt-1" />
                 Autorizo a participação do menor no evento, declaro ser seu responsável legal e que as informações são verdadeiras.
               </label>
@@ -263,30 +263,23 @@ export function InscricaoForm({
           )}
 
           {i > 0 && (
-            <button type="button" className="self-start text-sm text-red-600" onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))}>
-              Remover participante
-            </button>
+            <Acao type="button" onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))} icone="remover" rotulo="Remover participante" tom="perigo" />
           )}
         </fieldset>
       ))}
 
-      <button
-        type="button"
-        className="rounded-lg border border-dashed border-slate-400 py-3 text-slate-700"
-        onClick={() => setParts((ps) => [...ps, vazio()])}
-      >
-        + Adicionar participante (família, filhos)
-      </button>
+      <Acao type="button" onClick={() => setParts((ps) => [...ps, vazio()])} icone="mais" rotulo="Adicionar participante (família, filhos)" tom="suave" />
 
-      <fieldset className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <legend className="px-1 text-lg font-semibold">Pagamento</legend>
+      <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">
+        <legend className="contents"><span className="block text-lg font-semibold">Pagamento</span></legend>
         <div className="grid grid-cols-3 gap-2">
           {formas.map((v) => [v, ROTULO[v]] as const).map(([v, t]) => (
             <button
               key={v}
               type="button"
               onClick={() => setForma(v)}
-              className={`rounded-lg border py-2.5 font-medium ${forma === v ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white"}`}
+              aria-pressed={forma === v}
+              className="escolha"
             >
               {t}
             </button>
@@ -310,15 +303,9 @@ export function InscricaoForm({
         </p>
       </fieldset>
 
-      {erro && <p className="rounded-lg bg-red-50 p-3 text-red-700">{erro}</p>}
+      {erro && <p className="rounded-lg bg-erro-leve p-3 text-erro">{erro}</p>}
 
-      <button
-        type="submit"
-        disabled={enviando}
-        className="rounded-xl bg-slate-900 py-4 text-lg font-semibold text-white disabled:opacity-60"
-      >
-        {enviando ? "Registrando…" : balcao && (forma === "DINHEIRO" || forma === "MAQUININHA") ? "Registrar venda paga" : "Confirmar inscrição"}
-      </button>
+      <Acao type="submit" disabled={enviando} icone={balcao && (forma === "DINHEIRO" || forma === "MAQUININHA") ? "receber" : "confirmar"} rotulo={balcao && (forma === "DINHEIRO" || forma === "MAQUININHA") ? "Registrar venda paga" : "Confirmar inscrição"} className="acao-grande">{brl(total)}</Acao>
     </form>
   );
 }

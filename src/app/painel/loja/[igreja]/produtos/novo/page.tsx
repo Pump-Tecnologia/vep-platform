@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { exigirLojaPagina } from "@/lib/loja/equipe";
 import { ProdutoForm } from "../produto-form";
@@ -8,7 +9,7 @@ export const metadata = { title: "Novo produto" };
 export default function NovoProdutoPage({ params }: PageProps<"/painel/loja/[igreja]/produtos/novo">) {
   return (
     <div className="mx-auto w-full max-w-xl">
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+      <Suspense fallback={<Carregando />}>
         <Novo params={params} />
       </Suspense>
     </div>

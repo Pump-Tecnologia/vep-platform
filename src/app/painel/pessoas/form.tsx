@@ -1,14 +1,15 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useFormulario } from "@/components/usar-formulario";
-import { botao, campo } from "@/components/ui";
+import { campo } from "@/components/ui";
 import { salvarPessoa } from "./acoes";
 
 export interface PessoaForm { id: string; nome: string; cpf: string | null; telefone: string | null; email: string | null; data_nascimento: string | null; sexo: string | null }
 
 export function FormPessoa({ pessoa, igrejas }: { pessoa?: PessoaForm; igrejas: { id: string; nome: string; status: string }[] }) {
   const [r, acao, enviando] = useFormulario(salvarPessoa);
-  const rotulo = "flex flex-col gap-1 text-sm text-slate-600";
+  const rotulo = "flex flex-col gap-1 text-sm text-suave";
   return (
     <form onSubmit={acao} className="grid gap-3 sm:grid-cols-2">
       {pessoa && <input type="hidden" name="id" value={pessoa.id} />}
@@ -32,9 +33,9 @@ export function FormPessoa({ pessoa, igrejas }: { pessoa?: PessoaForm; igrejas: 
         </label>
       ))}
       <div className="flex items-center gap-3 sm:col-span-2">
-        <button disabled={enviando} className={botao}>{enviando ? "Salvando…" : "Salvar"}</button>
-        {r?.erro && <p role="alert" className="text-sm text-red-700">{r.erro}</p>}
-        {r?.ok && <p role="status" className="text-sm text-emerald-700">Salvo.</p>}
+        <Acao disabled={enviando} icone="salvar" rotulo="Salvar" />
+        {r?.erro && <p role="alert" className="text-sm text-erro">{r.erro}</p>}
+        {r?.ok && <p role="status" className="text-sm text-ok">Salvo.</p>}
       </div>
     </form>
   );

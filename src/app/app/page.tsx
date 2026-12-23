@@ -1,3 +1,5 @@
+import { Acao } from "@/components/acao";
+import { Icone } from "@/components/icone";
 import { Suspense } from "react";
 import Link from "next/link";
 import { AtivarPush } from "@/components/ativar-push";
@@ -32,40 +34,40 @@ async function Inicio() {
   type C = { id: string; titulo: string; inicio: string };
   const proximas = (escalas ?? []).map((e) => ({ ...e, c: e.compromissos as unknown as C })).sort((a, b) => a.c.inicio.localeCompare(b.c.inicio));
   const confirmar = proximas.filter((e) => e.status === "pendente").length;
-  const alerta = "flex justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 font-medium text-amber-900";
+  const alerta = "flex justify-between gap-2 rounded-xl bg-atencao-leve p-4 font-medium text-atencao";
   const temPendencia = confirmar > 0 || !!relatorios?.length || !!acompanhar;
   const vazio = !temPendencia && !proximas.length && !ingressos?.length;
   return (
     <>
-      <Cabecalho titulo={`Olá, ${u.nome.split(" ")[0]}`}>
-        {areas.size > 0 && <Link href="/painel" className="text-sm text-slate-600 underline">Abrir painel</Link>}
+      <Cabecalho titulo={`Olá, ${u.nome.split(" ")[0]}`} arte="igreja">
+        {areas.size > 0 && <Acao href="/painel" icone="painel" rotulo="Abrir painel" tom="faixa" />}
       </Cabecalho>
       <AtivarPush />
-      {confirmar > 0 && <Link href="/app/escala" className={alerta}><span>{confirmar === 1 ? "1 escala" : `${confirmar} escalas`} pra confirmar</span><span aria-hidden>→</span></Link>}
+      {confirmar > 0 && <Link href="/app/escala" className={alerta}><span>{confirmar === 1 ? "1 escala" : `${confirmar} escalas`} pra confirmar</span><Icone nome="ir" /></Link>}
       {(relatorios ?? []).map((r) => {
         const c = r.celulas as unknown as { nome: string; fuso: string };
-        return <Link key={r.id} href={`/app/celula/relatorio/${r.id}`} className={alerta}><span>Relatório de {c.nome}, {quando(r.inicio, c.fuso)}</span><span aria-hidden>→</span></Link>;
+        return <Link key={r.id} href={`/app/celula/relatorio/${r.id}`} className={alerta}><span>Relatório de {c.nome}, {quando(r.inicio, c.fuso)}</span><Icone nome="ir" /></Link>;
       })}
-      {!!acompanhar && <Link href="/app/celula/acompanhamentos" className={alerta}><span>{acompanhar === 1 ? "1 pessoa" : `${acompanhar} pessoas`} pra acompanhar</span><span aria-hidden>→</span></Link>}
+      {!!acompanhar && <Link href="/app/celula/acompanhamentos" className={alerta}><span>{acompanhar === 1 ? "1 pessoa" : `${acompanhar} pessoas`} pra acompanhar</span><Icone nome="ir" /></Link>}
       {proximas.length > 0 && <h2 className="font-medium">Próximas escalas</h2>}
       {proximas.slice(0, 3).map((e) => (
         <Link key={e.id} href={`/app/compromissos/${e.c.id}`}>
-          <Cartao className="hover:border-slate-400">
+          <Cartao>
             <p className="font-medium">{e.c.titulo}</p>
-            <p className="text-sm text-slate-600">{quando(e.c.inicio)} · {(e.ministerio_funcoes as unknown as { nome: string }).nome}</p>
+            <p className="text-sm text-suave">{quando(e.c.inicio)} · {(e.ministerio_funcoes as unknown as { nome: string }).nome}</p>
           </Cartao>
         </Link>
       ))}
       {!!ingressos?.length && <h2 className="font-medium">Meus eventos</h2>}
       {(ingressos ?? []).map((i) => (
         <Link key={i.id} href={`/pedido/${i.pedido_id}`}>
-          <Cartao className="flex justify-between gap-2 hover:border-slate-400">
+          <Cartao className="flex justify-between gap-2">
             <span className="font-medium">{(i.eventos as unknown as { nome: string }).nome}</span>
-            <span className="text-sm text-slate-500">{i.status === "confirmada" ? "Ver QR code" : "Pagamento pendente"}</span>
+            <span className="text-sm text-suave">{i.status === "confirmada" ? "Confirmado" : "Pagamento pendente"}</span>
           </Cartao>
         </Link>
       ))}
-      {vazio && <Vazio>Nada pendente por aqui.</Vazio>}
+      {vazio && <Vazio>Tudo em dia</Vazio>}
     </>
   );
 }

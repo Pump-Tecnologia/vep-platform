@@ -1,5 +1,7 @@
 "use client";
 
+import { Acao } from "@/components/acao";
+import { Icone } from "@/components/icone";
 import { useState } from "react";
 import Papa from "papaparse";
 import { brl } from "@/lib/format";
@@ -111,20 +113,21 @@ export function Importador({ eventoId }: { eventoId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex flex-col gap-2 rounded-xl border border-dashed border-slate-400 bg-white p-6 text-center">
-        <span className="font-medium">Escolher planilha (.xlsx ou .csv)</span>
-        <input type="file" accept=".xlsx,.csv,text/csv" onChange={(e) => e.target.files?.[0] && lerArquivo(e.target.files[0])} />
+      <label className="flex flex-col items-center gap-3 rounded-xl superficie p-10 text-center">
+        <Icone nome="importar" className="h-10 w-10 text-cor" />
+        <span className="font-medium">Planilha .xlsx ou .csv</span>
+        <input type="file" className="sr-only" accept=".xlsx,.csv,text/csv" onChange={(e) => e.target.files?.[0] && lerArquivo(e.target.files[0])} />
       </label>
 
       {cabecalho.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="font-semibold">Qual coluna é o quê? ({dados.length} linhas)</h2>
+        <section className="flex flex-col gap-3 rounded-xl superficie p-4">
+          <h2 className="font-semibold">{dados.length} linhas</h2>
           <div className="grid gap-2 sm:grid-cols-2">
             {CAMPOS.map((c) => (
               <label key={c.chave} className="flex items-center justify-between gap-2 text-sm">
                 <span>{c.rotulo}</span>
                 <select
-                  className="w-1/2 rounded-lg border border-slate-300 px-2 py-1.5"
+                  className="campo w-1/2"
                   value={mapa[c.chave] ?? ""}
                   onChange={(e) => {
                     setResultado(null);
@@ -141,33 +144,26 @@ export function Importador({ eventoId }: { eventoId: string }) {
               </label>
             ))}
           </div>
-          <p className="text-xs text-slate-500">
-            Sem coluna de tipo, o tipo sai pela idade. Linha com valor pago entra como paga; sem valor, entra como pendente.
-          </p>
           <div className="flex gap-2">
-            <button disabled={ocupado} onClick={() => enviar(true)} className="rounded-lg border border-slate-900 px-4 py-2.5 font-semibold disabled:opacity-60">
-              {ocupado ? "Validando…" : "Validar"}
-            </button>
+            <Acao disabled={ocupado} onClick={() => enviar(true)} icone="todos" rotulo="Validar" tom="suave" />
             {resultado?.simulado && resultado.ok > 0 && (
-              <button disabled={ocupado} onClick={() => enviar(false)} className="rounded-lg bg-slate-900 px-4 py-2.5 font-semibold text-white disabled:opacity-60">
-                Importar {resultado.ok} venda(s)
-              </button>
+              <Acao disabled={ocupado} onClick={() => enviar(false)} icone="importar" rotulo={`Importar ${resultado.ok} vendas`}>{resultado.ok}</Acao>
             )}
           </div>
         </section>
       )}
 
-      {erro && <p className="rounded-lg bg-red-50 p-3 text-red-700">{erro}</p>}
+      {erro && <p className="rounded-lg bg-erro-leve p-3 text-erro">{erro}</p>}
 
       {resultado && (
         <section className="flex flex-col gap-3">
-          <p className={`rounded-lg p-3 ${resultado.simulado ? "bg-slate-100" : "bg-emerald-50 text-emerald-900"}`}>
+          <p className={`rounded-lg p-3 ${resultado.simulado ? "bg-cor-leve" : "bg-ok-leve text-ok"}`}>
             {resultado.simulado ? "Validação" : "Importado"}: {resultado.ok} ok ({resultado.pagos} pagos), {resultado.duplicados} duplicado(s),{" "}
             {resultado.erros} erro(s).
           </p>
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 text-slate-500">
+          <div className="tabela superficie">
+            <table>
+              <thead>
                 <tr>
                   <th className="p-2">#</th>
                   <th className="p-2">Nome</th>
@@ -179,15 +175,15 @@ export function Importador({ eventoId }: { eventoId: string }) {
               </thead>
               <tbody>
                 {resultado.linhas.map((l) => (
-                  <tr key={l.linha} className="border-b border-slate-100 align-top last:border-0">
-                    <td className="p-2 text-slate-400">{l.linha}</td>
+                  <tr key={l.linha} className="align-top">
+                    <td className="p-2 text-suave">{l.linha}</td>
                     <td className="p-2">{l.nome}</td>
                     <td className="p-2">{l.tipo ?? "-"}</td>
                     <td className="p-2">{brl(l.valor_centavos)}</td>
-                    <td className={`p-2 ${l.status === "erro" ? "text-red-600" : l.status === "duplicado" ? "text-slate-500" : ""}`}>
+                    <td className={`p-2 ${l.status === "erro" ? "text-erro" : l.status === "duplicado" ? "text-suave" : ""}`}>
                       {l.status === "ok" ? (l.pago ? "pago" : "pendente") : `${l.status}: ${l.erro}`}
                     </td>
-                    <td className="p-2 text-xs text-amber-800">{l.avisos.join(" · ")}</td>
+                    <td className="p-2 text-xs text-atencao">{l.avisos.join(" · ")}</td>
                   </tr>
                 ))}
               </tbody>

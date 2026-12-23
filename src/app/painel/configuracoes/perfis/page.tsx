@@ -1,6 +1,7 @@
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Carregando, Tabela, botao } from "@/components/ui";
+import { Carregando, Tabela } from "@/components/ui";
 import { organizacoesQueAdministra } from "@/lib/acessos";
 import { exigirPermissao } from "@/lib/auth";
 import { AREAS, igrejasCom } from "@/lib/permissoes";
@@ -23,16 +24,14 @@ async function Perfis() {
   ]);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">O perfil diz o que a pessoa pode ver e fazer. Mudou o perfil, muda pra todo mundo que tem ele.</p>
-        {adm.length > 0 && <Link href="/painel/configuracoes/perfis/novo" className={botao}>Novo perfil</Link>}
+      <div className="flex flex-wrap justify-end">
+        {adm.length > 0 && <Acao href="/painel/configuracoes/perfis/novo" icone="mais" rotulo="Novo perfil" />}
       </div>
       <Tabela colunas={["Perfil", "Áreas", "Pessoas"]}>
         {(perfis ?? []).map((p) => (
           <tr key={p.id}>
             <td>
-              {adm.includes(p.organizacao_id) ? <Link href={`/painel/configuracoes/perfis/${p.id}`} className="font-medium underline-offset-2 hover:underline">{p.nome}</Link> : <span className="font-medium">{p.nome}</span>}
-              <span className="block text-xs text-slate-500">{p.descricao}</span>
+              {adm.includes(p.organizacao_id) ? <Link href={`/painel/configuracoes/perfis/${p.id}`} className="font-medium hover:text-cor" data-dica={p.descricao || undefined}>{p.nome}</Link> : <span className="font-medium">{p.nome}</span>}
             </td>
             <td>{p.acesso_total ? "Tudo" : AREAS.filter((a) => p.permissoes.some((x: string) => x.startsWith(a.id + "."))).map((a) => a.nome).join(", ")}</td>
             <td>{(p.acessos as unknown as { count: number }[])[0]?.count ?? 0}</td>

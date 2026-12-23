@@ -1,3 +1,5 @@
+import { Carregando } from "@/components/ui";
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
@@ -10,8 +12,8 @@ export const metadata = { title: "Discipulado" };
 export default function DiscipuladoPage() {
   return (
     <>
-      <Cabecalho titulo="Meus discípulos" voltar="/app/celula" />
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+      <Cabecalho titulo="Meus discípulos" arte="lideres" voltar="/app/celula" />
+      <Suspense fallback={<Carregando />}>
         <Lista />
       </Suspense>
     </>
@@ -44,28 +46,28 @@ async function Lista() {
 
   return (
     <>
-      {lista.length === 0 && <p className="text-slate-600">Você ainda não discipula ninguém.</p>}
+      {lista.length === 0 && <p className="text-suave">Você ainda não discipula ninguém.</p>}
       {lista.map((d) => (
-        <section key={d.id} className={`flex flex-col gap-2 rounded-xl border bg-white p-3 text-sm ${!d.proximo && d.dias > 21 ? "border-red-200" : "border-slate-200"}`}>
+        <section key={d.id} className={`flex flex-col gap-2 rounded-xl superficie px-5 py-4 text-sm`}>
           <div className="flex justify-between">
             <span className="font-medium">{d.pessoas.nome}</span>
-            <span className="text-slate-500">{d.trilha_etapas?.nome ?? "Trilha concluída"}</span>
+            <span className="text-suave">{d.trilha_etapas?.nome ?? "Trilha concluída"}</span>
           </div>
-          <p className="text-slate-600">
+          <p className="text-suave">
             {d.ultimo ? `Último encontro há ${d.dias} dias` : "Nenhum encontro ainda"}
             {d.proximo && ` · próximo ${quando(d.proximo)}`}
             {d.trilha_etapas?.livro && ` · ${d.trilha_etapas.livro}`}
           </p>
           <form action={registrarDiscipulado} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="discipuladoId" value={d.id} />
-            <input type="datetime-local" name="quando" className="rounded-lg border border-slate-300 p-1.5" aria-label="Data do próximo encontro" />
-            <button className="rounded-lg border border-slate-300 px-3 py-1.5">Agendar</button>
-            <button name="agora" value="1" className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Encontrei hoje</button>
+            <input type="datetime-local" name="quando" className="campo" aria-label="Data do próximo encontro" />
+            <Acao icone="agenda" rotulo="Agendar" tom="suave" />
+            <Acao name="agora" value="1" icone="confirmar" rotulo="Encontrei hoje" />
           </form>
           {d.trilha_etapas && (
             <form action={concluirModulo}>
               <input type="hidden" name="discipuladoId" value={d.id} />
-              <button className="text-emerald-700">✓ Marcar {d.trilha_etapas.nome} como concluído</button>
+              <Acao icone="feito" rotulo={`Marcar ${d.trilha_etapas.nome} como concluído`} tom="suave" />
             </form>
           )}
         </section>

@@ -1,13 +1,13 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PedidoCompleto } from "@/lib/pedidos/operacao";
 import { brl } from "@/lib/format";
 
 /**
- * Ações da equipe sobre o pedido. Tela funcional, sem acabamento visual:
- * o layout final vem com o designer da igreja.
+ * Ações da equipe sobre o pedido.
  */
 
 type Pode = { baixa: boolean; cobranca: boolean; cancelar: boolean; reembolsar: boolean; transferir: boolean };
@@ -19,9 +19,7 @@ const centavos = (s: string) => {
 };
 const reais = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-const campo = "rounded-lg border border-slate-300 px-3 py-2";
-const botao = "rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40";
-const secundario = "rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold";
+const campo = "campo";
 
 export function AcoesPedido({ pedido, pode }: { pedido: PedidoCompleto; pode: Pode }) {
   const router = useRouter();
@@ -51,8 +49,9 @@ export function AcoesPedido({ pedido, pode }: { pedido: PedidoCompleto; pode: Po
 
   return (
     <section className="flex flex-col gap-3">
+      {pedido.inscricoes.length > 0 && <>
       <h2 className="font-semibold">Inscrições</h2>
-      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-sm">
+      <ul className="rounded-xl superficie p-2">
         {pedido.inscricoes.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
             <label className="flex items-center gap-2">
@@ -63,41 +62,32 @@ export function AcoesPedido({ pedido, pode }: { pedido: PedidoCompleto; pode: Po
                   onChange={(e) => setSelecionadas((s) => (e.target.checked ? [...s, i.id] : s.filter((x) => x !== i.id)))}
                 />
               )}
-              <span className={i.status === "cancelada" ? "text-slate-400 line-through" : ""}>
+              <span className={i.status === "cancelada" ? "text-suave line-through" : ""}>
                 {i.pessoas.nome} · {i.tipos_ingresso.nome}
                 {i.lotes && ` · ${i.lotes.nome}`} · {brl(i.valor_centavos)}
               </span>
-              <span className="text-xs text-slate-500">{i.status}</span>
+              <span className="text-xs text-suave">{i.status}</span>
             </label>
             {pode.transferir && i.status !== "cancelada" && (
-              <button className="text-xs underline" onClick={() => setPainel({ transferir: i.id })}>
-                Transferir vaga
-              </button>
+              <Acao onClick={() => setPainel({ transferir: i.id })} icone="trocar" rotulo="Transferir vaga" tom="suave" />
             )}
           </li>
         ))}
       </ul>
+      </>}
 
       <div className="flex flex-wrap gap-2">
         {pode.baixa && aberto && pedido.saldo.saldo > 0 && (
-          <button className={secundario} onClick={() => setPainel("baixa")}>
-            Dar baixa manual
-          </button>
+          <Acao onClick={() => setPainel("baixa")} icone="receber" rotulo="Dar baixa manual" tom="suave" />
         )}
         {pode.cobranca && pedido.status === "pendente" && pedido.saldo.saldo > 0 && (
-          <button className={secundario} onClick={() => setPainel("cobranca")}>
-            Nova cobrança
-          </button>
+          <Acao onClick={() => setPainel("cobranca")} icone="cobrar" rotulo="Nova cobrança" tom="suave" />
         )}
         {pode.cancelar && ativas.length > 0 && (pedido.status === "pendente" || pedido.status === "pago") && (
-          <button className={secundario} onClick={() => setPainel("cancelar")}>
-            {selecionadas.length ? `Cancelar ${selecionadas.length} selecionada(s)` : "Cancelar pedido"}
-          </button>
+          <Acao onClick={() => setPainel("cancelar")} icone="cancelar" rotulo={selecionadas.length ? `Cancelar ${selecionadas.length} selecionadas` : "Cancelar pedido"} tom="perigo">{selecionadas.length || null}</Acao>
         )}
         {pode.reembolsar && credito > 0 && (
-          <button className={secundario} onClick={() => setPainel("reembolsar")}>
-            Reembolsar
-          </button>
+          <Acao onClick={() => setPainel("reembolsar")} icone="reembolsar" rotulo="Reembolsar" tom="suave" />
         )}
       </div>
 
@@ -136,14 +126,14 @@ export function AcoesPedido({ pedido, pode }: { pedido: PedidoCompleto; pode: Po
           onEnviar={(c) => enviar(`/api/painel/inscricoes/${painel.transferir}/transferir`, c, "Vaga transferida.")}
         />
       )}
-      {msg && <p className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.texto}</p>}
+      {msg && <p className={`text-sm ${msg.ok ? "text-ok" : "text-erro"}`}>{msg.texto}</p>}
     </section>
   );
 }
 
 function Caixa({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-xl superficie p-4">
       <h3 className="font-semibold">{titulo}</h3>
       {children}
     </div>
@@ -165,13 +155,7 @@ function FormBaixa({ saldo, enviando, onEnviar }: { saldo: number; enviando: boo
       </select>
       {forma !== "ISENTO" && <input className={campo} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />}
       <input className={campo} placeholder="Observação (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} />
-      <button
-        className={botao}
-        disabled={enviando || (forma !== "ISENTO" && !(v > 0 && v <= saldo))}
-        onClick={() => onEnviar({ forma, valor_centavos: forma === "ISENTO" ? undefined : v, observacao: obs || undefined })}
-      >
-        Confirmar baixa
-      </button>
+      <Acao disabled={enviando || (forma !== "ISENTO" && !(v > 0 && v <= saldo))} onClick={() => onEnviar({ forma, valor_centavos: forma === "ISENTO" ? undefined : v, observacao: obs || undefined })} icone="receber" rotulo="Confirmar baixa">{forma === "ISENTO" ? null : brl(v || 0)}</Acao>
     </Caixa>
   );
 }
@@ -189,9 +173,7 @@ function FormCobranca({ enviando, onEnviar }: { enviando: boolean; onEnviar: (c:
       {forma === "CREDIT_CARD" && (
         <input className={campo} type="number" min={1} max={21} value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} />
       )}
-      <button className={botao} disabled={enviando} onClick={() => onEnviar({ forma, parcelas: forma === "CREDIT_CARD" ? parcelas : 1 })}>
-        Gerar
-      </button>
+      <Acao disabled={enviando} onClick={() => onEnviar({ forma, parcelas: forma === "CREDIT_CARD" ? parcelas : 1 })} icone="salvar" rotulo="Gerar cobrança" />
     </Caixa>
   );
 }
@@ -224,13 +206,7 @@ function FormCancelar({
           {reembolsar && <input className={campo} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />}
         </label>
       )}
-      <button
-        className={botao}
-        disabled={enviando || motivo.trim().length < 3}
-        onClick={() => onEnviar({ motivo, reembolso_centavos: reembolsar ? centavos(valor) : undefined })}
-      >
-        Confirmar cancelamento
-      </button>
+      <Acao disabled={enviando || motivo.trim().length < 3} onClick={() => onEnviar({ motivo, reembolso_centavos: reembolsar ? centavos(valor) : undefined })} icone="cancelar" rotulo="Confirmar cancelamento" tom="perigo" />
     </Caixa>
   );
 }
@@ -243,13 +219,7 @@ function FormReembolso({ max, enviando, onEnviar }: { max: number; enviando: boo
     <Caixa titulo={`Reembolso (até ${brl(max)})`}>
       <input className={campo} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
       <input className={campo} placeholder="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-      <button
-        className={botao}
-        disabled={enviando || !(v > 0 && v <= max) || motivo.trim().length < 3}
-        onClick={() => onEnviar({ valor_centavos: v, motivo })}
-      >
-        Reembolsar
-      </button>
+      <Acao disabled={enviando || !(v > 0 && v <= max) || motivo.trim().length < 3} onClick={() => onEnviar({ valor_centavos: v, motivo })} icone="reembolsar" rotulo="Reembolsar">{brl(v || 0)}</Acao>
     </Caixa>
   );
 }
@@ -267,13 +237,7 @@ function FormTransferir({ enviando, onEnviar }: { enviando: boolean; onEnviar: (
         <option value="M">Masculino</option>
       </select>
       <input className={campo} placeholder="Motivo (opcional)" value={f.motivo} onChange={set("motivo")} />
-      <button
-        className={botao}
-        disabled={enviando || f.nome.trim().length < 3 || !f.data_nascimento}
-        onClick={() => onEnviar({ ...f, cpf: f.cpf || undefined, motivo: f.motivo || undefined })}
-      >
-        Transferir
-      </button>
+      <Acao disabled={enviando || f.nome.trim().length < 3 || !f.data_nascimento} onClick={() => onEnviar({ ...f, cpf: f.cpf || undefined, motivo: f.motivo || undefined })} icone="salvar" rotulo="Transferir" />
     </Caixa>
   );
 }

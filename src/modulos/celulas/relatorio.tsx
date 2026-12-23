@@ -35,16 +35,16 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
     return (
       <>
         <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
-        <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+        <div className="rounded-xl superficie p-4 text-sm">
           <p>
             {e.total_presentes} presentes · {e.total_visitantes} visitantes · {e.decisoes} decisões
             {e.oferta_centavos != null && ` · oferta ${brl(e.oferta_centavos)}`}
           </p>
-          {e.observacoes && <p className="mt-2 text-slate-600">{e.observacoes}</p>}
+          {e.observacoes && <p className="mt-2 text-suave">{e.observacoes}</p>}
           <ul className="mt-3 grid grid-cols-2 gap-1">
             {lista.map((p, i) => (
-              <li key={i} className={p.presente ? "" : "text-slate-400 line-through"}>
-                {p.pessoas.nome} {p.visitante && <span className="text-sky-700">(visitante)</span>}
+              <li key={i} className={p.presente ? "" : "text-suave line-through"}>
+                {p.pessoas.nome} {p.visitante && <span className="text-cor">(visitante)</span>}
               </li>
             ))}
           </ul>
@@ -56,7 +56,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
     return (
       <>
         <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
-        <p className="text-slate-600">Encontro cancelado.</p>
+        <p className="text-suave">Encontro cancelado.</p>
       </>
     );
   }
@@ -64,7 +64,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
     return (
       <>
         <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
-        <p className="text-slate-600">O relatório abre depois que o encontro começar.</p>
+        <p className="text-suave">O relatório abre depois que o encontro começar.</p>
       </>
     );
   }
@@ -73,7 +73,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
     return (
       <>
         <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
-        <p className="text-slate-600">O relatório ainda não foi enviado.</p>
+        <p className="text-suave">O relatório ainda não foi enviado.</p>
       </>
     );
   }

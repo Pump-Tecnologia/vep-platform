@@ -24,7 +24,7 @@ async function Lista() {
   ]);
   return (
     <>
-      <Cabecalho titulo="Ministérios" />
+      <Cabecalho titulo="Ministérios" arte="ministerios" />
       {lista.length ? (
         <Tabela colunas={["Ministério", "Igreja", "Líderes", "Membros ativos", "Escalas a publicar (14 dias)"]}>
           {lista.map((m) => {
@@ -33,14 +33,14 @@ async function Lista() {
             return (
               <tr key={m.id}>
                 <td>
-                  <Link href={`/painel/ministerios/${m.id}`} className="flex items-center gap-2 font-medium underline-offset-2 hover:underline">
+                  <Link href={`/painel/ministerios/${m.id}`} className="flex items-center gap-2 font-medium hover:text-cor">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: m.cor ?? "#334155" }} />{m.nome}
                   </Link>
                 </td>
                 <td>{m.igreja}</td>
                 <td>{meus.filter((x) => x.funcao === "lider").map((x) => (x.pessoas as unknown as { nome: string }).nome).join(", ") || "Sem líder"}</td>
                 <td>{meus.length}</td>
-                <td className={n ? "font-medium text-amber-700" : ""}>{n}</td>
+                <td className={n ? "font-medium text-atencao" : ""}>{n}</td>
               </tr>
             );
           })}

@@ -1,3 +1,4 @@
+import { Acao } from "@/components/acao";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
@@ -33,34 +34,34 @@ export async function Turma({ id, ambiente, aula: aulaParam }: { id: string; amb
 
   return (
     <>
-      <Cabecalho titulo={t.nome} voltar={painel ? "/painel/escola" : "/app/escola"} />
+      <Cabecalho titulo={t.nome} arte="escola" voltar={painel ? "/painel/escola" : "/app/escola"} />
       {(aulas ?? []).length === 0 && edita ? (
         <form action={gerarAulas}>
           <input type="hidden" name="turmaId" value={t.id} />
-          <button className="rounded-lg bg-slate-900 px-3 py-2 text-white">Gerar calendário de aulas</button>
+          <Acao icone="agenda" rotulo="Gerar calendário de aulas" />
         </form>
       ) : (
-        <p className="text-sm text-slate-600">{passadas.length} de {(aulas ?? []).length} aulas dadas</p>
+        <p className="text-sm text-suave">{passadas.length} de {(aulas ?? []).length} aulas dadas</p>
       )}
       {aula && edita && (
-        <form action={salvarChamada} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm">
+        <form action={salvarChamada} className="flex flex-col gap-2 rounded-xl superficie px-5 py-4 text-sm">
           <input type="hidden" name="aulaId" value={aula.id} />
           <h2 className="font-medium">Chamada · aula {aula.numero} · {quando(aula.inicio, t.fuso)}</h2>
-          {alunos.filter((a) => a.status === "ativa").map((a) => (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{alunos.filter((a) => a.status === "ativa").map((a) => (
             <label key={a.matricula_id} className="flex items-center gap-2">
               <input type="checkbox" name="presente" value={a.matricula_id} defaultChecked={presente.get(a.matricula_id) ?? false} />
               {a.pessoas.nome}
             </label>
-          ))}
-          <button className="rounded-lg bg-slate-900 py-2 text-white">Salvar chamada</button>
+          ))}</div>
+          <Acao icone="salvar" rotulo="Salvar chamada" />
         </form>
       )}
       <section className="flex flex-col gap-1 text-sm">
         <h2 className="font-medium">Alunos</h2>
         {alunos.map((a) => (
-          <p key={a.matricula_id} className={`flex justify-between rounded-lg border bg-white p-2 ${a.faltas >= 2 ? "border-amber-300" : "border-slate-200"}`}>
+          <p key={a.matricula_id} className={`flex justify-between rounded-lg superficie px-4 py-3`}>
             <span>{a.pessoas.nome}</span>
-            <span>{a.faltas} faltas · {a.frequencia_pct ?? "–"}%</span>
+            <span className={a.faltas >= 2 ? "font-semibold text-atencao" : "text-suave"}>{a.faltas} faltas · {a.frequencia_pct ?? "–"}%</span>
           </p>
         ))}
         {edita && <FormMatricula turmaId={t.id} />}

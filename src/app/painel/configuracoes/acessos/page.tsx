@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Carregando, Cartao, Tabela, Vazio } from "@/components/ui";
+import { Carregando, Cartao, Situacao, Tabela, Vazio } from "@/components/ui";
 import { organizacoesQueAdministra, podeConceder, type Perfil } from "@/lib/acessos";
 import { exigirPermissao } from "@/lib/auth";
 import { igrejasFiltradas } from "@/lib/painel";
@@ -50,9 +50,7 @@ async function Acessos() {
   return (
     <div className="flex flex-col gap-6">
       <Cartao>
-        <h2 className="mb-2 font-medium">Dar acesso ao painel</h2>
         <FormAcesso perfis={concediveis.map(({ id, nome }) => ({ id, nome }))} igrejas={(igrejas ?? []).map(({ id, nome }) => ({ id, nome }))} todas={adm.length > 0} />
-        <p className="mt-2 text-xs text-slate-500">A pessoa precisa estar cadastrada em Pessoas.</p>
       </Cartao>
       {linhas.length ? (
         <Tabela colunas={["Pessoa", "Perfil", "Onde", "Login", ""]}>
@@ -61,7 +59,7 @@ async function Acessos() {
               <td className="font-medium">{l.pessoa.nome}</td>
               <td>{l.perfis.nome}</td>
               <td>{l.igrejas?.nome ?? "Todas as igrejas"}</td>
-              <td>{l.pessoa.auth_user_id ? "ok" : gerencia.get(l.id) ? <CriarLogin pessoaId={l.pessoa.id} email={l.pessoa.email} /> : "sem login"}</td>
+              <td>{l.pessoa.auth_user_id ? <Situacao s="ativo">ok</Situacao> : gerencia.get(l.id) ? <CriarLogin pessoaId={l.pessoa.id} email={l.pessoa.email} /> : "sem login"}</td>
               <td>{gerencia.get(l.id) && <Revogar id={l.id} />}</td>
             </tr>
           ))}
@@ -69,16 +67,13 @@ async function Acessos() {
       ) : <Vazio>Ninguém com acesso ainda.</Vazio>}
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Acesso automático</h2>
-        <p className="text-sm text-slate-600">
-          Quem cuida de rede ou ministério entra no painel sozinho e só vê o que é dele. Pra mudar, troque o responsável em Células, Redes, ou a função em Ministérios, Membros.
-        </p>
         {automaticos.length ? (
           <Tabela colunas={["Pessoa", "Cuida de", "Login"]}>
             {automaticos.map((a) => (
               <tr key={a.id}>
                 <td>{a.pessoa.nome}</td>
                 <td>{a.cuida}</td>
-                <td>{a.pessoa.auth_user_id ? "ok" : <CriarLogin pessoaId={a.pessoa.id} email={a.pessoa.email} />}</td>
+                <td>{a.pessoa.auth_user_id ? <Situacao s="ativo">ok</Situacao> : <CriarLogin pessoaId={a.pessoa.id} email={a.pessoa.email} />}</td>
               </tr>
             ))}
           </Tabela>

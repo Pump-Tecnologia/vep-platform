@@ -1,10 +1,13 @@
+import { Numeros } from "@/components/ui";
+import { Acao } from "@/components/acao";
+import { AcaoSegura } from "@/components/acao-segura";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
 import { escopoNaCelula } from "@/lib/celulas/acesso";
-import { botaoSec } from "@/components/ui";
-import { brl } from "@/lib/format";
+
+import { brl, decimal } from "@/lib/format";
 import { cancelarEncontro, confirmarAnfitriao, removerPessoa } from "./acoes";
 import { FormAdicionarPessoa } from "./formularios";
 import { Cabecalho, Numero, agoraMs, quando } from "./ui";
@@ -54,55 +57,57 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
 
   return (
     <>
-      <Cabecalho titulo={c.nome} voltar={ambiente === "painel" ? base : undefined} />
-      {ambiente === "app" && (
-        <nav className="flex gap-2">
-          <Link href="/app/celula/acompanhamentos" className={botaoSec}>Pra acompanhar</Link>
-          <Link href="/app/celula/discipulado" className={botaoSec}>Meus discípulos</Link>
-        </nav>
-      )}
-      <p className="text-sm text-slate-600">
-        {dia}, {c.horario.slice(0, 5)} · {[c.bairro, c.cidade].filter(Boolean).join(", ") || "endereço não cadastrado"}
-        {estrutura && ` · ${estrutura.nome}`}
-      </p>
-      {relatorio === "ok" && <p className="rounded-xl bg-emerald-50 p-3 text-emerald-800">Relatório enviado. Valeu! 🙌</p>}
+      <Cabecalho
+        titulo={c.nome}
+        arte="celulas"
+        sobre={`${dia}, ${c.horario.slice(0, 5)}, ${[c.bairro, c.cidade, estrutura?.nome].filter(Boolean).join(", ") || "sem endereço"}`}
+        voltar={ambiente === "painel" ? base : undefined}
+      >
+        {ambiente === "app" && (
+          <>
+          <Acao href="/app/celula/acompanhamentos" icone="telefone" rotulo="Pra acompanhar" tom="faixa" />
+          <Acao href="/app/celula/discipulado" icone="lideres" rotulo="Meus discípulos" tom="faixa" />
+        </>
+        )}
+      </Cabecalho>
+      {relatorio === "ok" && <p className="rounded-xl bg-ok-leve p-3 text-ok">Relatório enviado</p>}
 
-      <section className="grid grid-cols-3 gap-2">
+      <Numeros>
         <Numero rotulo="Membros" valor={ind?.membros ?? 0} />
-        <Numero rotulo="Média (8 sem.)" valor={ind?.media_presentes ?? "–"} />
+        <Numero rotulo="Média (8 sem.)" valor={decimal(ind?.media_presentes ?? null)} />
         <Numero rotulo="Visitantes" valor={ind?.visitantes_8s ?? 0} />
         <Numero rotulo="Decisões" valor={ind?.decisoes_8s ?? 0} />
         <Numero rotulo="Frequentadores" valor={ind?.frequentadores ?? 0} />
         <Numero rotulo="Atrasados" valor={ind?.relatorios_atrasados ?? 0} alerta={(ind?.relatorios_atrasados ?? 0) > 0} />
-      </section>
+      </Numeros>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Próximos encontros</h2>
-        {futuros.length === 0 && <p className="text-sm text-slate-500">Nenhum agendado.</p>}
+        {futuros.length === 0 && <p className="text-sm text-suave">Nenhum agendado.</p>}
         {futuros.slice(0, 3).map((e) => (
-          <div key={e.id} className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
+          <div key={e.id} className="rounded-xl superficie px-5 py-4 text-sm">
             <div className="flex items-center justify-between">
               <span className="font-medium">{quando(e.inicio, c.fuso)}</span>
               {e.estudo_id ? (
-                <Link href={`/app/estudos/${e.estudo_id}`} className="text-sky-700">
+                <Link href={`/app/estudos/${e.estudo_id}`} className="font-medium text-cor">
                   {(e.estudos as unknown as { titulo: string } | null)?.titulo}
                 </Link>
               ) : (
-                <span className="text-slate-500">Estudo não publicado</span>
+                <span className="text-suave">Estudo não publicado</span>
               )}
             </div>
             {edita && <div className="mt-2 flex gap-2">
               {!e.anfitriao_confirmado ? (
                 <form action={confirmarAnfitriao}>
                   <input type="hidden" name="encontroId" value={e.id} />
-                  <button className="rounded-lg bg-slate-900 px-3 py-1.5 text-white">Confirmar anfitrião</button>
+                  <Acao icone="confirmar" rotulo="Confirmar anfitrião" />
                 </form>
               ) : (
-                <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-emerald-800">Anfitrião ok</span>
+                <span className="rounded-lg bg-ok-leve px-3 py-1.5 text-ok">Anfitrião ok</span>
               )}
               <form action={cancelarEncontro}>
                 <input type="hidden" name="encontroId" value={e.id} />
-                <button className="rounded-lg border border-slate-300 px-3 py-1.5">Não vai ter</button>
+                <AcaoSegura icone="cancelar" rotulo="Não vai ter" tom="suave" />
               </form>
             </div>}
           </div>
@@ -114,15 +119,15 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
         {passados.map((e) =>
           e.status === "previsto" ? (
             <Link key={e.id} href={`${base}/relatorio/${e.id}`}
-              className="flex justify-between rounded-xl border border-red-200 bg-red-50 p-3 text-sm">
+              className="flex justify-between rounded-xl bg-erro-leve p-3 text-sm">
               <span>{quando(e.inicio, c.fuso)}</span>
-              <span className="font-medium text-red-700">{edita ? "Enviar relatório →" : "Sem relatório"}</span>
+              <span className="font-medium text-erro">{edita ? "Enviar relatório" : "Sem relatório"}</span>
             </Link>
           ) : (
             <Link key={e.id} href={`${base}/relatorio/${e.id}`}
-              className="flex justify-between rounded-xl border border-slate-200 bg-white p-3 text-sm">
+              className="flex justify-between rounded-xl superficie px-5 py-4 text-sm">
               <span>{quando(e.inicio, c.fuso)}</span>
-              <span className="text-slate-600">
+              <span className="text-suave">
                 {e.status === "cancelado"
                   ? "Cancelado"
                   : `${e.total_presentes} presentes · ${e.total_visitantes} visit. · ${e.decisoes} dec.${e.oferta_centavos != null ? ` · ${brl(e.oferta_centavos)}` : ""}`}
@@ -134,22 +139,20 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
 
       <section className="flex flex-col gap-2">
         <h2 className="font-medium">Pessoas ({lista.length})</h2>
-        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+        <ul className="rounded-xl superficie">
           {lista.map((p) => (
             <li key={p.pessoas.id} className="flex items-center justify-between p-3 text-sm">
               <span>{p.pessoas.nome}</span>
-              <span className="flex items-center gap-3 text-slate-500">
+              <span className="flex items-center gap-3 text-suave">
                 {FUNCAO[p.funcao]}
                 {p.pessoas.telefone && (
-                  <a href={`https://wa.me/55${p.pessoas.telefone}`} className="text-emerald-700" target="_blank" rel="noreferrer">
-                    WhatsApp
-                  </a>
+                  <Acao href={`https://wa.me/55${p.pessoas.telefone}`} externo icone="whatsapp" rotulo="Chamar no WhatsApp" tom="suave" />
                 )}
                 {edita && p.funcao !== "lider" && (
                   <form action={removerPessoa}>
                     <input type="hidden" name="celulaId" value={c.id} />
                     <input type="hidden" name="pessoaId" value={p.pessoas.id} />
-                    <button className="text-slate-400 hover:text-red-700" aria-label={`Tirar ${p.pessoas.nome} da célula`} title="Tirar da célula">✕</button>
+                    <AcaoSegura icone="fechar" rotulo={`Tirar ${p.pessoas.nome} da célula`} tom="perigo" />
                   </form>
                 )}
               </span>

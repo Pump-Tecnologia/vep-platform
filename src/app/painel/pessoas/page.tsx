@@ -1,7 +1,8 @@
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
 import { lerBusca, Paginacao } from "@/components/paginacao";
-import { Cabecalho, Carregando, Tabela, Vazio, botao, botaoSec, campo } from "@/components/ui";
+import { Cabecalho, Carregando, Tabela, Vazio, campo } from "@/components/ui";
 import { exigirArea, igrejasFiltradas } from "@/lib/painel";
 import { igrejasCom } from "@/lib/permissoes";
 import { termoSeguro } from "@/lib/pessoas";
@@ -34,22 +35,22 @@ async function Pessoas({ searchParams }: Pick<PageProps<"/painel/pessoas">, "sea
   const { data, count } = await consulta.order("nome").order("id").range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
   return (
     <>
-      <Cabecalho titulo="Pessoas">
-        {igrejasCom(u.permissoes, "pessoas.editar").length > 0 && <Link href="/painel/pessoas/nova" className={botao}>Nova pessoa</Link>}
+      <Cabecalho titulo="Pessoas" arte="pessoas">
+        {igrejasCom(u.permissoes, "pessoas.editar").length > 0 && <Acao href="/painel/pessoas/nova" icone="mais" rotulo="Nova pessoa" />}
       </Cabecalho>
       <form className="flex flex-wrap gap-2">
         <input name="q" type="search" defaultValue={filtros.q} placeholder="Nome, telefone, e-mail ou CPF" className={`${campo} min-w-0 flex-1`} aria-label="Buscar" />
         <select name="vinculo" defaultValue={filtros.vinculo} className={campo} aria-label="Vínculo">
           <option value="">Todos</option><option value="membro">Membros</option><option value="frequentador">Frequentadores</option><option value="visitante">Visitantes</option>
         </select>
-        <button className={botaoSec}>Buscar</button>
+        <Acao icone="buscar" rotulo="Buscar" tom="suave" />
       </form>
-      <p className="text-sm text-slate-500">{count ?? 0} {count === 1 ? "pessoa" : "pessoas"}</p>
+      <p className="text-sm text-suave">{count ?? 0} {count === 1 ? "pessoa" : "pessoas"}</p>
       {data?.length ? (
         <Tabela colunas={["Nome", "Telefone", "E-mail", "Vínculo"]}>
           {data.map((p) => (
             <tr key={p.id}>
-              <td><Link href={`/painel/pessoas/${p.id}`} className="font-medium underline-offset-2 hover:underline">{p.nome}</Link></td>
+              <td><Link href={`/painel/pessoas/${p.id}`} className="font-medium hover:text-cor">{p.nome}</Link></td>
               <td>{p.telefone}</td>
               <td>{p.email}</td>
               <td>{p.vinculos.map((v) => `${v.status} (${(v.igrejas as unknown as { nome: string }).nome})`).join(", ")}</td>

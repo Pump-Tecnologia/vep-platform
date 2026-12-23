@@ -1,13 +1,15 @@
+import { Carregando } from "@/components/ui";
+import { Acao, AcaoAbre } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ministerioDoPainel } from "@/lib/ministerios/acesso";
 import { criarCompromisso, gerarAgenda, montarPeriodo } from "@/modulos/ministerios/acoes";
-import { Cartao, Selo, agoraIso, botao, botaoSec, campo, quando } from "@/modulos/ministerios/ui";
+import { Cartao, Selo, agoraIso, campo, quando } from "@/modulos/ministerios/ui";
 
 export default function Page({ params }: PageProps<"/painel/ministerios/[id]">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+    <Suspense fallback={<Carregando />}>
       <Painel params={params} />
     </Suspense>
   );
@@ -54,11 +56,8 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
     <>
       {lider && (
         <Cartao>
-          <h2 className="mb-1 font-semibold">Montar escala</h2>
-          <p className="mb-3 text-sm text-slate-600">
-            O app preenche as vagas vazias por rodízio (quem tocou menos primeiro), pulando quem marcou que não pode, quem já está em outro
-            ministério no mesmo horário e quem passou de {m.max_escalas_mes} escalas/mês. Depois você ajusta culto a culto.
-          </p>
+          <h2 className="mb-3 font-semibold">Montar escala</h2>
+          <div className="flex flex-wrap gap-x-10 gap-y-3">
           <form action={montarPeriodo} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="ministerioId" value={id} />
             <input type="hidden" name="periodo" value="semana" />
@@ -69,9 +68,9 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
             <label className="flex items-center gap-1 text-sm">
               <input type="checkbox" name="publicar" value="1" /> já publicar
             </label>
-            <button className={botao}>Montar semana</button>
+            <Acao icone="automatico" rotulo="Montar semana" />
           </form>
-          <form action={montarPeriodo} className="mt-2 flex flex-wrap items-center gap-2">
+          <form action={montarPeriodo} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="ministerioId" value={id} />
             <input type="hidden" name="periodo" value="mes" />
             <select name="mes" className={campo}>
@@ -84,10 +83,12 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
             <label className="flex items-center gap-1 text-sm">
               <input type="checkbox" name="publicar" value="1" /> já publicar
             </label>
-            <button className={botaoSec}>Montar mês</button>
+            <Acao icone="automatico" rotulo="Montar mês" tom="suave" />
           </form>
-          <details className="mt-3 text-sm">
-            <summary className="cursor-pointer text-slate-600">Marcar ensaio ou evento</summary>
+          </div>
+          <div className="mt-4 flex items-start gap-2">
+          <details className="text-sm">
+            <AcaoAbre icone="mais" rotulo="Marcar ensaio ou evento" />
             <form action={criarCompromisso} className="mt-2 grid grid-cols-2 gap-2">
               <input type="hidden" name="ministerioId" value={id} />
               <select name="tipo" className={campo} defaultValue="ensaio">
@@ -111,13 +112,14 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
                   ))}
                 </select>
               )}
-              <button className={`${botao} col-span-2`}>Criar</button>
+              <Acao icone="salvar" rotulo="Criar" />
             </form>
           </details>
-          <form action={gerarAgenda} className="mt-2">
+          <form action={gerarAgenda}>
             <input type="hidden" name="ministerioId" value={id} />
-            <button className="text-xs text-slate-500 underline">Atualizar agenda fixa (próximos 60 dias)</button>
+            <Acao icone="atualizar" rotulo="Atualizar agenda fixa" tom="suave" />
           </form>
+          </div>
         </Cartao>
       )}
 
@@ -131,16 +133,16 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
             <li key={c.id}>
               <Link
                 href={`/painel/ministerios/${id}/compromissos/${c.id}`}
-                className={`flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 ${c.cancelado ? "opacity-50" : ""}`}
+                className={`flex items-center justify-between gap-2 rounded-xl superficie px-5 py-4 ${c.cancelado ? "opacity-50" : ""}`}
               >
                 <span>
                   <span className="block font-medium">
                     {c.titulo} {c.cancelado && "(cancelado)"}
                   </span>
-                  <span className="text-sm text-slate-500">{quando(c.inicio)}</span>
+                  <span className="text-sm text-suave">{quando(c.inicio)}</span>
                 </span>
                 {c.tipo !== "ensaio" && (
-                  <span className="flex flex-col items-end gap-1 text-xs text-slate-500">
+                  <span className="flex flex-col items-end gap-1 text-xs text-suave">
                     <Selo s={c.escala_status} />
                     <span>
                       {ok}/{Math.max(vagas, ativos)} confirmados
@@ -151,7 +153,7 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
             </li>
           );
         })}
-        {!visiveis.length && <p className="text-slate-500">Nada na agenda. {lider && "Cadastre a agenda fixa em Configuração."}</p>}
+        {!visiveis.length && <p className="text-suave">Nada na agenda. {lider && ""}</p>}
       </ul>
     </>
   );

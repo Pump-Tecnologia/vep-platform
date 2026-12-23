@@ -22,7 +22,7 @@ async function Igrejas() {
     <>
       {(igrejas ?? []).map((i) => (
         <Cartao key={i.id}>
-          <p className="mb-2 text-xs text-slate-500">{i.sede_id ? "Filial" : "Sede"}</p>
+          <p className="mb-2 text-xs text-suave">{i.sede_id ? "Filial" : "Sede"}</p>
           <FormIgreja igreja={i} />
         </Cartao>
       ))}

@@ -1,7 +1,8 @@
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Cabecalho, Carregando, Cartao, Vazio, botaoSec } from "@/components/ui";
+import { Cabecalho, Carregando, Cartao, Vazio } from "@/components/ui";
 import { exigirLogin } from "@/lib/auth";
 import { celulasLideradas } from "@/lib/celulas/acesso";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -30,7 +31,7 @@ async function MinhaCelula() {
       <>
         <Cabecalho titulo="Minha célula" />
         <Vazio>Você ainda não está em uma célula.</Vazio>
-        <Link href="/encontrar-celula" className={`${botaoSec} text-center`}>Encontrar uma célula perto de mim</Link>
+        <Acao href="/encontrar-celula" icone="buscar" rotulo="Encontrar uma célula perto de mim" tom="suave" />
       </>
     );
   }
@@ -40,12 +41,12 @@ async function MinhaCelula() {
   ]);
   return (
     <>
-      <Cabecalho titulo={c.nome} />
+      <Cabecalho titulo={c.nome} arte="celulas" />
       <Cartao>
         <p className="font-medium">{proximo ? `Próximo encontro: ${quando(proximo.inicio, c.fuso)}` : "Nenhum encontro agendado"}</p>
-        <p className="text-sm text-slate-600">{[c.bairro, c.cidade].filter(Boolean).join(", ")}</p>
+        <p className="text-sm text-suave">{[c.bairro, c.cidade].filter(Boolean).join(", ")}</p>
         {proximo?.estudo_id && (
-          <Link href={`/app/estudos/${proximo.estudo_id}`} className="mt-2 inline-block text-sm underline">
+          <Link href={`/app/estudos/${proximo.estudo_id}`} className="mt-2 inline-block text-sm">
             Estudo: {(proximo.estudos as unknown as { titulo: string } | null)?.titulo}
           </Link>
         )}
@@ -54,8 +55,8 @@ async function MinhaCelula() {
         const x = l.pessoas as unknown as { nome: string; telefone: string | null };
         return (
           <Cartao key={i} className="flex items-center justify-between">
-            <span><span className="block text-xs text-slate-500">Líder</span>{x.nome}</span>
-            {x.telefone && <a href={`https://wa.me/55${x.telefone}`} target="_blank" rel="noreferrer" className="text-sm text-emerald-700 underline">WhatsApp</a>}
+            <span><span className="block text-xs text-suave">Líder</span>{x.nome}</span>
+            {x.telefone && <Acao href={`https://wa.me/55${x.telefone}`} externo icone="whatsapp" rotulo="Chamar no WhatsApp" tom="suave" />}
           </Cartao>
         );
       })}

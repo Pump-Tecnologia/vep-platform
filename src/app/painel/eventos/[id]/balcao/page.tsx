@@ -1,3 +1,4 @@
+import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { eventoDaEquipe, exigirPermissao } from "@/lib/auth";
@@ -10,7 +11,7 @@ export const metadata = { title: "Venda no balcão" };
 export default function BalcaoPage({ params }: PageProps<"/painel/eventos/[id]/balcao">) {
   return (
     <div className="mx-auto w-full max-w-xl">
-      <Suspense fallback={<p className="text-slate-500">Carregando…</p>}>
+      <Suspense fallback={<Carregando />}>
         <Balcao params={params} />
       </Suspense>
     </div>
@@ -27,7 +28,7 @@ async function Balcao({ params }: { params: PageProps<"/painel/eventos/[id]/balc
   return (
     <div className="flex flex-col gap-4">
       {lote && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-suave">
           {lote.nome}: {opcoes.tipos.map((t) => `${t.nome} ${t.valor == null ? "-" : brl(t.valor)}`).join(" · ")}
         </p>
       )}
@@ -39,7 +40,7 @@ async function Balcao({ params }: { params: PageProps<"/painel/eventos/[id]/balc
           balcao
         />
       ) : (
-        <p className="rounded-xl bg-amber-50 p-4 text-amber-900">Sem lote aberto para venda.</p>
+        <p className="rounded-xl bg-atencao-leve p-4 text-atencao">Sem lote aberto para venda.</p>
       )}
     </div>
   );

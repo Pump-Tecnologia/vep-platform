@@ -16,7 +16,7 @@ export default function PessoaPage({ params }: PageProps<"/painel/pessoas/[id]">
 }
 
 type Nome = { nome: string };
-const LINK = "font-medium underline-offset-2 hover:underline";
+const LINK = "font-medium hover:text-cor";
 
 /** Ficha única: o cadastro e tudo que a pessoa faz na igreja. Cada bloco respeita a permissão da área dele. */
 async function Pessoa({ params }: { params: Promise<{ id: string }> }) {
@@ -62,7 +62,7 @@ async function Pessoa({ params }: { params: Promise<{ id: string }> }) {
               igrejas={lista.filter((i) => pode(u.permissoes, i.id, "pessoas.editar")).map((i) => ({ id: i.id, nome: i.nome, status: p.vinculos.find((v) => v.igreja_id === i.id)?.status ?? "" }))}
             />
           ) : (
-            <dl className="grid grid-cols-2 gap-3 text-sm [&_dt]:text-slate-500">
+            <dl className="grid grid-cols-2 gap-3 text-sm [&_dt]:text-suave">
               <div><dt>Telefone</dt><dd>{p.telefone ?? "–"}</dd></div>
               <div><dt>E-mail</dt><dd>{p.email ?? "–"}</dd></div>
               <div><dt>CPF</dt><dd>{p.cpf ? `***.***.***-${p.cpf.slice(-2)}` : "–"}</dd></div>
@@ -74,15 +74,15 @@ async function Pessoa({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex flex-col gap-4">
           {p.vinculos.some((v) => em.acessos.includes(v.igreja_id)) && (
             <Cartao>
-              <h2 className="mb-1 text-sm text-slate-500">Login</h2>
+              <h2 className="mb-1 text-sm text-suave">Login</h2>
               {p.auth_user_id ? <p className="text-sm">Já tem login.</p> : <CriarLogin pessoaId={p.id} email={p.email} />}
             </Cartao>
           )}
           {blocos.map((b) => (
             <Cartao key={b.nome}>
-              <h2 className="mb-1 text-sm text-slate-500">{b.nome}</h2>
+              <h2 className="mb-1 text-sm text-suave">{b.nome}</h2>
               <ul className="flex flex-col gap-1 text-sm">
-                {b.itens.map((i) => <li key={i.id}><Link href={i.href} className={LINK}>{i.texto}</Link> <span className="text-slate-500">{i.extra}</span></li>)}
+                {b.itens.map((i) => <li key={i.id}><Link href={i.href} className={LINK}>{i.texto}</Link> <span className="text-suave">{i.extra}</span></li>)}
               </ul>
             </Cartao>
           ))}

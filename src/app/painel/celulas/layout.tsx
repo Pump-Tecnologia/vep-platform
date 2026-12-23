@@ -1,29 +1,27 @@
 import { Suspense } from "react";
-import { Abas } from "@/components/abas";
+import type { Aba } from "@/components/abas";
+import { Espaco, Faixa, FaixaVazia } from "@/components/ui";
 import { alcanceEstudos } from "@/lib/celulas/acesso";
 import { exigirArea } from "@/lib/painel";
 
 export default function CelulasLayout({ children }: LayoutProps<"/painel/celulas">) {
   return (
-    <>
-      <Suspense fallback={<div className="h-10" />}><Secoes /></Suspense>
-      {children}
-    </>
+    <Espaco area="celulas">
+      <Suspense fallback={<FaixaVazia />}><Topo /></Suspense>
+      <div className="miolo">{children}</div>
+    </Espaco>
   );
 }
 
-async function Secoes() {
+async function Topo() {
   const { u } = await exigirArea("celulas");
   const base = "/painel/celulas";
-  return (
-    <Abas
-      abas={[
-        { href: base, nome: "Células", exata: true },
-        { href: `${base}/redes`, nome: "Redes" },
-        { href: `${base}/lideres`, nome: "Líderes em treinamento" },
-        { href: `${base}/consolidacao`, nome: "Consolidação" },
-        ...((await alcanceEstudos(u)).pode ? [{ href: `${base}/estudos`, nome: "Estudos" }] : []),
-      ]}
-    />
-  );
+  const abas: Aba[] = [
+    { href: base, nome: "Células", icone: "celulas", exata: true },
+    { href: `${base}/redes`, nome: "Redes", icone: "redes" },
+    { href: `${base}/lideres`, nome: "Líderes em treinamento", icone: "lideres" },
+    { href: `${base}/consolidacao`, nome: "Consolidação", icone: "consolidacao" },
+  ];
+  if ((await alcanceEstudos(u)).pode) abas.push({ href: `${base}/estudos`, nome: "Estudos", icone: "estudos" });
+  return <Faixa titulo="Células" arte="celulas" abas={abas} />;
 }

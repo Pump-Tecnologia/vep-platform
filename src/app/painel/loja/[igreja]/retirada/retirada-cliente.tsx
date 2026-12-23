@@ -1,8 +1,10 @@
 "use client";
 
+import { Acao } from "@/components/acao";
+import { Situacao } from "@/components/ui";
 import { useEffect, useRef, useState } from "react";
 import { brl } from "@/lib/format";
-import { botao, input, lerErro } from "@/app/loja/carrinho";
+import { input, lerErro } from "@/app/loja/carrinho";
 
 interface PedidoRetirada {
   id: string;
@@ -104,28 +106,20 @@ export function RetiradaCliente({ igrejaId }: { igrejaId: string }) {
           value={codigo}
           onChange={(e) => setCodigo(e.target.value)}
         />
-        <button type="submit" disabled={ocupado} className="rounded-lg bg-slate-900 px-4 font-semibold text-white">
-          Buscar
-        </button>
-        <button type="button" onClick={() => setCamera((c) => !c)} className="rounded-lg border border-slate-300 px-3">
-          {camera ? "Fechar" : "QR"}
-        </button>
+        <Acao type="submit" disabled={ocupado} icone="buscar" rotulo="Buscar" />
+        <Acao type="button" onClick={() => setCamera((c) => !c)} icone={camera ? "fechar" : "camera"} rotulo={camera ? "Fechar câmera" : "Ler QR code"} tom="suave" />
       </form>
       {camera && <video ref={video} className="w-full rounded-xl bg-black" muted playsInline />}
-      {erro && <p className="rounded-lg bg-red-50 p-3 text-red-800">{erro}</p>}
+      {erro && <p className="rounded-lg bg-erro-leve p-3 text-erro">{erro}</p>}
 
       {pedido && (
-        <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+        <section className="flex flex-col gap-3 rounded-xl superficie p-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono text-lg font-bold">{pedido.codigo_retirada}</p>
               <p className="font-semibold">{pedido.pessoas?.nome}</p>
             </div>
-            <span
-              className={`rounded-full px-2 py-1 text-xs font-semibold ${pedido.status === "pago" ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}
-            >
-              {pedido.status}
-            </span>
+            <Situacao s={pedido.status} />
           </div>
           <ul className="flex flex-col gap-1 text-sm">
             {pedido.itens_pedido.map((i) => (
@@ -133,18 +127,16 @@ export function RetiradaCliente({ igrejaId }: { igrejaId: string }) {
                 <span>
                   {i.quantidade}× {i.variacoes.produtos.nome} ({i.variacoes.nome})
                 </span>
-                <span className={i.entregue_em ? "text-green-700" : "text-slate-400"}>{i.entregue_em ? "entregue" : "a entregar"}</span>
+                <span className={i.entregue_em ? "text-ok" : "text-suave"}>{i.entregue_em ? "entregue" : "a entregar"}</span>
               </li>
             ))}
           </ul>
-          <p className="text-sm text-slate-500">Total {brl(pedido.valor_centavos)}</p>
+          <p className="text-sm text-suave">Total {brl(pedido.valor_centavos)}</p>
           {pedido.status === "pago" && pendente && (
-            <button type="button" onClick={entregar} disabled={ocupado} className={botao}>
-              Marcar como entregue
-            </button>
+            <Acao type="button" onClick={entregar} disabled={ocupado} icone="entregar" rotulo="Marcar como entregue" />
           )}
-          {pedido.status === "pago" && !pendente && <p className="font-semibold text-green-700">Tudo entregue ✓</p>}
-          {pedido.status !== "pago" && <p className="font-semibold text-amber-800">Pagamento ainda não confirmado: não entregar.</p>}
+          {pedido.status === "pago" && !pendente && <p className="font-semibold text-ok">Tudo entregue</p>}
+          {pedido.status !== "pago" && <p className="font-semibold text-atencao">Pagamento ainda não confirmado: não entregar.</p>}
         </section>
       )}
     </div>

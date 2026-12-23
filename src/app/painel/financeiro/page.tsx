@@ -1,7 +1,8 @@
+import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
 import { lerBusca, Paginacao } from "@/components/paginacao";
-import { Cabecalho, Carregando, Numero, Tabela, Vazio, botaoSec, campo } from "@/components/ui";
+import { Cabecalho, Carregando, Numero, Numeros, Situacao, Tabela, Vazio, campo } from "@/components/ui";
 import { dataValida, fimDoDia, hojeBR, inicioDoDia } from "@/lib/datas";
 import { brl, dataBR } from "@/lib/format";
 import { exigirArea, igrejasFiltradas } from "@/lib/painel";
@@ -50,37 +51,37 @@ async function Financeiro({ searchParams }: Pick<PageProps<"/painel/financeiro">
 
   return (
     <>
-      <Cabecalho titulo="Financeiro" />
+      <Cabecalho titulo="Financeiro" arte="financeiro" />
       <form className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col text-xs text-slate-500">De<input type="date" name="de" defaultValue={filtros.de} className={campo} /></label>
-        <label className="flex flex-col text-xs text-slate-500">Até<input type="date" name="ate" defaultValue={filtros.ate} className={campo} /></label>
+        <label className="flex flex-col text-xs text-suave">De<input type="date" name="de" defaultValue={filtros.de} className={campo} /></label>
+        <label className="flex flex-col text-xs text-suave">Até<input type="date" name="ate" defaultValue={filtros.ate} className={campo} /></label>
         <select name="area" defaultValue={filtros.area} className={campo} aria-label="Origem"><option value="">Eventos e loja</option><option value="eventos">Eventos</option><option value="loja">Loja</option></select>
         <select name="status" defaultValue={filtros.status} className={campo} aria-label="Situação">
           <option value="">Todas as situações</option>
           {STATUS.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
-          <option value="atencao">Precisa de atenção</option>
+          <option value="atencao">Com problema</option>
         </select>
         <input type="search" name="q" defaultValue={filtros.q} placeholder="Nome ou telefone" className={`${campo} min-w-0 flex-1`} aria-label="Buscar" />
-        <button className={botaoSec}>Filtrar</button>
+        <Acao icone="filtrar" rotulo="Filtrar" tom="suave" />
       </form>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <Numeros>
         <Numero rotulo="Recebido no período" valor={brl(soma("recebido_centavos"))} />
         <Numero rotulo="Líquido, sem taxas" valor={brl(soma("liquido_centavos"))} />
         <Numero rotulo="Reembolsado" valor={brl(soma("reembolsado_centavos"))} />
         <Numero rotulo="Eventos" valor={brl(soma("recebido_centavos", "eventos"))} />
         <Numero rotulo="Loja" valor={brl(soma("recebido_centavos", "loja"))} />
-        <Numero rotulo="Precisa de atenção" valor={comProblema ?? 0} alerta={!!comProblema} href="/painel/financeiro?status=atencao" />
-      </section>
-      <p className="text-sm text-slate-500">{count ?? 0} {count === 1 ? "pedido" : "pedidos"}{atencao ? " pra resolver, de qualquer data" : " criados no período"}</p>
+        <Numero rotulo="Com problema" valor={comProblema ?? 0} alerta={!!comProblema} href="/painel/financeiro?status=atencao" />
+      </Numeros>
+      <p className="text-sm text-suave">{count ?? 0} {count === 1 ? "pedido" : "pedidos"}{atencao ? " pra resolver" : " no período"}</p>
       {pedidos?.length ? (
         <Tabela colunas={["Data", "Comprador", "O quê", "Valor", "Situação"]}>
           {pedidos.map((p) => (
             <tr key={p.id}>
               <td className="whitespace-nowrap">{dataBR(p.created_at)}</td>
-              <td><Link href={`/painel/financeiro/pedidos/${p.id}`} className="font-medium underline-offset-2 hover:underline">{p.comprador}</Link></td>
+              <td><Link href={`/painel/financeiro/pedidos/${p.id}`} className="font-medium hover:text-cor">{p.comprador}</Link></td>
               <td>{p.descricao}</td>
               <td className="whitespace-nowrap">{brl(p.valor_centavos)}</td>
-              <td>{p.status}{p.requer_atencao && <span className="block text-xs text-red-700">{p.requer_atencao}</span>}</td>
+              <td><Situacao s={p.status} />{p.requer_atencao && <span className="block text-xs text-erro">{p.requer_atencao}</span>}</td>
             </tr>
           ))}
         </Tabela>

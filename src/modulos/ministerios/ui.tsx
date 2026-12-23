@@ -1,4 +1,6 @@
-export { Cabecalho, Cartao, botao, botaoSec, campo } from "@/components/ui";
+import { Situacao } from "@/components/ui";
+
+export { Cabecalho, Cartao, campo } from "@/components/ui";
 
 export const FUSO = "America/Sao_Paulo";
 
@@ -9,20 +11,6 @@ export const diaBR = (d: string) => new Date(d + "T12:00:00-03:00").toLocaleDate
 
 /** Horário atual (fora do render para o lint de pureza; as páginas são dinâmicas). */
 export const agoraIso = () => new Date().toISOString();
-
-const cores: Record<string, string> = {
-  pendente: "bg-amber-100 text-amber-800",
-  confirmado: "bg-emerald-100 text-emerald-800",
-  recusado: "bg-red-100 text-red-800",
-  rascunho: "bg-slate-100 text-slate-700",
-  publicada: "bg-emerald-100 text-emerald-800",
-  enviado: "bg-amber-100 text-amber-800",
-  aprovado: "bg-emerald-100 text-emerald-800",
-  em_teste: "bg-amber-100 text-amber-800",
-  ativo: "bg-emerald-100 text-emerald-800",
-  afastado: "bg-slate-100 text-slate-700",
-  saiu: "bg-slate-100 text-slate-500",
-};
 
 const rotulos: Record<string, string> = {
   pendente: "Pendente",
@@ -48,7 +36,7 @@ const rotulos: Record<string, string> = {
 export const rotulo = (s: string) => rotulos[s] ?? s;
 
 export function Selo({ s }: { s: string }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${cores[s] ?? "bg-slate-100 text-slate-700"}`}>{rotulo(s)}</span>;
+  return <Situacao s={s}>{rotulo(s)}</Situacao>;
 }
 
 

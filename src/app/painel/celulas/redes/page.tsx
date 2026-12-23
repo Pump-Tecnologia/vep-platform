@@ -1,5 +1,6 @@
+import { AcaoAbre } from "@/components/acao";
 import { Suspense } from "react";
-import { Cabecalho, Carregando, Cartao, Vazio } from "@/components/ui";
+import { Carregando, Cartao, Vazio } from "@/components/ui";
 import { estruturasDe } from "@/lib/celulas/acesso";
 import { exigirArea, igrejasFiltradas } from "@/lib/painel";
 import { etiquetaPessoa } from "@/lib/pessoas";
@@ -38,12 +39,12 @@ async function Redes() {
   const raizes = nos.filter((n) => !n.pai_id || !ids.has(n.pai_id));
 
   const ramo = (n: No, nivel: number): React.ReactNode => (
-    <li key={n.id} className={nivel ? "border-l border-slate-200 pl-4" : ""}>
-      <p className="pt-2 font-medium">{n.nome}</p>
-      <p className="pb-1 text-sm text-slate-500">{n.responsavel?.nome ?? "Sem responsável"} · {n.celulas[0]?.count ?? 0} células diretas</p>
+    <li key={n.id} className={`relative ${nivel ? "pl-6" : ""}`}>
+      <p className="pr-14 pt-2 font-medium">{n.nome}</p>
+      <p className="pb-1 text-sm text-suave">{n.responsavel?.nome ?? "Sem responsável"} · {n.celulas[0]?.count ?? 0} células diretas</p>
       {pode(u.permissoes, n.igreja_id, "celulas.editar") && (
         <details className="text-sm">
-          <summary className="cursor-pointer text-slate-600">Editar</summary>
+          <AcaoAbre icone="editar" rotulo={`Editar ${n.nome}`} className="absolute right-0 top-2" />
           <FormRede
             rede={{ id: n.id, igrejaId: n.igreja_id, nome: n.nome, publico: n.publico, responsavel: n.responsavel && etiquetaPessoa(n.responsavel) }}
           />
@@ -55,14 +56,11 @@ async function Redes() {
 
   return (
     <>
-      <Cabecalho titulo="Redes e supervisões" />
       {editaveis.length > 0 && (
-        <Cartao>
-          <details>
-            <summary className="cursor-pointer font-medium">Nova rede ou supervisão</summary>
+        <details className="abre">
+            <AcaoAbre icone="mais" rotulo="Nova rede ou supervisão" />
             <FormRede igrejas={nomesIgrejas ?? []} pais={nos.filter((n) => !n.pai_id && editaveis.includes(n.igreja_id))} />
           </details>
-        </Cartao>
       )}
       {raizes.length ? raizes.map((r) => <Cartao key={r.id}><ul>{ramo(r, 0)}</ul></Cartao>) : <Vazio>Nenhuma rede cadastrada.</Vazio>}
     </>

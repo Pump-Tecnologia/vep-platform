@@ -1,5 +1,6 @@
 "use client";
 
+import { Acao } from "@/components/acao";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -15,17 +16,19 @@ export function AutoRefresh({ segundos }: { segundos: number }) {
 export function CopiarPix({ codigo }: { codigo: string }) {
   const [copiado, setCopiado] = useState(false);
   return (
-    <button
+    <Acao
       type="button"
       onClick={async () => {
         await navigator.clipboard.writeText(codigo);
         setCopiado(true);
         setTimeout(() => setCopiado(false), 2500);
       }}
-      className="w-full rounded-lg border border-slate-900 py-3 font-semibold"
+      icone={copiado ? "salvar" : "copiar"}
+      rotulo={copiado ? "Copiado" : "Copiar PIX copia e cola"}
+      className="acao-grande"
     >
-      {copiado ? "Copiado!" : "Copiar PIX copia e cola"}
-    </button>
+      PIX
+    </Acao>
   );
 }
 
@@ -56,7 +59,6 @@ export function NovaCobranca({ pedidoId, formaAtual }: { pedidoId: string; forma
 
   return (
     <div className="flex flex-col gap-2">
-      {formaAtual && <p className="text-sm text-slate-500">Prefere pagar de outro jeito?</p>}
       <div className="flex gap-2">
         {formas.map((f) => (
           <button
@@ -64,13 +66,13 @@ export function NovaCobranca({ pedidoId, formaAtual }: { pedidoId: string; forma
             type="button"
             disabled={!!enviando}
             onClick={() => gerar(f)}
-            className="flex-1 rounded-lg border border-slate-300 py-2.5 text-sm font-semibold disabled:opacity-50"
+            className="escolha flex-1"
           >
-            {enviando === f ? "Gerando…" : ROTULO[f]}
+            {ROTULO[f]}
           </button>
         ))}
       </div>
-      {erro && <p className="text-sm text-red-700">{erro}</p>}
+      {erro && <p className="text-sm text-erro">{erro}</p>}
     </div>
   );
 }
