@@ -78,7 +78,8 @@ export const lerUsuario = cache(async (): Promise<{ usuario: Usuario | null; mot
 /** Pessoa logada, com qualquer nível de acesso. Deslogado vai pro login. */
 export async function exigirLogin(): Promise<Usuario> {
   const { usuario, motivo } = await lerUsuario();
-  // Logado mas sem cadastro: volta pro login explicando o porquê (senão parece que "não entrou")
+  // Conta nova sem cadastro: /entrar liga pelo e-mail ou leva pra completar. Erro do servidor volta pro login explicando.
+  if (motivo === "sem-cadastro") redirect("/entrar");
   if (!usuario) redirect(motivo ? `/login?motivo=${motivo}` : "/login");
   return usuario;
 }

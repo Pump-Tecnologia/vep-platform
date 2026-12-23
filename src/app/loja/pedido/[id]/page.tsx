@@ -29,7 +29,8 @@ async function Pedido({
   searchParams: PageProps<"/loja/pedido/[id]">["searchParams"];
 }) {
   const { id } = await params;
-  const pdv = (await searchParams).pdv;
+  const { pdv, app } = await searchParams;
+  const voltar = app === "1" ? "/app/loja/pedidos" : undefined;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
 
   const { data: pedido } = await supabaseAdmin()
@@ -70,7 +71,7 @@ async function Pedido({
     const qr = await QRCode.toDataURL(pedido.codigo_retirada, { margin: 1, width: 320 });
     return (
       <>
-        <Faixa titulo={entregue ? "Pedido entregue" : "Pagamento confirmado"} sobre={igreja} arte="loja" />
+        <Faixa titulo={entregue ? "Pedido entregue" : "Pagamento confirmado"} voltar={voltar} sobre={igreja} arte="loja" />
         {!entregue && (
           <div className="flex flex-col items-center gap-2 rounded-xl superficie p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -87,7 +88,7 @@ async function Pedido({
   if (pedido.status !== "pendente") {
     return (
       <>
-        <Faixa titulo={`Pedido ${pedido.status}`} sobre={pedido.status === "expirado" ? "O prazo de pagamento acabou e os itens voltaram pro estoque." : "Fale com a loja da igreja se precisar de ajuda."} arte="loja" />
+        <Faixa titulo={`Pedido ${pedido.status}`} voltar={voltar} sobre={pedido.status === "expirado" ? "O prazo de pagamento acabou e os itens voltaram pro estoque." : "Fale com a loja da igreja se precisar de ajuda."} arte="loja" />
         {lista}
         {voltarPdv}
       </>
@@ -97,7 +98,7 @@ async function Pedido({
   return (
     <>
       <AutoRefresh segundos={5} />
-      <Faixa titulo={brl(pedido.valor_centavos)} sobre={igreja} arte="loja" />
+      <Faixa titulo={brl(pedido.valor_centavos)} voltar={voltar} sobre={igreja} arte="loja" />
       {lista}
       {pagamento?.forma === "PIX" && pagamento.pix_qr_base64 && (
         <div className="flex flex-col items-center gap-3 rounded-xl superficie p-4">

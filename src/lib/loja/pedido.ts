@@ -3,7 +3,7 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { asaas, centavosParaReais, type BillingType } from "@/lib/asaas/client";
-import { cpfValido } from "@/lib/inscricao";
+import { completarPessoa, cpfValido } from "@/lib/inscricao";
 import { responderErro } from "@/lib/api";
 import { MAX_PARCELAS_MAQUININHA } from "@/lib/loja/tipos";
 import { vendaOnlineAtiva } from "@/lib/loja/catalogo";
@@ -173,7 +173,8 @@ async function obterClienteAsaas(
   return cli.id;
 }
 
-export async function criarPedidoOnline(input: z.infer<typeof pedidoOnlineSchema>) {
+/** pessoaId: quem está logado no app. O pedido fica no nome dela, pra aparecer em Minhas compras. */
+export async function criarPedidoOnline(input: z.infer<typeof pedidoOnlineSchema>, pessoaId?: string) {
   const db = supabaseAdmin();
   const { data: igreja } = await db
     .from("igrejas")
@@ -184,7 +185,8 @@ export async function criarPedidoOnline(input: z.infer<typeof pedidoOnlineSchema
   if (!igreja) throw new LojaError("Loja não encontrada.");
   if (!(await vendaOnlineAtiva(igreja.id))) throw new LojaError("A loja desta igreja vende só no balcão por enquanto.");
 
-  const compradorId = await upsertPessoa(db, input.comprador);
+  const compradorId = pessoaId ?? (await upsertPessoa(db, input.comprador));
+  if (pessoaId) await completarPessoa(db, pessoaId, { cpf: input.comprador.cpf, telefone: input.comprador.telefone });
   await db
     .from("vinculos")
     .upsert({ pessoa_id: compradorId, igreja_id: igreja.id }, { onConflict: "pessoa_id,igreja_id", ignoreDuplicates: true });

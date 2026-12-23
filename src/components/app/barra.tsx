@@ -5,14 +5,14 @@ import { usePathname } from "next/navigation";
 import { Icone, type NomeIcone } from "@/components/icone";
 
 const ITENS: { href: string; nome: string; icone: NomeIcone; tambem: string[] }[] = [
-  { href: "/app", nome: "Início", icone: "inicio", tambem: ["/app/ingressos"] },
+  { href: "/app", nome: "Início", icone: "inicio", tambem: ["/app/avisos"] },
+  { href: "/app/agenda", nome: "Agenda", icone: "agenda", tambem: ["/app/escala", "/app/compromissos", "/app/disponibilidade", "/app/musicas"] },
+  { href: "/app/eventos", nome: "Eventos", icone: "ingresso", tambem: [] },
   { href: "/app/celula", nome: "Célula", icone: "celulas", tambem: ["/app/estudos"] },
-  { href: "/app/escala", nome: "Escala", icone: "escala", tambem: ["/app/disponibilidade", "/app/compromissos", "/app/musicas"] },
-  { href: "/app/escola", nome: "Escola", icone: "escola", tambem: [] },
-  { href: "/app/perfil", nome: "Perfil", icone: "perfil", tambem: [] },
+  { href: "/app/mais", nome: "Mais", icone: "mais_opcoes", tambem: ["/app/loja", "/app/escola", "/app/perfil", "/app/familia", "/app/cuidado", "/app/ministerios", "/app/contribuir", "/app/equipe"] },
 ];
 
-/** Barra de baixo do app. Só o que é da própria pessoa: gestão fica no painel. */
+/** Barra de baixo do app. O dia a dia de todo membro; o resto mora em Mais. */
 export function Barra() {
   const caminho = usePathname();
   const dentro = (h: string) => caminho === h || caminho.startsWith(h + "/");

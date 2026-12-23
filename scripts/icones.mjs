@@ -10,14 +10,14 @@ const ICONES = {
   mais: "plus", menos: "minus", salvar: "check", confirmar: "check-circle", fechar: "x", remover: "trash", retirar: "user-minus", editar: "pencil-simple", buscar: "magnifying-glass",
   filtrar: "funnel", voltar: "arrow-left", ir: "arrow-right", enviar: "paper-plane-tilt", publicar: "megaphone-simple", automatico: "magic-wand", atualizar: "arrows-clockwise",
   trocar: "arrows-left-right", baixar: "download-simple", abrir: "arrow-square-out", cancelar: "prohibit", reembolsar: "arrow-u-up-left", cobrar: "invoice", receber: "hand-coins",
-  sair: "sign-out", sino: "bell-ringing", login: "key", telefone: "phone-call", link: "link-simple", camera: "qr-code", entregar: "package", ligar: "eye", desligar: "eye-slash", todos: "checks", local: "map-pin", whatsapp: "whatsapp-logo", texto: "file-text", video: "play", boleto: "barcode", maquininha: "contactless-payment", carrinho: "shopping-cart", copiar: "copy", entrar: "arrow-right",
+  sair: "sign-out", compartilhar: "share-network", sino: "bell-ringing", login: "key", telefone: "phone-call", link: "link-simple", camera: "qr-code", entregar: "package", ligar: "eye", desligar: "eye-slash", todos: "checks", local: "map-pin", whatsapp: "whatsapp-logo", texto: "file-text", video: "play", boleto: "barcode", maquininha: "contactless-payment", carrinho: "shopping-cart", copiar: "copy", entrar: "arrow-right",
   // seções
   lista: "list-bullets", balcao: "storefront", quartos: "bed", importar: "file-arrow-up", redes: "tree-structure", lideres: "plant", consolidacao: "handshake", estudos: "book-bookmark",
   musicas: "music-notes", membros: "users", agenda: "calendar-blank", produtos: "t-shirt", caixa: "cash-register", acessos: "key", perfis: "identification-badge", igrejas: "church", lembretes: "bell",
   onibus: "bus", ingresso: "ticket", app: "device-mobile", painel: "squares-four", alerta: "warning", feito: "seal-check", senha: "password", seta: "caret-down", dinheiro: "money", cartao: "credit-card", pix: "qr-code", disponibilidade: "calendar-x",
   // app do membro
-  mais_opcoes: "dots-nine", mural: "megaphone-simple", cuidado: "heart", oracao: "hands-praying", conversa: "chats-circle", batismo: "drop", visita: "house-line", servir: "hand-heart", contribuir: "hand-coins", familia: "users-four",
-  relogio: "clock", refeicao: "fork-knife", mala: "backpack", regra: "clipboard-text", semsinal: "wifi-slash", assistir: "youtube-logo", instagram: "instagram-logo", livro: "book", acessorio: "coffee", sacola: "bag", equipe: "crown-simple", crianca: "baby", conferir: "user-check", microfone: "microphone-stage",
+  mais_opcoes: "dots-nine", mural: "megaphone-simple", cuidado: "heart", oracao: "hands-praying", batismo: "drop", visita: "house-line", servir: "hand-heart", contribuir: "hand-coins", familia: "users-four",
+  relogio: "clock", semsinal: "wifi-slash", assistir: "youtube-logo", instagram: "instagram-logo", livro: "book", acessorio: "coffee", sacola: "bag", crianca: "baby", conferir: "user-check",
   central: "gauge", programacao: "clock", comunicados: "megaphone", logistica: "bus", refeicao: "fork-knife", tarefas: "list-checks", equipe: "users-four", arquivo: "paperclip", imprimir: "printer",
   repetir: "repeat", lider: "crown-simple", auxiliar: "star-half", caixaVazia: "square", caixaFeita: "check-square", informacoes: "info", equipeSo: "lock-simple", mochila: "backpack", regra: "scroll", conversa: "chat-circle",
   // desenhos dos eventos (src/lib/evento-visual.ts)
