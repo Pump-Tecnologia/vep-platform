@@ -90,7 +90,7 @@ export async function ministeriosDoPainel(u: Usuario, igrejas = igrejasCom(u.per
     igrejas.length ? `igreja_id.in.(${igrejas.join(",")})` : null,
   ].filter(Boolean);
   if (!filtros.length) return [];
-  const { data } = await db.from("ministerios").select("id, nome, cor, igreja_id, igrejas(nome)").eq("ativo", true).or(filtros.join(",")).order("nome");
+  const { data } = await db.from("ministerios").select("id, nome, cor, usa_repertorio, max_escalas_mes, igreja_id, igrejas(nome)").eq("ativo", true).or(filtros.join(",")).order("nome");
   return (data ?? []).map((m) => ({ ...m, igreja: (m.igrejas as unknown as { nome: string }).nome }));
 }
 

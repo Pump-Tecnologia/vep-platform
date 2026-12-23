@@ -2,6 +2,7 @@
 # Gera os SQLs pra colar no SQL Editor do Supabase de produção:
 #   producao-dev.sql              migrações 20261221 a 24 + grants do service_role + Louvor/Mídia
 #   producao-painel.sql           painel geral: perfis/acessos e financeiro (migrações 20261225)
+#   producao-central.sql          central do evento + app dos membros (migrações 20261226) + exemplos fictícios
 #   dados-ficticios-producao.sql  seeds fictícios de todos os módulos, com a igreja buscada pelo slug
 # Uso: scripts/sql-producao.sh [pasta-de-saida]   (padrão: /tmp)
 set -euo pipefail
@@ -37,6 +38,17 @@ grant execute on all functions in schema public to service_role;"
 } > "$OUT/producao-painel.sql"
 
 {
+  echo "-- vep-platform: central do evento, ministérios e app dos membros. Gerado por scripts/sql-producao.sh em $(date +%F)."
+  echo "-- Rodar UMA vez, DEPOIS do producao-painel.sql e ANTES do merge. Se der erro, nada é aplicado."
+  echo "-- No fim cria os exemplos fictícios (Fire, Conferência Profética, programação do Power Camp); some com remover-dados-ficticios.sql."
+  echo; echo "begin;"; echo; echo "$GRANTS"
+  for m in supabase/migrations/20261226*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
+  echo; echo "-- ===== scripts/eventos-ficticios.sql ====="; cat supabase/scripts/eventos-ficticios.sql
+  echo; echo "$GRANTS"; echo; echo "commit;"
+  echo "notify pgrst, 'reload schema';"
+} > "$OUT/producao-central.sql"
+
+{
   echo "-- vep-platform: DADOS FICTÍCIOS de todos os módulos, pra produção. Gerado por scripts/sql-producao.sh em $(date +%F)."
   echo "-- Rodar UMA vez DEPOIS do producao-painel.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
   echo; echo "begin;"
@@ -49,4 +61,4 @@ grant execute on all functions in schema public to service_role;"
   echo; echo "$GRANTS"; echo; echo "commit;"
 } > "$OUT/dados-ficticios-producao.sql"
 
-echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, dados-ficticios-producao.sql"
+echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, producao-central.sql, dados-ficticios-producao.sql"

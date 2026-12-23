@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { buscarTudo, type Achado } from "@/app/painel/busca";
 import { Icone } from "@/components/icone";
 import { ICONE_ESPACO } from "@/components/ui";
+import { corEvento, iconeEvento } from "@/lib/evento-visual";
 
 
 const simples = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -65,8 +66,8 @@ export function Busca({ destinos }: { destinos: Achado[] }) {
         <ul className={esperando ? "opacity-60" : ""}>
           {lista.map((a, i) => (
             <li key={a.href + a.nome}>
-              <Link href={a.href} data-espaco={a.espaco} data-marcado={i === marcado || undefined} onClick={fechar} onPointerMove={() => setMarcado(i)}>
-                <span className="ladrilho"><Icone nome={a.espaco === "evento" ? "evento" : ICONE_ESPACO[a.espaco]} cheio /></span>
+              <Link href={a.href} data-espaco={a.espaco} style={corEvento(a.cor)} data-marcado={i === marcado || undefined} onClick={fechar} onPointerMove={() => setMarcado(i)}>
+                <span className="ladrilho"><Icone nome={a.espaco === "evento" ? iconeEvento(a.icone) : ICONE_ESPACO[a.espaco]} cheio /></span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{a.nome}</span>
                 {a.detalhe && <span className="truncate text-sm text-suave">{a.detalhe}</span>}
               </Link>

@@ -35,11 +35,11 @@ async function Frentes() {
   const conta = (a: string) => fila.filter((p) => p.area === a).reduce((s, p) => s + p.n, 0);
   const itens: ItemTrilho[] = [
     { href: "/painel", nome: "Visão geral", espaco: "igreja" },
-    ...eventos.map((e): ItemTrilho => ({ href: `/painel/eventos/${e.id}`, nome: e.nome, espaco: "evento" })),
+    ...eventos.map((e): ItemTrilho => ({ href: `/painel/eventos/${e.id}`, nome: e.nome, espaco: "evento", cor: e.cor, icone: e.icone })),
     ...MENU.filter((m) => areas.has(m.area)).map((m): ItemTrilho => ({ href: m.href, nome: m.nome, espaco: m.area, n: conta(m.area) })),
   ];
   const destinos: Achado[] = [
-    ...itens.slice(1).map((i): Achado => ({ espaco: i.espaco, nome: i.nome, href: i.href })),
+    ...itens.slice(1).map((i): Achado => ({ espaco: i.espaco, nome: i.nome, href: i.href, cor: i.cor, icone: i.icone })),
     ...CRIAR.filter(([p]) => igrejasCom(u.permissoes, p).length).map(([, d]) => d),
   ];
   return (

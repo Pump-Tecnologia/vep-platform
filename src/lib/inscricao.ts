@@ -137,6 +137,7 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
     .select("*")
     .eq("slug", input.evento_slug)
     .eq("status", "publicado")
+    .eq("tem_inscricao", true)
     .maybeSingle();
   if (!evento) throw new InscricaoError("Evento não encontrado ou fora do período de inscrição.");
 

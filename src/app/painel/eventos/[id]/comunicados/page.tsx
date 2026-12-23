@@ -15,8 +15,9 @@ async function Tela({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await eventoDoPainel(id, "eventos.editar");
   const conta = async (status: string) => {
-    const { data } = await supabaseAdmin().from("inscricoes").select("pessoa_id").eq("evento_id", id).eq("status", status).limit(5000);
-    return new Set((data ?? []).map((i) => i.pessoa_id));
+    const { data } = await supabaseAdmin().from("inscricoes").select("pessoa_id, pedidos(comprador_id)").eq("evento_id", id).eq("status", status).limit(5000);
+    // Quem comprou recebe também: pai e mãe ficam sabendo do filho
+    return new Set((data ?? []).flatMap((i) => [i.pessoa_id, (i.pedidos as unknown as { comprador_id: string }).comprador_id]));
   };
   const [confirmados, pendentes] = await Promise.all([conta("confirmada"), conta("pendente")]);
   return (
