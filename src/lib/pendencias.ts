@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Usuario } from "@/lib/auth";
 import { filtroCelulas } from "@/lib/celulas/acesso";
-import { daquiADias } from "@/lib/datas";
+import { daquiADias, hojeBR } from "@/lib/datas";
 import { dataBR } from "@/lib/format";
 import { ministeriosDoPainel } from "@/lib/ministerios/acesso";
 import { acessoPainel, igrejasFiltradas } from "@/lib/painel";
@@ -25,11 +25,11 @@ const EVENTOS_VER = ["eventos.ver", "eventos.editar", "eventos.vender", "eventos
 /** Próximos eventos publicados: ganham lugar próprio na navegação e na visão geral. */
 export const proximosEventos = cache(async (u: Usuario) => {
   const { data } = await supabaseAdmin()
-    .from("eventos").select("id, nome, inicio, igreja_id, inscricoes(count)")
+    .from("eventos").select("id, nome, inicio, cor, icone, tem_inscricao, igreja_id, inscricoes(count)")
     .in("igreja_id", await igrejasFiltradas(u, [...EVENTOS_VER]))
-    .eq("status", "publicado").gte("fim", new Date().toISOString()).eq("inscricoes.status", "confirmada").order("inicio").limit(2);
+    .eq("status", "publicado").gte("fim", new Date().toISOString()).eq("inscricoes.status", "confirmada").order("inicio").limit(4);
   return (data ?? []).map((e) => ({
-    id: e.id, nome: e.nome, inicio: e.inicio,
+    id: e.id, nome: e.nome, inicio: e.inicio, cor: e.cor as string | null, icone: e.icone as string | null, inscreve: e.tem_inscricao as boolean,
     confirmados: (e.inscricoes as unknown as { count: number }[])[0]?.count ?? 0,
     dias: Math.max(0, Math.ceil((Date.parse(e.inicio) - Date.now()) / 864e5)),
   }));
@@ -37,8 +37,21 @@ export const proximosEventos = cache(async (u: Usuario) => {
 
 const nomes = (l: string[]) => [...new Set(l)].slice(0, 3).join(", ") + (new Set(l).size > 3 ? ` e mais ${new Set(l).size - 3}` : "");
 
+/** Uma linha por evento ou ministério com tarefa vencida. */
+function tarefasAtrasadas(area: "eventos" | "ministerios", donos: { id: string; nome: string }[]): Pendencia[] {
+  const porDono = new Map<string, { nome: string; n: number }>();
+  for (const d of donos) porDono.set(d.id, { nome: d.nome, n: (porDono.get(d.id)?.n ?? 0) + 1 });
+  return [...porDono].map(([id, d]) => ({ area, titulo: "Tarefas atrasadas", detalhe: d.nome, n: d.n, peso: 3, href: `/painel/${area}/${id}` }));
+}
+
 /** Cada frente diz o que está parado esperando alguém. Área nova: acrescente aqui e ela entra na fila e no trilho. */
 const FONTES: Partial<Record<AreaId, (u: Usuario) => Promise<Pendencia[]>>> = {
+  async eventos(u) {
+    const igrejas = await igrejasFiltradas(u, ["eventos.ver", "eventos.editar"]);
+    const { data } = await supabaseAdmin().from("tarefas").select("evento_id, eventos!inner(nome, igreja_id, status)").in("eventos.igreja_id", igrejas).neq("eventos.status", "cancelado")
+      .is("feita_em", null).lt("prazo", hojeBR()).limit(500);
+    return tarefasAtrasadas("eventos", (data ?? []).map((t) => ({ id: t.evento_id!, nome: (t.eventos as unknown as { nome: string }).nome })));
+  },
   async financeiro(u) {
     const { data } = await supabaseAdmin().from("pedidos").select("id, comprador:pessoas!pedidos_comprador_id_fkey(nome)")
       .in("igreja_id", await igrejasFiltradas(u, "financeiro.ver")).not("requer_atencao", "is", null).limit(200);
@@ -50,9 +63,12 @@ const FONTES: Partial<Record<AreaId, (u: Usuario) => Promise<Pendencia[]>>> = {
   },
   async ministerios(u) {
     const meus = await ministeriosDoPainel(u, await igrejasFiltradas(u, ["ministerios.ver", "ministerios.editar"]));
-    const { data } = await supabaseAdmin()
-      .from("compromissos").select("ministerio_id, inicio, escala_status, escalas(status)").in("ministerio_id", meus.map((m) => m.id))
-      .eq("cancelado", false).neq("tipo", "ensaio").gte("inicio", daquiADias(0)).lte("inicio", daquiADias(14)).order("inicio");
+    const ids = meus.map((m) => m.id);
+    const [{ data }, { data: tarefas }] = await Promise.all([
+      supabaseAdmin().from("compromissos").select("ministerio_id, inicio, escala_status, escalas(status)").in("ministerio_id", ids)
+        .eq("cancelado", false).neq("tipo", "ensaio").gte("inicio", daquiADias(0)).lte("inicio", daquiADias(14)).order("inicio"),
+      supabaseAdmin().from("tarefas").select("ministerio_id").in("ministerio_id", ids).is("feita_em", null).lt("prazo", hojeBR()).limit(500),
+    ]);
     const nome = new Map(meus.map((m) => [m.id, m.nome]));
     const abertas = (data ?? []).filter((c) => c.escala_status !== "publicada");
     const semana = daquiADias(7);
@@ -64,6 +80,7 @@ const FONTES: Partial<Record<AreaId, (u: Usuario) => Promise<Pendencia[]>>> = {
     return [
       { area: "ministerios", titulo: "Escalas sem publicar", detalhe: abertas[0] && `${deQuem(idsAbertas)}, a primeira em ${dataBR(abertas[0].inicio)}`, n: abertas.length, peso: abertas[0]?.inicio <= daquiADias(3) ? 2 : 6, href: destino(idsAbertas) },
       { area: "ministerios", titulo: "Convocados sem resposta", detalhe: deQuem(mudos), n: mudos.length, peso: 7, href: destino(mudos) },
+      ...tarefasAtrasadas("ministerios", (tarefas ?? []).map((t) => ({ id: t.ministerio_id!, nome: nome.get(t.ministerio_id!)! }))),
     ];
   },
   async celulas(u) {

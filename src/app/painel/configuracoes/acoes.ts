@@ -117,7 +117,14 @@ export async function salvarIgreja(_: Resultado, fd: FormData): Promise<Resultad
     nome: z.string().trim().min(3, "Dê um nome").max(120),
     cidade: z.string().trim().max(80).nullable(),
     uf: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "UF com 2 letras").nullable(),
-  }).safeParse({ id: ou(fd.get("id")), nome: fd.get("nome"), cidade: ou(fd.get("cidade")), uf: ou(fd.get("uf")) });
+    endereco: z.string().trim().max(200).nullable(),
+    pix_chave: z.string().trim().max(140).nullable(),
+    pix_nome: z.string().trim().max(120).nullable(),
+    youtube_url: z.string().trim().startsWith("https://", "O link do YouTube começa com https://").max(300).nullable(),
+    instagram_url: z.string().trim().startsWith("https://", "O link do Instagram começa com https://").max(300).nullable(),
+  }).safeParse({ id: ou(fd.get("id")), nome: fd.get("nome"), cidade: ou(fd.get("cidade")), uf: ou(fd.get("uf")),
+    endereco: ou(fd.get("endereco")), pix_chave: ou(fd.get("pix_chave")), pix_nome: ou(fd.get("pix_nome")), youtube_url: ou(fd.get("youtube_url")), instagram_url: ou(fd.get("instagram_url")),
+  });
   if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
   const { id, ...dados } = r.data;
   const db = supabaseAdmin();

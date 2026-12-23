@@ -1,160 +1,89 @@
-import { Carregando } from "@/components/ui";
-import { Acao, AcaoAbre } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { Acao } from "@/components/acao";
+import { Avatar } from "@/components/avatar";
+import { Carregando } from "@/components/ui";
+import { daquiADias, hojeBR } from "@/lib/datas";
+import { linkWhats } from "@/lib/format";
 import { ministerioDoPainel } from "@/lib/ministerios/acesso";
-import { criarCompromisso, gerarAgenda, montarPeriodo } from "@/modulos/ministerios/acoes";
-import { Cartao, Selo, agoraIso, campo, quando } from "@/modulos/ministerios/ui";
+import { integrantesDe } from "@/lib/ministerios/integrantes";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { PapelDe } from "@/modulos/ministerios/papel";
+import { quando } from "@/modulos/ministerios/ui";
+import { tarefasDe } from "@/modulos/tarefas/dados";
+import { ListaTarefas } from "@/modulos/tarefas/lista";
 
-export default function Page({ params }: PageProps<"/painel/ministerios/[id]">) {
-  return (
-    <Suspense fallback={<Carregando />}>
-      <Painel params={params} />
-    </Suspense>
-  );
+export default function CentralPage({ params }: PageProps<"/painel/ministerios/[id]">) {
+  return <Suspense fallback={<Carregando />}><Central params={params} /></Suspense>;
 }
 
-const hojeISO = () => new Date(agoraIso()).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-
-function mesesOpcoes() {
-  const agora = new Date(agoraIso());
-  return [0, 1, 2].map((i) => {
-    const d = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() + i, 1));
-    return {
-      valor: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`,
-      nome: d.toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }),
-    };
-  });
-}
-
-async function Painel({ params }: { params: Promise<{ id: string }> }) {
+async function Central({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { m, edita: lider } = await ministerioDoPainel(id);
-  const db = supabaseAdmin();
-  const ate = new Date(Date.parse(agoraIso()) + 60 * 86_400_000).toISOString();
-
-  let q = db
-    .from("compromissos")
-    .select("id, tipo, titulo, inicio, escala_status, repertorio_status, cancelado, escalas(status)")
-    .eq("ministerio_id", id)
-    .gte("inicio", agoraIso())
-    .lte("inicio", ate)
-    .order("inicio");
-  if (!lider) q = q.eq("cancelado", false);
-  const [{ data: compromissos }, { data: funcoes }, { data: eventos }] = await Promise.all([
-    q,
-    db.from("ministerio_funcoes").select("vagas_padrao").eq("ministerio_id", id).eq("ativa", true),
-    lider
-      ? db.from("eventos").select("id, nome").eq("igreja_id", m.igreja_id).neq("status", "cancelado").gte("fim", agoraIso())
-      : Promise.resolve({ data: [] as { id: string; nome: string }[] }),
+  const { m, edita } = await ministerioDoPainel(id);
+  const base = `/painel/ministerios/${id}`;
+  const [gente, tarefas, { data: compromissos }] = await Promise.all([
+    integrantesDe([id]),
+    tarefasDe("ministerio_id", id),
+    supabaseAdmin().from("compromissos").select("id, titulo, inicio, tipo, escala_status, repertorio_status, escalas(status, pessoas(nome))").eq("ministerio_id", id).eq("cancelado", false)
+      .gte("inicio", daquiADias(0)).lte("inicio", daquiADias(30)).order("inicio").limit(6),
   ]);
-  const vagas = (funcoes ?? []).reduce((s, f) => s + f.vagas_padrao, 0);
-  const visiveis = compromissos ?? [];
-
+  const ativos = gente.filter((g) => g.status === "ativo");
+  const lideranca = gente.filter((g) => g.papel !== "membro");
+  const pessoas = `/painel/ministerios/pessoas?min=${id}`;
+  const parados = ativos.filter((g) => !g.em60 && !g.noMes).length;
+  const cheios = ativos.filter((g) => g.noMes >= m.max_escalas_mes).length;
+  const mudos = gente.filter((g) => g.pendentes > 0).length;
   return (
-    <>
-      {lider && (
-        <Cartao>
-          <h2 className="mb-3 font-semibold">Montar escala</h2>
-          <div className="flex flex-wrap gap-x-10 gap-y-3">
-          <form action={montarPeriodo} className="flex flex-wrap items-center gap-2">
-            <input type="hidden" name="ministerioId" value={id} />
-            <input type="hidden" name="periodo" value="semana" />
-            <label className="flex items-center gap-1 text-sm">
-              Semana a partir de
-              <input type="date" name="inicio" required defaultValue={hojeISO()} className={campo} />
-            </label>
-            <label className="flex items-center gap-1 text-sm">
-              <input type="checkbox" name="publicar" value="1" /> já publicar
-            </label>
-            <Acao icone="automatico" rotulo="Montar semana" />
-          </form>
-          <form action={montarPeriodo} className="flex flex-wrap items-center gap-2">
-            <input type="hidden" name="ministerioId" value={id} />
-            <input type="hidden" name="periodo" value="mes" />
-            <select name="mes" className={campo}>
-              {mesesOpcoes().map((o) => (
-                <option key={o.valor} value={o.valor}>
-                  {o.nome}
-                </option>
-              ))}
-            </select>
-            <label className="flex items-center gap-1 text-sm">
-              <input type="checkbox" name="publicar" value="1" /> já publicar
-            </label>
-            <Acao icone="automatico" rotulo="Montar mês" tom="suave" />
-          </form>
-          </div>
-          <div className="mt-4 flex items-start gap-2">
-          <details className="text-sm">
-            <AcaoAbre icone="mais" rotulo="Marcar ensaio ou evento" />
-            <form action={criarCompromisso} className="mt-2 grid grid-cols-2 gap-2">
-              <input type="hidden" name="ministerioId" value={id} />
-              <select name="tipo" className={campo} defaultValue="ensaio">
-                <option value="culto">Culto</option>
-                <option value="ensaio">Ensaio</option>
-                <option value="evento">Evento</option>
-                <option value="outro">Outro</option>
-              </select>
-              <input name="titulo" required placeholder="Título" className={campo} />
-              <input type="date" name="data" required className={campo} />
-              <input type="time" name="hora" required className={campo} />
-              <input type="number" name="duracaoMin" defaultValue={120} min={15} className={campo} aria-label="Duração (min)" />
-              <input name="local" placeholder="Local" className={campo} />
-              {!!eventos?.length && (
-                <select name="eventoId" className={`${campo} col-span-2`} defaultValue="">
-                  <option value="">Sem evento ligado</option>
-                  {eventos.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.nome}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <Acao icone="salvar" rotulo="Criar" />
-            </form>
-          </details>
-          <form action={gerarAgenda}>
-            <input type="hidden" name="ministerioId" value={id} />
-            <Acao icone="atualizar" rotulo="Atualizar agenda fixa" tom="suave" />
-          </form>
-          </div>
-        </Cartao>
-      )}
-
-      <h2 className="font-semibold">Agenda</h2>
-      <ul className="flex flex-col gap-2">
-        {visiveis.map((c) => {
-          const esc = (c.escalas ?? []) as { status: string }[];
-          const ok = esc.filter((e) => e.status === "confirmado").length;
-          const ativos = esc.filter((e) => e.status !== "recusado").length;
-          return (
-            <li key={c.id}>
-              <Link
-                href={`/painel/ministerios/${id}/compromissos/${c.id}`}
-                className={`flex items-center justify-between gap-2 rounded-xl superficie px-5 py-4 ${c.cancelado ? "opacity-50" : ""}`}
-              >
-                <span>
-                  <span className="block font-medium">
-                    {c.titulo} {c.cancelado && "(cancelado)"}
-                  </span>
-                  <span className="text-sm text-suave">{quando(c.inicio)}</span>
-                </span>
-                {c.tipo !== "ensaio" && (
-                  <span className="flex flex-col items-end gap-1 text-xs text-suave">
-                    <Selo s={c.escala_status} />
-                    <span>
-                      {ok}/{Math.max(vagas, ativos)} confirmados
+    <div className="central">
+      <div>
+        <section className="resumo" aria-label="Resumo">
+          <Link href={`${base}/membros`} className="bloco-numero cheio"><strong>{ativos.length}</strong><span>servindo</span></Link>
+          <Link href={`${pessoas}&ver=mudos`} className="bloco-numero"><strong>{mudos}</strong><span>sem responder</span></Link>
+          <Link href={`${pessoas}&ver=cheios`} className="bloco-numero"><strong>{cheios}</strong><span>no limite do mês</span></Link>
+          <Link href={`${pessoas}&ver=parados`} className="bloco-numero"><strong>{parados}</strong><span>sem servir há 60 dias</span></Link>
+        </section>
+        <section>
+          <div className="mb-3 flex items-center justify-between"><h2 className="text-xl">Próximos</h2><Acao href={`${base}/agenda`} icone="ir" rotulo="Agenda completa" tom="suave" /></div>
+          <ul className="flex flex-col gap-2">
+            {(compromissos ?? []).map((c) => {
+              const lista = c.escalas as unknown as { status: string; pessoas: { nome: string } }[];
+              const validos = lista.filter((e) => e.status !== "recusado");
+              const certos = validos.filter((e) => e.status === "confirmado").length;
+              const faltam = validos.filter((e) => e.status === "pendente").map((e) => e.pessoas.nome.split(" ")[0]);
+              return (
+                <li key={c.id}>
+                  <Link href={`${base}/compromissos/${c.id}`} className="superficie flex items-center gap-4 rounded-3xl px-5 py-4 hover:bg-cor-leve">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-lg font-semibold">{c.titulo}</span>
+                      <span className="block truncate text-sm text-suave">{quando(c.inicio)}{c.escala_status === "publicada" && faltam.length > 0 && `, falta ${faltam.slice(0, 4).join(", ")}${faltam.length > 4 ? ` e mais ${faltam.length - 4}` : ""}`}</span>
+                      {c.tipo !== "ensaio" && c.escala_status === "publicada" && validos.length > 0 && <span className="medidor mt-2 max-w-72"><i style={{ width: `${(certos / validos.length) * 100}%` }} /></span>}
                     </span>
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-        {!visiveis.length && <p className="text-suave">Nada na agenda. {lider && ""}</p>}
-      </ul>
-    </>
+                    {c.tipo !== "ensaio" && (c.escala_status === "publicada" ? <strong className="text-2xl text-cor">{certos}/{validos.length}</strong> : <b className="text-atencao">sem escala</b>)}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {!compromissos?.length && <p className="text-suave">Nada nos próximos 30 dias.</p>}
+        </section>
+      </div>
+      <aside>
+        <section className="lado">
+          <h2>Liderança</h2>
+          <ul className="linhas">
+            {lideranca.map((l) => (
+              <li key={l.pessoaId}>
+                <Avatar nome={l.nome} />
+                <Link href={`/painel/ministerios/pessoas/${l.pessoaId}`} className="min-w-0 flex-1 truncate font-semibold hover:text-cor">{l.nome}</Link>
+                <PapelDe i={l} />
+                {l.telefone && <Acao href={linkWhats(l.telefone)} externo icone="whatsapp" rotulo={`Chamar ${l.nome}`} tom="suave" />}
+              </li>
+            ))}
+          </ul>
+          {!lideranca.length && <p className="font-medium text-erro">Sem líder</p>}
+        </section>
+        <ListaTarefas tarefas={tarefas} alvo={{ ministerio_id: id }} hoje={hojeBR()} edita={edita} />
+      </aside>
+    </div>
   );
 }

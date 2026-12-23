@@ -5,6 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { usuarioAtual } from "@/lib/auth";
+import { hojeBR } from "@/lib/datas";
+import { slugify } from "@/lib/format";
+import { pode } from "@/lib/permissoes";
+import { pessoaDaBusca } from "@/lib/pessoas";
 import { lideraMinisterio, participaMinisterio } from "@/lib/ministerios/acesso";
 
 const id = z.guid();
@@ -346,12 +350,14 @@ const AtualizaMembro = z.object({
   status: z.enum(["em_teste", "ativo", "afastado", "saiu"]),
 });
 
-export async function atualizarMembro(fd: FormData) {
+async function gravarMembro(fd: FormData) {
   const d = AtualizaMembro.parse(Object.fromEntries(fd));
   await exigirLider(d.ministerioId);
   const funcoes = z.array(z.guid()).max(30).parse(fd.getAll("funcoes"));
   const db = supabaseAdmin();
-  await db.from("ministerio_membros").update({ funcao: d.funcao, status: d.status }).eq("ministerio_id", d.ministerioId).eq("pessoa_id", d.pessoaId);
+  // Só mexe nas anotações quando a tela tem o campo
+  const observacoes = fd.has("observacoes") ? { observacoes: texto(1000).parse(fd.get("observacoes")) } : {};
+  await db.from("ministerio_membros").update({ funcao: d.funcao, status: d.status, ...observacoes }).eq("ministerio_id", d.ministerioId).eq("pessoa_id", d.pessoaId);
   await db.from("membro_funcoes").delete().eq("ministerio_id", d.ministerioId).eq("pessoa_id", d.pessoaId);
   if (funcoes.length) {
     const { data: validas } = await db.from("ministerio_funcoes").select("id").eq("ministerio_id", d.ministerioId).in("id", funcoes);
@@ -360,6 +366,65 @@ export async function atualizarMembro(fd: FormData) {
       .insert((validas ?? []).map((f) => ({ ministerio_id: d.ministerioId, pessoa_id: d.pessoaId, funcao_id: f.id })));
   }
   refresh();
+}
+
+export async function atualizarMembro(fd: FormData) {
+  await gravarMembro(fd);
+}
+
+type Resultado = { ok: boolean; erro?: string } | null;
+
+/** O mesmo do atualizarMembro, devolvendo o resultado pra tela. */
+export async function salvarIntegrante(_: Resultado, fd: FormData): Promise<Resultado> {
+  try {
+    await gravarMembro(fd);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, erro: e instanceof z.ZodError ? e.issues[0]?.message : e instanceof Error ? e.message : "Não deu pra salvar." };
+  }
+}
+
+/** Põe alguém no ministério pelo cadastro (nome ou telefone). Nome e telefone novos: cadastra a pessoa. */
+export async function porNoMinisterio(_: Resultado, fd: FormData): Promise<Resultado> {
+  const r = z.object({ ministerioId: z.guid(), nome: z.string().trim().min(3, "Digite o nome").max(120), funcao: z.enum(["lider", "auxiliar", "membro"]) }).safeParse(Object.fromEntries(fd));
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
+  const { ministerioId, nome, funcao } = r.data;
+  if (!(await lideraMinisterio(await pessoaId(), ministerioId))) return { ok: false, erro: "Sem permissão." };
+  const db = supabaseAdmin();
+  const { data: min } = await db.from("ministerios").select("igreja_id").eq("id", ministerioId).single();
+  const telefone = String(fd.get("telefone") ?? "").replace(/\D/g, "");
+  if (telefone && !/^\d{10,13}$/.test(telefone)) return { ok: false, erro: "Telefone com DDD." };
+  const achada = await pessoaDaBusca(telefone || nome, [min!.igreja_id]);
+  let quem: string;
+  if (!("erro" in achada)) quem = achada.id;
+  else if (!telefone) return { ok: false, erro: `${achada.erro.replace(" Cadastre em Pessoas primeiro.", "")} Com o WhatsApp eu cadastro agora.` };
+  else {
+    const { data: nova, error } = await db.from("pessoas").insert({ nome, telefone }).select("id").single();
+    if (error) return { ok: false, erro: "Não deu pra cadastrar." };
+    quem = nova.id;
+    await db.from("vinculos").insert({ pessoa_id: quem, igreja_id: min!.igreja_id });
+  }
+  const { data: ja } = await db.from("ministerio_membros").select("status").eq("ministerio_id", ministerioId).eq("pessoa_id", quem).maybeSingle();
+  if (ja && ja.status !== "saiu") return { ok: false, erro: "Essa pessoa já está no ministério." };
+  const { error } = await db.from("ministerio_membros").upsert({ ministerio_id: ministerioId, pessoa_id: quem, funcao, status: "ativo", desde: hojeBR() });
+  if (error) return { ok: false, erro: "Não deu pra salvar." };
+  refresh();
+  return { ok: true };
+}
+
+export async function criarMinisterio(_: Resultado, fd: FormData): Promise<Resultado> {
+  const r = z.object({ igreja: z.guid(), nome: z.string().trim().min(3, "Dê um nome").max(60) }).safeParse(Object.fromEntries(fd));
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
+  const u = await usuarioAtual();
+  if (!u || !pode(u.permissoes, r.data.igreja, "ministerios.editar")) return { ok: false, erro: "Sem permissão." };
+  const lider = String(fd.get("lider") ?? "").trim();
+  const achado = lider ? await pessoaDaBusca(lider, [r.data.igreja]) : null;
+  if (achado && "erro" in achado) return { ok: false, erro: achado.erro };
+  const db = supabaseAdmin();
+  const { data, error } = await db.from("ministerios").insert({ igreja_id: r.data.igreja, nome: r.data.nome, slug: slugify(r.data.nome), usa_repertorio: fd.get("repertorio") === "1" }).select("id").single();
+  if (error) return { ok: false, erro: error.code === "23505" ? "Já existe um ministério com esse nome." : "Não deu pra criar." };
+  if (achado) await db.from("ministerio_membros").insert({ ministerio_id: data.id, pessoa_id: achado.id, funcao: "lider", status: "ativo" });
+  redirect(`/painel/ministerios/${data.id}`);
 }
 
 export async function salvarFuncao(fd: FormData) {

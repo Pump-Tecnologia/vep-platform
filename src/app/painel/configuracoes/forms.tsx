@@ -100,7 +100,7 @@ export function FormPerfil({ org, perfil }: { org: string; perfil?: { id: string
   );
 }
 
-export function FormIgreja({ igreja }: { igreja?: { id: string; nome: string; cidade: string | null; uf: string | null } }) {
+export function FormIgreja({ igreja }: { igreja?: { id: string; nome: string; cidade: string | null; uf: string | null; endereco: string | null; pix_chave: string | null; pix_nome: string | null; youtube_url: string | null; instagram_url: string | null } }) {
   const [r, acao, enviando] = useFormulario(salvarIgreja, !igreja);
   return (
     <form onSubmit={acao} className="flex flex-col gap-2">
@@ -110,6 +110,13 @@ export function FormIgreja({ igreja }: { igreja?: { id: string; nome: string; ci
         <input name="cidade" defaultValue={igreja?.cidade ?? ""} placeholder="Cidade" className={campo} aria-label="Cidade" />
         <input name="uf" maxLength={2} defaultValue={igreja?.uf ?? ""} placeholder="UF" className={campo} aria-label="UF" />
         <Acao disabled={enviando} icone={igreja ? "salvar" : "mais"} rotulo={igreja ? "Salvar" : "Criar igreja"} tom={igreja ? "suave" : "cheio"} />
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <input name="endereco" maxLength={200} defaultValue={igreja?.endereco ?? ""} placeholder="Endereço" className={`${campo} sm:col-span-2`} aria-label="Endereço" />
+        <input name="pix_chave" maxLength={140} defaultValue={igreja?.pix_chave ?? ""} placeholder="Chave PIX" className={campo} aria-label="Chave PIX" />
+        <input name="pix_nome" maxLength={120} defaultValue={igreja?.pix_nome ?? ""} placeholder="Nome no PIX" className={campo} aria-label="Nome no PIX" />
+        <input name="youtube_url" type="url" maxLength={300} defaultValue={igreja?.youtube_url ?? ""} placeholder="Link do YouTube" className={campo} aria-label="Link do YouTube" />
+        <input name="instagram_url" type="url" maxLength={300} defaultValue={igreja?.instagram_url ?? ""} placeholder="Link do Instagram" className={campo} aria-label="Link do Instagram" />
       </div>
       <Retorno r={r} />
     </form>

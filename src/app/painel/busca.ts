@@ -9,7 +9,7 @@ import { acessoPainel, igrejasFiltradas } from "@/lib/painel";
 import { termoSeguro } from "@/lib/pessoas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
-export type Achado = { espaco: EspacoId | "evento"; nome: string; detalhe?: string; href: string };
+export type Achado = { espaco: EspacoId | "evento"; nome: string; detalhe?: string; href: string; cor?: string | null; icone?: string | null };
 
 const POR_FRENTE = 5;
 
@@ -26,8 +26,8 @@ export async function buscarTudo(q: string): Promise<Achado[]> {
 
   const listas = await Promise.all([
     areas.has("eventos") ? (async () => {
-      const { data } = await db.from("eventos").select("id, nome, inicio").in("igreja_id", await igrejasFiltradas(u, ["eventos.ver", "eventos.editar", "eventos.vender", "eventos.checkin"])).ilike("nome", como).order("inicio", { ascending: false }).limit(POR_FRENTE);
-      return (data ?? []).map((e): Achado => ({ espaco: "evento", nome: e.nome, detalhe: dataBR(e.inicio), href: `/painel/eventos/${e.id}` }));
+      const { data } = await db.from("eventos").select("id, nome, inicio, cor, icone").in("igreja_id", await igrejasFiltradas(u, ["eventos.ver", "eventos.editar", "eventos.vender", "eventos.checkin"])).ilike("nome", como).order("inicio", { ascending: false }).limit(POR_FRENTE);
+      return (data ?? []).map((e): Achado => ({ espaco: "evento", nome: e.nome, detalhe: dataBR(e.inicio), cor: e.cor, icone: e.icone, href: `/painel/eventos/${e.id}` }));
     })() : nada,
     areas.has("pessoas") ? (async () => {
       const filtros = [`nome.ilike.*${termo}*`, digitos.length >= 4 && `telefone.like.*${digitos}*`].filter(Boolean).join(",");

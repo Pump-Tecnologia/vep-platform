@@ -27,6 +27,10 @@ export const MODELOS: Record<string, (d: DadosMensagem) => string> = {
   pagamento_lembrete: (d) =>
     `Oi, ${primeiroNome(d.nome)}! Sua inscrição no ${d.evento} está reservada, falta só o pagamento de ${brl(d.valor_centavos)}. ` +
     `Pra finalizar é só abrir: ${d.link}`,
+  // Botão "Lembrar" da central do evento
+  pagamento_lembrete_manual: (d) =>
+    `Oi, ${primeiroNome(d.nome)}! Passando pra lembrar da sua inscrição no ${d.evento}: falta o pagamento de ${brl(d.valor_centavos)}. ` +
+    `É só abrir: ${d.link}`,
   pagamento_ultimo_aviso: (d) =>
     `${primeiroNome(d.nome)}, sua vaga no ${d.evento} fica reservada só até ${d.expira_em ? dataHora(d.expira_em) : "hoje"}. ` +
     `Depois disso ela volta pra venda. Se o PIX venceu, gere outro pelo link: ${d.link}`,

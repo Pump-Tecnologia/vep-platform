@@ -6,6 +6,7 @@ import { Carregando, Espaco, Faixa, FaixaVazia, ICONE_ESPACO } from "@/component
 import type { Usuario } from "@/lib/auth";
 import { filtroCelulas } from "@/lib/celulas/acesso";
 import { daquiADias, hojeBR } from "@/lib/datas";
+import { corEvento, iconeEvento } from "@/lib/evento-visual";
 import { brl } from "@/lib/format";
 import { ministeriosDoPainel } from "@/lib/ministerios/acesso";
 import { exigirPainel, igrejasDoPainel, igrejasFiltradas } from "@/lib/painel";
@@ -110,11 +111,11 @@ async function Mosaico() {
   const [eventos, ...numeros] = await Promise.all([areas.has("eventos") ? proximosEventos(u) : [], ...minhas.map((m) => NUMERO[m.area]!(u))]);
   return (
     <div className="mosaico">
-      {eventos.map((e) => (
-        <Link key={e.id} href={`/painel/eventos/${e.id}`} data-espaco="evento" className="largo">
-          <Icone nome="evento" cheio />
+      {eventos.map((e, i) => (
+        <Link key={e.id} href={`/painel/eventos/${e.id}`} data-espaco="evento" style={corEvento(e.cor)} className={i ? "" : "largo"}>
+          <Icone nome={iconeEvento(e.icone)} cheio />
           <strong>{e.dias ? `${e.dias} ${e.dias === 1 ? "dia" : "dias"}` : "É hoje"}</strong>
-          <span>{e.nome}, {e.confirmados} confirmados</span>
+          <span>{e.nome}{e.inscreve && `, ${e.confirmados} confirmados`}</span>
         </Link>
       ))}
       {minhas.map((m, i) => (
