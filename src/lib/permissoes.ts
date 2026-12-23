@@ -11,6 +11,8 @@ export const AREAS = [
     acoes: [
       { id: "ver", nome: "Ver o cadastro" },
       { id: "editar", nome: "Cadastrar e editar" },
+      { id: "avisar", nome: "Mandar avisos pra igreja" },
+      { id: "cuidar", nome: "Ver e atender pedidos de oração, conversa, batismo e visita" },
     ],
   },
   {
