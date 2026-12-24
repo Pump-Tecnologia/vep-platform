@@ -16,8 +16,9 @@ export interface ConfigTela {
     slug: string;
     descricao: string | null;
     local: string | null;
-    inicio: string;
-    fim: string;
+    /** Vazio = data ainda não definida. */
+    inicio: string | null;
+    fim: string | null;
     status: "rascunho" | "publicado" | "encerrado" | "cancelado";
     max_parcelas: number;
     idade_maioridade: number;
@@ -326,7 +327,7 @@ export function EventoEditor({
             setC((x) => {
               const ultimo = x.lotes.at(-1);
               const inicio = ultimo?.fim ?? new Date().toISOString();
-              return { ...x, lotes: [...x.lotes, { nome: `${x.lotes.length + 1}º lote`, inicio, fim: x.evento.inicio, vagas: null, precos: {} }] };
+              return { ...x, lotes: [...x.lotes, { nome: `${x.lotes.length + 1}º lote`, inicio, fim: x.evento.inicio ?? "", vagas: null, precos: {} }] };
             })
           } icone="mais" rotulo="Adicionar lote" tom="suave" />
       </section>

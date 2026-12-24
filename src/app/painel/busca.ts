@@ -27,7 +27,7 @@ export async function buscarTudo(q: string): Promise<Achado[]> {
   const listas = await Promise.all([
     areas.has("eventos") ? (async () => {
       const { data } = await db.from("eventos").select("id, nome, inicio, cor, icone").in("igreja_id", await igrejasFiltradas(u, ["eventos.ver", "eventos.editar", "eventos.vender", "eventos.checkin"])).ilike("nome", como).order("inicio", { ascending: false }).limit(POR_FRENTE);
-      return (data ?? []).map((e): Achado => ({ espaco: "evento", nome: e.nome, detalhe: dataBR(e.inicio), cor: e.cor, icone: e.icone, href: `/painel/eventos/${e.id}` }));
+      return (data ?? []).map((e): Achado => ({ espaco: "evento", nome: e.nome, detalhe: e.inicio ? dataBR(e.inicio) : "data a definir", cor: e.cor, icone: e.icone, href: `/painel/eventos/${e.id}` }));
     })() : nada,
     areas.has("pessoas") ? (async () => {
       const filtros = [`nome.ilike.*${termo}*`, digitos.length >= 4 && `telefone.like.*${digitos}*`].filter(Boolean).join(",");

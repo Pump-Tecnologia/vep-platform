@@ -1,3 +1,5 @@
+import { diaDe } from "@/lib/datas";
+
 export const brl = (centavos: number) =>
   (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -11,6 +13,8 @@ export const decimal = (n: number | null) => (n == null ? "–" : Number(n).toLo
 
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 /** "6 a 9 de fev 2027", "30 de set a 3 de out 2027". Recebe AAAA-MM-DD. */
+/** Datas de um evento no painel. */
+export const periodoDoEvento = (e: { inicio: string | null; fim: string | null }) => (e.inicio && e.fim ? periodo(diaDe(e.inicio), diaDe(e.fim)) : "data a definir");
 export function periodo(de: string, ate: string) {
   const [a, m, d] = de.split("-").map(Number);
   const [a2, m2, d2] = ate.split("-").map(Number);

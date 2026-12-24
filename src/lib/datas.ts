@@ -14,3 +14,8 @@ export const horaDe = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR",
 export const diaPorExtenso = (dia: string) => new Date(`${dia}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSO });
 /** Instante de um dia e hora digitados na tela. */
 export const instante = (dia: string, hora: string) => `${dia}T${hora}:00-03:00`;
+
+/** Evento sem data definida (inicio e fim vazios) nunca passou, a não ser que a equipe tenha encerrado. */
+export const eventoPassou = (e: { fim: string | null; status?: string }, agora: number) => (e.fim ? Date.parse(e.fim) <= agora : e.status === "encerrado");
+/** Dia que vale pra contar a idade no evento. Sem data definida, hoje. */
+export const refIdade = (inicio: string | null) => (inicio ? new Date(inicio) : new Date());

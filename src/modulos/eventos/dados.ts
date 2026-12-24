@@ -15,12 +15,14 @@ export async function informacoesDo(eventoId: string): Promise<Info[]> {
 }
 
 /** Dias do evento, mais algum dia que tenha item fora dele (montagem, por exemplo). */
-export function diasDo(evento: { inicio: string; fim: string }, itens: ItemProgramacao[]) {
+export function diasDo(evento: { inicio: string | null; fim: string | null }, itens: ItemProgramacao[]) {
   const dias = new Set(itens.map((i) => i.dia));
-  const ultimo = diaDe(evento.fim);
-  for (let d = diaDe(evento.inicio), n = 0; d <= ultimo && n < 60; n++) {
-    dias.add(d);
-    d = new Date(Date.parse(`${d}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+  if (evento.inicio && evento.fim) {
+    const ultimo = diaDe(evento.fim);
+    for (let d = diaDe(evento.inicio), n = 0; d <= ultimo && n < 60; n++) {
+      dias.add(d);
+      d = new Date(Date.parse(`${d}T12:00:00Z`) + 864e5).toISOString().slice(0, 10);
+    }
   }
   return [...dias].sort().map((dia) => ({ dia, nome: diaPorExtenso(dia) }));
 }

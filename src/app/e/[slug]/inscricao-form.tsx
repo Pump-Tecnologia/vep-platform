@@ -1,5 +1,6 @@
 "use client";
 
+import { refIdade } from "@/lib/datas";
 import { Acao } from "@/components/acao";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import { brl } from "@/lib/format";
 
 export interface OpcoesEvento {
   slug: string;
-  inicio: string;
+  inicio: string | null;
   maxParcelas: number;
   idadeMaioridade: number;
   exigeAutorizacao: boolean;
@@ -90,7 +91,7 @@ export function InscricaoForm({
   conta?: ContaInscricao;
 }) {
   const router = useRouter();
-  const inicio = useMemo(() => new Date(opcoes.inicio), [opcoes.inicio]);
+  const inicio = useMemo(() => refIdade(opcoes.inicio), [opcoes.inicio]);
   const [comprador, setComprador] = useState({ nome: conta?.eu.nome ?? "", cpf: conta?.eu.cpf ?? "", telefone: conta?.eu.telefone ?? "", email: conta?.eu.email ?? "" });
   const [euVou, setEuVou] = useState(!conta?.jaVou);
   const [parts, setParts] = useState<Participante[]>(conta?.jaVou ? [] : [conta ? daConta(conta.eu) : vazio()]);

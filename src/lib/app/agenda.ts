@@ -70,7 +70,7 @@ export const agendaDaPessoa = cache(async (pessoaId: string, dias = 45): Promise
     itens.push({ chave: `culto:${c.titulo}|${c.inicio}`, inicio: c.inicio, fim: c.fim, titulo: c.titulo, sobre: c.local ?? undefined, area: "igreja" });
   }
   for (const e of eventos) {
-    if (e.inicio > ate || e.fim < de) continue;
+    if (!e.inicio || !e.fim || e.inicio > ate || e.fim < de) continue;
     itens.push({ chave: `evento:${e.id}`, inicio: e.inicio, fim: e.fim, titulo: e.nome, sobre: e.local ?? undefined, area: "evento", cor: e.cor, href: `/app/eventos/${e.id}`, longo: Date.parse(e.fim) - Date.parse(e.inicio) > 20 * 36e5 });
   }
   const minha = celula?.celulas as unknown as { nome: string; bairro: string | null } | undefined;

@@ -11,6 +11,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const centavos = z.number().int().min(0).max(100_000_00);
 const dataHora = z.iso.datetime({ offset: true, error: "Confira as datas" });
+const dataOpcional = z.preprocess((v) => v || null, dataHora.nullable());
 
 export const configSchema = z
   .object({
@@ -25,8 +26,9 @@ export const configSchema = z
         .regex(/^[a-z0-9-]+$/, "Use só letras minúsculas, números e hífen"),
       descricao: z.string().trim().max(4000).nullish(),
       local: z.string().trim().max(200).nullish(),
-      inicio: dataHora,
-      fim: dataHora,
+      /** As duas vazias = data ainda não definida. */
+      inicio: dataOpcional,
+      fim: dataOpcional,
       status: z.enum(["rascunho", "publicado", "encerrado", "cancelado"]),
       max_parcelas: z.number().int().min(1).max(21),
       idade_maioridade: z.number().int().min(0).max(21),
@@ -73,7 +75,11 @@ export const configSchema = z
     ),
   })
   .superRefine((c, ctx) => {
-    if (Date.parse(c.evento.fim) <= Date.parse(c.evento.inicio))
+    const { inicio, fim } = c.evento;
+    if (!inicio !== !fim) ctx.addIssue({ code: "custom", message: "Preencha início e fim, ou deixe os dois vazios", path: ["evento", "fim"] });
+    if (!inicio && c.onibus.some((o) => o.saida_em))
+      ctx.addIssue({ code: "custom", message: "Sem a data do evento, deixe a saída dos ônibus sem horário", path: ["onibus"] });
+    if (inicio && fim && Date.parse(fim) <= Date.parse(inicio))
       ctx.addIssue({ code: "custom", message: "O fim do evento precisa ser depois do início", path: ["evento", "fim"] });
     c.tipos.forEach((t, i) => {
       if (t.idade_min != null && t.idade_max != null && t.idade_min > t.idade_max)
@@ -186,6 +192,10 @@ export async function salvarConfig(c: ConfigEvento, eventoId?: string) {
     if (!c.evento.tem_inscricao) {
       const { count } = await db.from("inscricoes").select("id", { count: "exact", head: true }).eq("evento_id", eventoId);
       if (count) throw new ConfigError("Esse evento já tem inscrições.");
+    }
+    if (!c.evento.inicio) {
+      const { count } = await db.from("evento_programacao").select("id", { count: "exact", head: true }).eq("evento_id", eventoId);
+      if (count) throw new ConfigError("Esse evento já tem cronograma com data. Apague os itens antes de tirar a data.");
     }
     if (atual?.igreja_id !== c.evento.igreja_id) throw new ConfigError("Não dá para mudar o evento de igreja.");
     const fora = <T extends { id: string }>(atuais: T[] | null, novos: { id?: string | null }[]) =>

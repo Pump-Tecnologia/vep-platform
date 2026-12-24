@@ -1,4 +1,5 @@
 import "server-only";
+import { refIdade } from "@/lib/datas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export interface ItemRoster {
@@ -34,7 +35,7 @@ function idadeEm(nasc: string, ref: Date) {
 export async function rosterDoEvento(eventoId: string): Promise<ItemRoster[]> {
   const db = supabaseAdmin();
   const { data: evento } = await db.from("eventos").select("inicio, idade_maioridade").eq("id", eventoId).single();
-  const ref = new Date(evento!.inicio);
+  const ref = refIdade(evento!.inicio);
 
   const itens: ItemRoster[] = [];
   const PAGINA = 1000;

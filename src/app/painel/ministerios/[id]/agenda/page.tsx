@@ -46,7 +46,7 @@ async function Painel({ params }: { params: Promise<{ id: string }> }) {
     q,
     db.from("ministerio_funcoes").select("vagas_padrao").eq("ministerio_id", id).eq("ativa", true),
     lider
-      ? db.from("eventos").select("id, nome").eq("igreja_id", m.igreja_id).neq("status", "cancelado").gte("fim", agoraIso())
+      ? db.from("eventos").select("id, nome").eq("igreja_id", m.igreja_id).neq("status", "cancelado").or(`fim.is.null,fim.gte.${agoraIso()}`)
       : Promise.resolve({ data: [] as { id: string; nome: string }[] }),
   ]);
   const vagas = (funcoes ?? []).reduce((s, f) => s + f.vagas_padrao, 0);

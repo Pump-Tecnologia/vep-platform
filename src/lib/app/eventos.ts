@@ -1,11 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { dependentes, minhasIgrejas } from "@/lib/app/membro";
+import { refIdade } from "@/lib/datas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export interface EventoApp {
-  id: string; igreja_id: string; slug: string; nome: string; descricao: string | null; local: string | null; inicio: string; fim: string; status: string; capa_url: string | null;
+  id: string; igreja_id: string; slug: string; nome: string; descricao: string | null; local: string | null; status: string; capa_url: string | null;
   tem_onibus: boolean; tem_hospedagem: boolean; alojamentos: ("quarto" | "barraca")[]; max_parcelas: number; idade_maioridade: number; exige_autorizacao_menor: boolean;
+  /** null = data ainda não definida no painel. As duas juntas. */
+  inicio: string | null; fim: string | null;
   /** Vêm da central do evento no painel. */
   cor?: string | null; icone?: string | null; alcance?: "igreja" | "organizacao"; tem_inscricao?: boolean;
 }
@@ -36,7 +39,7 @@ export const meusIngressos = cache(async (pessoaId: string, eventoId?: string): 
   type L = {
     id: string; codigo: string; status: "pendente" | "confirmada"; pessoa_id: string; pedido_id: string; evento_id: string; valor_centavos: number; pessoas: { nome: string; data_nascimento: string | null }; tipos_ingresso: { nome: string };
     alojamento: Ingresso["alojamento"]; quartos: Ingresso["quarto"]; onibus: { nome: string; saida_em: string | null; local_saida: string | null; cidade_saida: string } | null;
-    eventos: { inicio: string; idade_maioridade: number; exige_autorizacao_menor: boolean }; autorizacoes_menor: unknown; checkins: { ponto: string }[];
+    eventos: { inicio: string | null; idade_maioridade: number; exige_autorizacao_menor: boolean }; autorizacoes_menor: unknown; checkins: { ponto: string }[];
   };
   const linhas = new Map(([...(a.data ?? []), ...(b.data ?? [])] as unknown as L[]).map((i) => [i.id, i]));
   return [...linhas.values()].map((i) => {
@@ -46,7 +49,7 @@ export const meusIngressos = cache(async (pessoaId: string, eventoId?: string): 
     return {
       id: i.id, codigo: i.codigo, status: i.status, pessoa_id: i.pessoa_id, nome: i.pessoas.nome, tipo: i.tipos_ingresso.nome, pedido_id: i.pedido_id, evento_id: i.evento_id, valor_centavos: i.valor_centavos,
       quarto: i.quartos, alojamento: i.alojamento, onibus: i.onibus && { nome: i.onibus.nome, saida_em: i.onibus.saida_em, local: i.onibus.local_saida ?? i.onibus.cidade_saida },
-      menorSemAutorizacao: i.eventos.exige_autorizacao_menor && !!maioridade && maioridade > new Date(i.eventos.inicio) && !temAutorizacao,
+      menorSemAutorizacao: i.eventos.exige_autorizacao_menor && !!maioridade && maioridade > refIdade(i.eventos.inicio) && !temAutorizacao,
       entrou: i.checkins.some((c) => c.ponto === "chegada"),
     };
   }).sort((x, y) => Number(y.pessoa_id === pessoaId) - Number(x.pessoa_id === pessoaId) || x.nome.localeCompare(y.nome));
@@ -58,13 +61,13 @@ export const eventosDoApp = cache(async (pessoaId: string) => {
   const [igrejas, ingressos] = await Promise.all([minhasIgrejas(pessoaId), meusIngressos(pessoaId)]);
   const orgs = [...new Set(igrejas.map((i) => i.organizacao_id))];
   const [{ data: publicados }, { data: comprados }] = await Promise.all([
-    db.from("eventos").select("*, igrejas!inner(organizacao_id)").in("igrejas.organizacao_id", orgs).eq("status", "publicado").gte("fim", new Date().toISOString()),
+    db.from("eventos").select("*, igrejas!inner(organizacao_id)").in("igrejas.organizacao_id", orgs).eq("status", "publicado").or(`fim.is.null,fim.gte.${new Date().toISOString()}`),
     db.from("eventos").select("*").in("id", [...new Set(ingressos.map((i) => i.evento_id))]).in("status", ["publicado", "encerrado"]),
   ]);
   const minhas = new Set(igrejas.map((i) => i.id));
   const visiveis = (publicados ?? []).map(limpos).filter((e) => minhas.has(e.igreja_id) || e.alcance === "organizacao");
   const todos = new Map([...visiveis, ...(comprados ?? []).map(limpos)].map((e) => [e.id, e]));
-  return [...todos.values()].sort((a, b) => a.inicio.localeCompare(b.inicio)).map((e) => ({ ...e, ingressos: ingressos.filter((i) => i.evento_id === e.id) }));
+  return [...todos.values()].sort((a, b) => (a.inicio ?? "9").localeCompare(b.inicio ?? "9")).map((e) => ({ ...e, ingressos: ingressos.filter((i) => i.evento_id === e.id) }));
 });
 
 /** Um evento, se a pessoa pode ver no app. */
@@ -98,8 +101,6 @@ export const modoEvento = cache(async (pessoaId: string): Promise<{ eventoId: st
 
 export interface Lote {
   id: string; nome: string; inicio: string; fim: string; situacao: "atual" | "futuro" | "esgotado" | "encerrado";
-  /** null = sem limite. */
-  restam: number | null;
   precos: { tipo_id: string; nome: string; idade_min: number | null; idade_max: number | null; valor_centavos: number }[];
 }
 
@@ -125,7 +126,8 @@ export const antesDeComprar = cache(async (slug: string) => {
     alojamentos: tem_hospedagem ? (alojamentos as EventoApp["alojamentos"]) : [],
     transporte: tem_onibus,
     saidas: [...new Set(onibus.data!.map((o) => o.cidade_saida))],
-    lotes: (e.tem_inscricao ? lotes.data : []) as Lote[],
+    // o app não mostra quantas vagas restam: o número nem sai do servidor
+    lotes: ((e.tem_inscricao ? lotes.data : []) as (Lote & { restam: number | null })[]).map(({ id, nome, inicio, fim, situacao, precos }): Lote => ({ id, nome, inicio, fim, situacao, precos })),
     ...info,
   };
 });

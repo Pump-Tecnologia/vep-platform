@@ -60,7 +60,7 @@ export const destinosDeAviso = cache(async (u: Usuario): Promise<Destino[]> => {
     ativos(db.from("igrejas").select("id, nome").in("id", igrejasCom(u.permissoes, "pessoas.avisar")).eq("ativa", true).order("nome")),
     ativos(db.from("estruturas").select("id, nome, igreja_id").or(`id.in.${lista(redes)},igreja_id.in.${lista(igrejasCom(u.permissoes, "celulas.editar"))}`).eq("ativa", true).order("nome")),
     celulas ? ativos(db.from("celulas").select("id, nome, igreja_id").or(celulas).eq("status", "ativa").order("nome").limit(1000)) : [],
-    ativos(db.from("eventos").select("id, nome, igreja_id, tem_inscricao").in("igreja_id", igrejasCom(u.permissoes, "eventos.editar")).eq("status", "publicado").gte("fim", new Date(Date.now() - 7 * 864e5).toISOString()).order("inicio")),
+    ativos(db.from("eventos").select("id, nome, igreja_id, tem_inscricao").in("igreja_id", igrejasCom(u.permissoes, "eventos.editar")).eq("status", "publicado").or(`fim.is.null,fim.gte.${new Date(Date.now() - 7 * 864e5).toISOString()}`).order("inicio")),
     ativos(db.from("escola_turmas").select("id, nome, igreja_id").or(`id.in.${lista(ensino)},igreja_id.in.${lista(igrejasCom(u.permissoes, "escola.editar"))}`).eq("encerrada", false).order("nome")),
   ]);
   const de = (alvo: Alvo, publicos: Publico[]) => (x: { id: string; nome: string; igreja_id: string }): Destino => ({ alvo, id: x.id, igrejaId: x.igreja_id, nome: x.nome, publicos });

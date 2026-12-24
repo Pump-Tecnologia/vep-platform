@@ -1,3 +1,4 @@
+import { eventoPassou } from "@/lib/datas";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,7 +29,7 @@ async function Evento({ id }: { id: string }) {
   const e = await eventoDoApp(u.pessoaId, id);
   if (!e) notFound();
   const agora = agoraMs();
-  const passou = Date.parse(e.fim) < agora;
+  const passou = eventoPassou(e, agora);
   const comInscricao = e.tem_inscricao !== false && e.status === "publicado" && !passou;
   const [{ programa, infos }, venda, { count: produtos }] = await Promise.all([
     programaDoEvento(e.id),
@@ -41,7 +42,7 @@ async function Evento({ id }: { id: string }) {
     const p = pendentes.get(i.pedido_id) ?? { nomes: [], valor: 0 };
     pendentes.set(i.pedido_id, { nomes: [...p.nomes, i.nome], valor: p.valor + i.valor_centavos });
   }
-  const dias = diasAte(e.inicio, agora);
+  const dias = e.inicio ? diasAte(e.inicio, agora) : 0;
   const qrs = await Promise.all(confirmados.map((i) => QRCode.toString(i.codigo, { type: "svg", margin: 0, errorCorrectionLevel: "M" })));
   const precos = venda?.lote ? venda.opcoes.tipos.map((t) => t.valor).filter((v): v is number => v != null) : [];
   const levar = infos.filter((i) => i.tipo === "levar");

@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import type { Aba } from "@/components/abas";
 import { Acao } from "@/components/acao";
 import { Espaco, Faixa, FaixaVazia } from "@/components/ui";
-import { diaDe } from "@/lib/datas";
 import { eventoDoPainel } from "@/lib/evento-painel";
-import { periodo } from "@/lib/format";
+import { periodoDoEvento } from "@/lib/format";
 
 /** Tudo do evento num lugar só: central, inscrições, programação, comunicados, logística e a operação do dia. */
 export default function EventoLayout({ children, params }: LayoutProps<"/painel/eventos/[id]">) {
@@ -28,8 +27,8 @@ async function Casca({ params, children }: { params: Promise<{ id: string }>; ch
     inscreve && p("eventos.vender") && { href: `${base}/balcao`, nome: "Balcão" },
     inscreve && p("eventos.checkin") && { href: `${base}/checkin`, nome: "Check-in" },
   ].filter(Boolean) as Aba[];
-  const dias = Math.ceil((Date.parse(evento.inicio) - new Date().getTime()) / 864e5);
-  const sobre = [periodo(diaDe(evento.inicio), diaDe(evento.fim)), dias > 0 && (dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`), evento.local, evento.status !== "publicado" && evento.status].filter(Boolean).join(", ");
+  const dias = !evento.inicio ? 0 : Math.ceil((Date.parse(evento.inicio) - new Date().getTime()) / 864e5);
+  const sobre = [periodoDoEvento(evento), dias > 0 && (dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`), evento.local, evento.status !== "publicado" && evento.status].filter(Boolean).join(", ");
   return (
     <Espaco area="evento" cor={evento.cor}>
       <Faixa titulo={evento.nome} sobre={sobre} abas={abas}>

@@ -19,7 +19,9 @@ export const numeroDoDia = (dia: string) => dia.slice(8);
 export const mesCurto = (dia: string) => meioDia(dia).toLocaleDateString("pt-BR", { timeZone: TZ, month: "short" }).replace(".", "");
 
 /** "6 a 9 de fev" ou "6 de fev" */
-export function periodo(inicio: string, fim: string) {
+/** Vazio enquanto o evento não tem data. */
+export function periodo(inicio: string | null, fim: string | null) {
+  if (!inicio || !fim) return "";
   const [a, b] = [diaDe(inicio), diaDe(fim)];
   const f = (d: string) => meioDia(d).toLocaleDateString("pt-BR", { timeZone: TZ, day: "numeric", month: "short" }).replace(".", "");
   if (a === b) return f(a);

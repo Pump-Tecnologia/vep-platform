@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { refIdade } from "@/lib/datas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { idadeEm } from "@/lib/inscricao";
 import { OperacaoError } from "@/lib/pedidos/operacao";
@@ -67,7 +68,7 @@ export async function ocupacaoDoEvento(eventoId: string) {
       return linhas;
     })(),
   ]);
-  const ref = new Date(evento!.inicio);
+  const ref = refIdade(evento!.inicio);
   const lista: Hospede[] = hospedes.map((h) => ({
     inscricao_id: h.id,
     pedido_id: h.pedido_id,

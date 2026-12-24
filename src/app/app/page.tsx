@@ -1,3 +1,4 @@
+import { eventoPassou } from "@/lib/datas";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Acao } from "@/components/acao";
@@ -34,10 +35,10 @@ async function Topo() {
   const [novas, agenda, eventos] = await Promise.all([naoLidas(u.pessoaId), agendaDaPessoa(u.pessoaId), eventosDoApp(u.pessoaId)]);
   const evento = eventoNoAr(eventos, agora);
   const prox = agenda.find((i) => !i.longo && Date.parse(i.inicio) > agora);
-  const total = evento ? 1 - diasAte(evento.inicio, Date.parse(evento.fim)) : 0;
+  const total = evento?.inicio && evento.fim ? 1 - diasAte(evento.inicio, Date.parse(evento.fim)) : 0;
   const dia = prox && nomeDoDia(diaDe(prox.inicio), agora);
   const sobre = evento
-    ? `${evento.nome}${total > 1 ? `, dia ${1 - diasAte(evento.inicio, agora)} de ${total}` : ""}`
+    ? `${evento.nome}${total > 1 ? `, dia ${1 - diasAte(evento.inicio!, agora)} de ${total}` : ""}`
     : prox && `${dia === "Hoje" || dia === "Amanhã" ? dia : semanaCheia(diaDe(prox.inicio))}, ${horaDe(prox.inicio)}, ${prox.titulo}`;
   return (
     <header className="oi">
@@ -53,7 +54,7 @@ async function Topo() {
 
 /** Evento com ingresso acontecendo agora: a tela inicial vira ele. */
 const eventoNoAr = (eventos: (EventoApp & { ingressos: Ingresso[] })[], agora: number) =>
-  eventos.find((e) => e.ingressos.some((i) => i.status === "confirmada") && diasAte(e.inicio, agora) <= 0 && Date.parse(e.fim) > agora);
+  eventos.find((e) => e.ingressos.some((i) => i.status === "confirmada") && !!e.inicio && diasAte(e.inicio, agora) <= 0 && !eventoPassou(e, agora));
 
 /** O que a pessoa precisa fazer agora, o próximo evento e a semana, juntando todos os módulos. */
 async function Inicio() {
@@ -69,7 +70,7 @@ async function Inicio() {
     db.from("acompanhamentos").select("id", { count: "exact", head: true }).eq("responsavel_id", u.pessoaId).in("status", ["aberto", "em_andamento"]),
     db.rpc("mural", { p_pessoa: u.pessoaId, p_limite: 2 }),
   ]);
-  const futuros = eventos.filter((e) => Date.parse(e.fim) > agora);
+  const futuros = eventos.filter((e) => !eventoPassou(e, agora));
   const evento = eventoNoAr(eventos, agora) ?? futuros.find((e) => e.ingressos.length) ?? futuros[0];
   const noAr = !!evento && evento === eventoNoAr(eventos, agora);
   const { programa } = noAr ? await programaDoEvento(evento.id) : { programa: [] };
@@ -134,6 +135,7 @@ async function Inicio() {
 
 /** Quanto falta pro evento. Durante ele, quantos momentos ainda tem hoje. */
 function Numerao({ e, agora, programa }: { e: EventoApp; agora: number; programa: ItemPrograma[] }) {
+  if (!e.inicio) return null;
   const dias = diasAte(e.inicio, agora);
   const hoje = programa.filter((p) => diaDe(p.inicio) === diaDe(agora) && Date.parse(p.fim ?? p.inicio) >= agora).length;
   return (

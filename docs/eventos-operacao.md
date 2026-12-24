@@ -47,9 +47,16 @@ Régua padrão (tabela `regua_pagamento`, por igreja): lembrete 2h depois do ped
 
 ## Antes da compra e quem comprou
 
-- `antesDeComprar(slug)` (`src/lib/app/eventos.ts`): lotes com preço, situação e vagas que restam, alojamento, cidades de saída, cronograma e infos. Não traz quantidade de ônibus nem de quartos.
+- `antesDeComprar(slug)` (`src/lib/app/eventos.ts`): lotes com preço e situação (sem quantas vagas restam: o app não mostra), alojamento, cidades de saída, cronograma e infos. Não traz quantidade de ônibus nem de quartos.
 - `evento_informacoes.tipo = 'util'`: infos úteis, além de o que levar, regras, contatos e arquivos.
 - `quemComprou()` (`src/lib/evento-compras.ts`): comprou, falta pagar ou não comprou, sem valores. Líder vê a célula dele, supervisão as dela, `eventos.ver` a igreja. Pra própria pessoa, `eventosDoApp()` já traz os ingressos.
+
+## Evento sem data (migração `20270101000201`)
+
+- `eventos.inicio` e `fim` podem ficar vazios, sempre os dois juntos. O evento pode ser publicado e vender assim; a data aparece no app quando for preenchida no painel.
+- Sem data: fica no fim da lista do app, não entra na agenda nem no Modo Evento e não gera lembrete. Só vira passado quando a equipe encerra.
+- Cronograma e horário de ônibus pedem a data antes. Pra tirar a data de um evento, apague o cronograma primeiro.
+- A idade (tipo de ingresso, menor) conta no dia da inscrição enquanto não houver data.
 
 ## Check-in
 
