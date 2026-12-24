@@ -1,7 +1,7 @@
-/** Datas do app, sempre no horário de Brasília. */
+/** Datas do app, no horário de Brasília (célula passa o fuso dela). */
 const TZ = "America/Sao_Paulo";
-export const diaDe = (iso: string | number | Date) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
-export const horaDe = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+export const diaDe = (iso: string | number | Date, fuso = TZ) => new Date(iso).toLocaleDateString("en-CA", { timeZone: fuso });
+export const horaDe = (iso: string, fuso = TZ) => new Date(iso).toLocaleTimeString("pt-BR", { timeZone: fuso, hour: "2-digit", minute: "2-digit" });
 const meioDia = (dia: string) => new Date(`${dia}T12:00:00-03:00`);
 
 /** "Hoje", "Amanhã" ou "sábado, 6 de fev." */
@@ -10,14 +10,18 @@ export function nomeDoDia(dia: string, agora = Date.now()) {
   if (dia === diaDe(agora + 864e5)) return "Amanhã";
   return meioDia(dia).toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "numeric", month: "short" });
 }
+/** "Sábado", sem o "-feira". */
+export const semanaCheia = (dia: string) => { const s = meioDia(dia).toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long" }).split("-")[0]; return s[0].toUpperCase() + s.slice(1); };
+/** "6 de fev" */
+export const diaEMes = (dia: string) => meioDia(dia).toLocaleDateString("pt-BR", { timeZone: TZ, day: "numeric", month: "short" }).replace(".", "");
 export const semanaCurta = (dia: string) => meioDia(dia).toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "short" }).replace(".", "");
 export const numeroDoDia = (dia: string) => dia.slice(8);
 export const mesCurto = (dia: string) => meioDia(dia).toLocaleDateString("pt-BR", { timeZone: TZ, month: "short" }).replace(".", "");
 
-/** "6 a 9 de fev." ou "6 de fev." */
+/** "6 a 9 de fev" ou "6 de fev" */
 export function periodo(inicio: string, fim: string) {
   const [a, b] = [diaDe(inicio), diaDe(fim)];
-  const f = (d: string) => meioDia(d).toLocaleDateString("pt-BR", { timeZone: TZ, day: "numeric", month: "short" });
+  const f = (d: string) => meioDia(d).toLocaleDateString("pt-BR", { timeZone: TZ, day: "numeric", month: "short" }).replace(".", "");
   if (a === b) return f(a);
   return a.slice(0, 7) === b.slice(0, 7) ? `${Number(a.slice(8))} a ${f(b)}` : `${f(a)} a ${f(b)}`;
 }

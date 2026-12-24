@@ -28,7 +28,7 @@ export function ListaGrupos({ grupos }: { grupos: Grupo[] }) {
       <div className="toques">
         {lista.map((g) => (
           <Link key={g.id} href={`/app/equipe/lideres/${g.tipo}/${g.id}`} className="toque" data-espaco={GRUPO[g.tipo].area}>
-            <span className="ladrilho"><Icone nome={GRUPO[g.tipo].icone} cheio /></span>
+            <span className="ladrilho"><Icone nome={GRUPO[g.tipo].icone} /></span>
             <div><strong>{g.nome}</strong><small>{g.lideres.map((l) => l.nome).join(", ") || g.sobre || "\u00a0"}</small></div>
             {g.lideres.length ? <Icone nome="ir" /> : <Situacao s="pendente">Sem líder</Situacao>}
           </Link>

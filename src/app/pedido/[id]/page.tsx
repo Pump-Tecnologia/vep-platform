@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { brl } from "@/lib/format";
 import { AutoRefresh, CopiarPix, NovaCobranca } from "./cliente";
+import "@/app/app/app.css";
 
 export const metadata = { title: "Seu pedido" };
 
@@ -60,14 +61,13 @@ async function Pedido({
     const qrs = await Promise.all(inscricoes.map((i) => QRCode.toDataURL(i.codigo, { margin: 1, width: 320 })));
     return (
       <>
-        <Faixa titulo="Inscrição confirmada" voltar={voltar} sobre={evento} arte="ingresso" />
+        <Faixa titulo="Inscrição confirmada" voltar={voltar} sobre={evento} />
         {inscricoes.map((i, k) => (
-          <div key={i.id} className="flex flex-col items-center gap-2 rounded-xl superficie p-4">
+          <article key={i.id} className="ingresso !flex-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrs[k]} alt={`QR code de ${i.pessoas.nome}`} width={240} height={240} />
-            <p className="text-lg font-semibold">{i.pessoas.nome}</p>
-            <p className="text-sm text-suave">{i.tipos_ingresso.nome}</p>
-          </div>
+            <div className="qr"><img src={qrs[k]} alt={`QR code de ${i.pessoas.nome}`} width={248} height={248} className="h-full w-full" /></div>
+            <div className="quem"><div><small>{i.tipos_ingresso.nome}</small><strong>{i.pessoas.nome}</strong></div></div>
+          </article>
         ))}
         {novaVenda}
       </>
@@ -83,14 +83,14 @@ async function Pedido({
   return (
     <>
       <AutoRefresh segundos={5} />
-      <Faixa titulo={brl(pedido.valor_centavos)} voltar={voltar} sobre={`${evento}, ${inscricoes.length} ${inscricoes.length === 1 ? "participante" : "participantes"}`} arte="ingresso" />
+      <Faixa titulo={brl(pedido.valor_centavos)} voltar={voltar} sobre={`${evento}, ${inscricoes.length} ${inscricoes.length === 1 ? "participante" : "participantes"}`} />
       {pedido.expira_em && (
         <p className="text-sm text-suave">
           Reservado até{" "}
           {new Date(pedido.expira_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}.
         </p>
       )}
-      {!cobrancaValida && <p className="rounded-xl bg-atencao-leve p-3 text-atencao">A cobrança venceu</p>}
+      {!cobrancaValida && <p className="text-atencao">A cobrança venceu</p>}
       {cobrancaValida && pagamento?.forma === "PIX" && pagamento.pix_qr_base64 && (
         <div className="flex flex-col items-center gap-3 rounded-xl superficie p-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}

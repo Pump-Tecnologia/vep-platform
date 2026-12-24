@@ -27,7 +27,7 @@ export function CartaoPedido({ p }: { p: P }) {
     <form onSubmit={enviar} className="superficie flex flex-col gap-3 rounded-xl p-4">
       <input type="hidden" name="id" value={p.id} />
       <div className="flex items-center gap-3">
-        <span className="ladrilho"><Icone nome={TIPO_PEDIDO[p.tipo].icone} cheio /></span>
+        <span className="ladrilho"><Icone nome={TIPO_PEDIDO[p.tipo].icone} /></span>
         <div className="min-w-0 flex-1"><p className="font-semibold">{p.nome}</p><p className="text-sm text-suave">{p.tipo === "servir" ? p.ministerio : TIPO_PEDIDO[p.tipo].nome}, {p.ha}</p></div>
         {p.com && <Situacao s="em_andamento">{p.com === "mim" ? "Com você" : `Com ${p.com.split(" ")[0]}`}</Situacao>}
       </div>

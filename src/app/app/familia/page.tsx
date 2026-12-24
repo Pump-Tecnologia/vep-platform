@@ -16,7 +16,7 @@ async function Familia() {
   const lista = await dependentes(u.pessoaId);
   return (
     <Tela area="pessoas">
-      <Cabecalho titulo="Família" arte="familia" voltar="/app/mais" />
+      <Cabecalho titulo="Família" voltar="/app/mais" />
       {lista.map((d) => <FormDependente key={d.id} d={d} />)}
       <FormDependente key={`novo-${lista.length}`} aberto={!lista.length} />
     </Tela>

@@ -1,12 +1,14 @@
 import { Acao } from "@/components/acao";
+import { Avatar } from "@/components/avatar";
+import { Icone } from "@/components/icone";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Cabecalho, Carregando, Cartao, Vazio } from "@/components/ui";
+import { Cabecalho, Carregando, Vazio } from "@/components/ui";
 import { exigirLogin } from "@/lib/auth";
 import { celulasLideradas } from "@/lib/celulas/acesso";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { quando } from "@/modulos/celulas/ui";
+import { diaDe, diaEMes, horaDe, semanaCheia } from "@/lib/app/datas";
 
 export const metadata = { title: "Minha célula" };
 
@@ -41,25 +43,28 @@ async function MinhaCelula() {
   ]);
   return (
     <>
-      <Cabecalho titulo={c.nome} arte="celulas" />
-      <Cartao>
-        <p className="font-medium">{proximo ? `Próximo encontro: ${quando(proximo.inicio, c.fuso)}` : "Nenhum encontro agendado"}</p>
-        <p className="text-sm text-suave">{[c.bairro, c.cidade].filter(Boolean).join(", ")}</p>
+      <Cabecalho titulo={c.nome} sobre={[c.bairro, c.cidade].filter(Boolean).join(", ")} />
+      {proximo ? (
+        <div className="numerao"><strong className="menor">{horaDe(proximo.inicio, c.fuso)}</strong><span>{semanaCheia(diaDe(proximo.inicio, c.fuso)).toLowerCase()}<br />{diaEMes(diaDe(proximo.inicio, c.fuso))}</span></div>
+      ) : <p className="text-suave">Nenhum encontro agendado</p>}
+      <div className="pilulas-app">
         {proximo?.estudo_id && (
-          <Link href={`/app/estudos/${proximo.estudo_id}`} className="mt-2 inline-block text-sm">
-            Estudo: {(proximo.estudos as unknown as { titulo: string } | null)?.titulo}
+          <Link href={`/app/estudos/${proximo.estudo_id}`} className="pilula preta">
+            <span><strong>{(proximo.estudos as unknown as { titulo: string } | null)?.titulo}</strong><small>Estudo da semana</small></span>
+            <span><Icone nome="estudos" /></span>
           </Link>
         )}
-      </Cartao>
-      {(lideres ?? []).map((l, i) => {
-        const x = l.pessoas as unknown as { nome: string; telefone: string | null };
-        return (
-          <Cartao key={i} className="flex items-center justify-between">
-            <span><span className="block text-xs text-suave">Líder</span>{x.nome}</span>
-            {x.telefone && <Acao href={`https://wa.me/55${x.telefone}`} externo icone="whatsapp" rotulo="Chamar no WhatsApp" tom="suave" />}
-          </Cartao>
-        );
-      })}
+        {(lideres ?? []).map((l, i) => {
+          const x = l.pessoas as unknown as { nome: string; telefone: string | null };
+          return (
+            <div key={i} className="toque">
+              <Avatar nome={x.nome} />
+              <div><strong>{x.nome}</strong><small>Líder</small></div>
+              {x.telefone && <Acao href={`https://wa.me/55${x.telefone}`} externo icone="whatsapp" rotulo="Chamar no WhatsApp" tom="suave" />}
+            </div>
+          );
+        })}
+      </div>
     </>
   );
 }

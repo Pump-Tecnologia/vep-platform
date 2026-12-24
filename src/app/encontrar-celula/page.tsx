@@ -3,6 +3,7 @@ import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { Participar } from "./participar";
+import "@/app/app/app.css";
 
 export const metadata = { title: "Encontre uma célula" };
 
@@ -12,7 +13,7 @@ const campo = "campo";
 export default function EncontrarPage({ searchParams }: PageProps<"/encontrar-celula">) {
   return (
     <Espaco area="celulas" estreito>
-      <Faixa titulo="Encontre uma célula" arte="celulas" />
+      <Faixa titulo="Encontre uma célula" />
       <Suspense fallback={<Carregando />}>
         <Busca searchParams={searchParams} />
       </Suspense>
@@ -83,7 +84,7 @@ async function Busca({ searchParams }: Pick<PageProps<"/encontrar-celula">, "sea
         </select>
         <input name="idade" type="number" min={0} max={120} defaultValue={idade ?? ""} placeholder="Sua idade" className={campo} />
         <input name="local" defaultValue={local} placeholder="Bairro ou cidade" className={campo} />
-        <Acao icone="buscar" rotulo="Buscar" />
+        <Acao icone="buscar" rotulo="Buscar" className="col-span-2 !w-full" />
       </form>
 
       {atual && celulas.length === 0 && <p className="text-suave">Nenhuma célula com esses filtros.</p>}
@@ -91,24 +92,13 @@ async function Busca({ searchParams }: Pick<PageProps<"/encontrar-celula">, "sea
         {celulas.map((c) => {
           const onde = [c.bairro, c.cidade].filter(Boolean).join(", ");
           return (
-            <li key={c.id} className="flex flex-col gap-2 rounded-xl superficie p-4">
-              <div className="flex items-center justify-between">
-                <span className="font-medium">{c.nome}</span>
-                <span className="text-xs text-suave">
-                  {c.sexo === "M" ? "Masculina" : c.sexo === "F" ? "Feminina" : "Mista"}
-                  {(c.idade_min != null || c.idade_max != null) && ` · ${c.idade_min ?? 0}${c.idade_max != null ? `–${c.idade_max}` : "+"} anos`}
-                </span>
-              </div>
-              <p className="text-sm text-suave">
-                {DIAS[c.dia_semana]}, {c.horario.slice(0, 5)}
-                {onde && (
-                  <>
-                    {" · "}
-                    <a className="font-medium text-cor" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(onde)}`}>
-                      {onde}
-                    </a>
-                  </>
-                )}
+            <li key={c.id} className="recado relative">
+              <h3 className="pr-14">{c.nome}</h3>
+              <p>{DIAS[c.dia_semana]}, {c.horario.slice(0, 5)}</p>
+              <p className="pr-14 text-sm text-suave">
+                {c.sexo === "M" ? "Masculina" : c.sexo === "F" ? "Feminina" : "Mista"}
+                {(c.idade_min != null || c.idade_max != null) && `, ${c.idade_min ?? 0}${c.idade_max != null ? ` a ${c.idade_max}` : "+"} anos`}
+                {onde && <>, <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(onde)}`}>{onde}</a></>}
               </p>
               <Participar celulaId={c.id} />
             </li>

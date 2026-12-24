@@ -2,11 +2,12 @@ import { Espaco, Faixa, FaixaVazia } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { agoraMs, diasAte } from "@/lib/app/datas";
 import { diaDe } from "@/lib/datas";
-import { iconeEvento } from "@/lib/evento-visual";
 import { brl, dataBR, periodo } from "@/lib/format";
 import { InscricaoForm } from "./inscricao-form";
 import { opcoesDoEvento } from "@/lib/evento-opcoes";
+import "@/app/app/app.css";
 
 export default function EventoPage({ params }: PageProps<"/e/[slug]">) {
   return (
@@ -34,18 +35,20 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
 
   const { lote, opcoes } = await opcoesDoEvento({ ...evento, slug });
 
+  const dias = diasAte(evento.inicio, agoraMs());
   const aberto = evento.status === "publicado" && evento.tem_inscricao && !!lote;
 
   return (
     <Espaco area="evento" cor={evento.cor} estreito>
-      <Faixa titulo={evento.nome} sobre={[periodo(diaDe(evento.inicio), diaDe(evento.fim)), evento.local].filter(Boolean).join(", ")} arte={iconeEvento(evento.icone)} />
-      {evento.descricao && <p className="text-lg">{evento.descricao}</p>}
+      <Faixa titulo={evento.nome} sobre={[periodo(diaDe(evento.inicio), diaDe(evento.fim)), evento.local].filter(Boolean).join(", ")} />
+      {dias > 0 && <div className="numerao"><strong>{dias}</strong><span>{dias === 1 ? "dia pra" : "dias pra"}<br />começar</span></div>}
+      {evento.descricao && <p>{evento.descricao}</p>}
 
       {aberto ? (
         <>
           <section className="rounded-xl superficie p-4">
             <p className="text-sm font-medium text-suave">
-              {lote!.nome} · até {dataBR(lote!.fim)}
+              {lote!.nome}, até {dataBR(lote!.fim)}
             </p>
             <ul className="mt-2 flex flex-col gap-1">
               {opcoes.tipos.map((t) => (

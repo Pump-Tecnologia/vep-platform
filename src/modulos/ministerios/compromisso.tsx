@@ -1,5 +1,6 @@
 import { Acao } from "@/components/acao";
 import { AcaoSegura } from "@/components/acao-segura";
+import { Avatar } from "@/components/avatar";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -18,7 +19,7 @@ import {
   removerRepertorio,
   sugerirEscala,
 } from "./acoes";
-import { Cabecalho, Cartao, Selo, campo, quando, rotulo } from "./ui";
+import { Cabecalho, Cartao, Estado, Selo, campo, quando, rotulo } from "./ui";
 
 type Pessoa = { nome: string };
 
@@ -92,6 +93,8 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
     (e) => e.pessoa_id === u.pessoaId && e.status !== "recusado" && /^ministr/i.test(funcoes?.find((f) => f.id === e.funcao_id)?.nome ?? ""),
   );
 
+  const lista = (funcoes ?? []).flatMap((f) => (escalas ?? []).filter((e) => e.funcao_id === f.id).map((e) => ({ ...e, funcao: f.nome })));
+
   return (
     <>
       <Cabecalho titulo={c.titulo} sobre={`${quando(c.inicio)}${c.local ? `, ${c.local}` : ""}`} voltar={painel ? `/painel/ministerios/${c.ministerio_id}` : "/app/escala"}>
@@ -106,9 +109,8 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
         )}
       </Cabecalho>
       <p className="text-suave">
-        {rotulo(c.tipo)}{!painel && ` · ${min.nome}`}
-        {c.eventos && ` · ${(c.eventos as unknown as { nome: string }).nome}`}
-        {c.cancelado && <b className="text-erro"> · CANCELADO</b>}
+        {[rotulo(c.tipo), !painel && min.nome, (c.eventos as unknown as { nome: string } | null)?.nome].filter(Boolean).join(", ")}
+        {c.cancelado && <b className="text-erro"> Cancelado</b>}
       </p>
 
       {ensaio && c.ensaio_para_id && (
@@ -118,7 +120,26 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
       )}
 
       {/* ---------------- Escala ---------------- */}
-      {!ensaio && (
+      {!ensaio && !painel && (
+        <section className="bloco-app">
+          <h2>Escala</h2>
+          {escalaVisivel ? (
+            <ul className="linhas">
+              {lista.map((e) => (
+                <li key={e.id} className="!py-1.5">
+                  <Avatar nome={(e.pessoas as unknown as Pessoa).nome} />
+                  <div className={`min-w-0 flex-1 ${e.status === "recusado" ? "opacity-50" : ""}`}>
+                    <strong className="block">{(e.pessoas as unknown as Pessoa).nome}</strong>
+                    <span className="text-sm text-suave">{e.funcao}</span>
+                  </div>
+                  <Estado s={e.status} />
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-suave">Ainda não saiu</p>}
+        </section>
+      )}
+      {!ensaio && painel && (
         <Cartao>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="flex-1 font-semibold">Escala</h2>
@@ -137,7 +158,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
                   <li key={f.id}>
                     <div className="text-sm font-medium text-suave">
                       {f.nome}
-                      {lider && ativos < f.vagas_padrao && <span className="text-atencao"> · falta {f.vagas_padrao - ativos}</span>}
+                      {lider && ativos < f.vagas_padrao && <span className="text-atencao"> falta {f.vagas_padrao - ativos}</span>}
                     </div>
                     {aqui.map((e) => (
                       <div key={e.id} className="flex items-center justify-between gap-2 py-1">
@@ -263,28 +284,19 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
         {(itens ?? []).map((i) => {
           const m = i.musicas as unknown as { titulo: string; artista: string | null; bpm: number | null; link_cifra: string | null; link_video: string | null };
           return (
-            <li key={i.id} className="flex items-start justify-between gap-2">
+            <li key={i.id} className="flex items-center justify-between gap-2">
               <span>
                 <span className="font-medium">
                   {i.ordem}. {m.titulo}
                 </span>{" "}
                 {i.tom && <span className="rounded bg-cor-leve px-1.5 text-sm font-semibold">{i.tom}</span>}
                 <span className="block text-xs text-suave">
-                  {[m.artista, m.bpm && `${m.bpm} bpm`, (i.ministro as unknown as Pessoa | null)?.nome].filter(Boolean).join(" · ")}
-                  {m.link_cifra && (
-                    <>
-                      {" · "}
-                      <a href={m.link_cifra} target="_blank" rel="noopener noreferrer" className="font-semibold text-cor">cifra</a>
-                    </>
-                  )}
-                  {m.link_video && (
-                    <>
-                      {" · "}
-                      <a href={m.link_video} target="_blank" rel="noopener noreferrer" className="font-semibold text-cor">vídeo</a>
-                    </>
-                  )}
+                  {[m.artista, m.bpm && `${m.bpm} bpm`, (i.ministro as unknown as Pessoa | null)?.nome].filter(Boolean).join(", ")}
                 </span>
               </span>
+              <span className="flex gap-1">
+              {m.link_cifra && <Acao href={m.link_cifra} externo icone="texto" rotulo="Abrir cifra" tom="suave" />}
+              {m.link_video && <Acao href={m.link_video} externo icone="video" rotulo="Abrir vídeo" tom="suave" />}
               {podeEditar && (
                 <form action={removerRepertorio}>
                   <input type="hidden" name="compromissoId" value={props.compromissoId} />
@@ -292,6 +304,7 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
                   <Acao icone="fechar" rotulo="Remover" tom="perigo" />
                 </form>
               )}
+              </span>
             </li>
           );
         })}
@@ -305,7 +318,7 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
               {(musicas ?? []).map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.titulo}
-                  {m.artista ? ` · ${m.artista}` : ""}
+                  {m.artista ? `, ${m.artista}` : ""}
                 </option>
               ))}
             </select>

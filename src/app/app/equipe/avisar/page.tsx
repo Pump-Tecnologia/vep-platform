@@ -24,7 +24,7 @@ async function Avisar() {
   const agora = agoraMs();
   return (
     <Tela area="igreja">
-      <Cabecalho titulo="Avisar" arte="mural" voltar="/app/equipe" />
+      <Cabecalho titulo="Avisar" voltar="/app/equipe" />
       <FormAviso destinos={destinos.map(({ alvo, id, nome, publicos }) => ({ alvo, id, nome, publicos }))} />
       {!!enviados?.length && (
         <section className="bloco-app">

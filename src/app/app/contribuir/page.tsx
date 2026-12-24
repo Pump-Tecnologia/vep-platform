@@ -25,7 +25,7 @@ async function Contribuir() {
   }));
   return (
     <Tela area="financeiro">
-      <Cabecalho titulo="Contribuir" arte="contribuir" voltar="/app/mais" />
+      <Cabecalho titulo="Contribuir" voltar="/app/mais" />
       {lista.map((i) => (
         <section key={i.id} className="ingresso !flex-none">
           <div className="qr" role="img" aria-label="QR code PIX" dangerouslySetInnerHTML={{ __html: i.qr }} />

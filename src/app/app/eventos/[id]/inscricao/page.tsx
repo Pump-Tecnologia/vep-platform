@@ -8,7 +8,6 @@ import { eventoDoApp } from "@/lib/app/eventos";
 import { dependentes } from "@/lib/app/membro";
 import { exigirLogin } from "@/lib/auth";
 import { opcoesDoEvento } from "@/lib/evento-opcoes";
-import { iconeEvento } from "@/lib/evento-visual";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Inscrição" };
@@ -29,7 +28,7 @@ async function Inscricao({ id }: { id: string }) {
   const inscritos = new Set(e.ingressos.map((i) => i.pessoa_id));
   return (
     <Tela area="evento" cor={e.cor}>
-      <Cabecalho titulo={e.nome} sobre={lote ? `${lote.nome}, até ${dataBR(lote.fim)}` : undefined} voltar={`/app/eventos/${e.id}`} arte={iconeEvento(e.icone)} />
+      <Cabecalho titulo={e.nome} sobre={lote ? `${lote.nome}, até ${dataBR(lote.fim)}` : undefined} voltar={`/app/eventos/${e.id}`} />
       {lote && p ? <InscricaoForm opcoes={opcoes} conta={{ eu: p, jaVou: inscritos.has(p.id), familia: filhos.filter((f) => !inscritos.has(f.id)) }} /> : <Vazio>Inscrições encerradas</Vazio>}
     </Tela>
   );

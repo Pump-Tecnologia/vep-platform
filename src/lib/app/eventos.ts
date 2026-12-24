@@ -11,7 +11,7 @@ export interface EventoApp {
 }
 
 export interface Ingresso {
-  id: string; codigo: string; status: "pendente" | "confirmada"; pessoa_id: string; nome: string; tipo: string; pedido_id: string; evento_id: string;
+  id: string; codigo: string; status: "pendente" | "confirmada"; pessoa_id: string; nome: string; tipo: string; pedido_id: string; evento_id: string; valor_centavos: number;
   quarto: { nome: string; bloco: string | null } | null;
   onibus: { nome: string; saida_em: string | null; local: string } | null;
   menorSemAutorizacao: boolean; entrou: boolean;
@@ -23,7 +23,7 @@ const limpos = (e: unknown) => e as EventoApp;
 export const meusIngressos = cache(async (pessoaId: string, eventoId?: string): Promise<Ingresso[]> => {
   const db = supabaseAdmin();
   const ids = [pessoaId, ...(await dependentes(pessoaId)).map((d) => d.id)];
-  const COLUNAS = `id, codigo, status, pessoa_id, pedido_id, evento_id, pessoas(nome, data_nascimento), tipos_ingresso(nome), quartos(nome, bloco), onibus(nome, saida_em, local_saida, cidade_saida),
+  const COLUNAS = `id, codigo, status, valor_centavos, pessoa_id, pedido_id, evento_id, pessoas(nome, data_nascimento), tipos_ingresso(nome), quartos(nome, bloco), onibus(nome, saida_em, local_saida, cidade_saida),
     eventos(inicio, idade_maioridade, exige_autorizacao_menor), autorizacoes_menor(inscricao_id), checkins(ponto), pedidos!inner(comprador_id)`;
   const base = () => {
     const q = db.from("inscricoes").select(COLUNAS).neq("status", "cancelada");
@@ -31,7 +31,7 @@ export const meusIngressos = cache(async (pessoaId: string, eventoId?: string): 
   };
   const [a, b] = await Promise.all([base().in("pessoa_id", ids), base().eq("pedidos.comprador_id", pessoaId)]);
   type L = {
-    id: string; codigo: string; status: "pendente" | "confirmada"; pessoa_id: string; pedido_id: string; evento_id: string; pessoas: { nome: string; data_nascimento: string | null }; tipos_ingresso: { nome: string };
+    id: string; codigo: string; status: "pendente" | "confirmada"; pessoa_id: string; pedido_id: string; evento_id: string; valor_centavos: number; pessoas: { nome: string; data_nascimento: string | null }; tipos_ingresso: { nome: string };
     quartos: { nome: string; bloco: string | null } | null; onibus: { nome: string; saida_em: string | null; local_saida: string | null; cidade_saida: string } | null;
     eventos: { inicio: string; idade_maioridade: number; exige_autorizacao_menor: boolean }; autorizacoes_menor: unknown; checkins: { ponto: string }[];
   };
@@ -41,7 +41,7 @@ export const meusIngressos = cache(async (pessoaId: string, eventoId?: string): 
     maioridade?.setUTCFullYear(maioridade.getUTCFullYear() + i.eventos.idade_maioridade);
     const temAutorizacao = Array.isArray(i.autorizacoes_menor) ? i.autorizacoes_menor.length > 0 : !!i.autorizacoes_menor;
     return {
-      id: i.id, codigo: i.codigo, status: i.status, pessoa_id: i.pessoa_id, nome: i.pessoas.nome, tipo: i.tipos_ingresso.nome, pedido_id: i.pedido_id, evento_id: i.evento_id,
+      id: i.id, codigo: i.codigo, status: i.status, pessoa_id: i.pessoa_id, nome: i.pessoas.nome, tipo: i.tipos_ingresso.nome, pedido_id: i.pedido_id, evento_id: i.evento_id, valor_centavos: i.valor_centavos,
       quarto: i.quartos, onibus: i.onibus && { nome: i.onibus.nome, saida_em: i.onibus.saida_em, local: i.onibus.local_saida ?? i.onibus.cidade_saida },
       menorSemAutorizacao: i.eventos.exige_autorizacao_menor && !!maioridade && maioridade > new Date(i.eventos.inicio) && !temAutorizacao,
       entrou: i.checkins.some((c) => c.ponto === "chegada"),

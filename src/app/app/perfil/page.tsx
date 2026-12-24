@@ -28,12 +28,12 @@ async function Perfil() {
   const igrejas = (p?.vinculos ?? []).map((v) => (v.igrejas as unknown as { nome: string })?.nome).filter(Boolean);
   return (
     <Tela area="pessoas">
-      <Cabecalho titulo="Perfil" arte="perfil" voltar="/app/mais">
+      <Cabecalho titulo="Perfil" voltar="/app/mais">
         {areas.size > 0 && <Acao href="/painel" icone="painel" rotulo="Abrir o painel" tom="faixa" />}
       </Cabecalho>
       <div className="flex items-center gap-4">
         <Avatar nome={p?.nome ?? "?"} grande />
-        <div className="min-w-0"><p className="text-xl font-bold">{p?.nome}</p><p className="truncate text-suave">{[p?.email, igrejas.join(", ")].filter(Boolean).join(" · ")}</p></div>
+        <div className="min-w-0"><p className="text-xl font-bold">{p?.nome}</p><p className="truncate text-suave">{[p?.email, igrejas.join(", ")].filter(Boolean).join(", ")}</p></div>
       </div>
       <AtivarPush completo />
       {p && <FormPerfil p={p} />}

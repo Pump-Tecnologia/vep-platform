@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { Acao } from "@/components/acao";
@@ -6,11 +7,10 @@ import { GuardarTela } from "@/components/app/offline";
 import { Tela } from "@/components/app/tela";
 import { Icone } from "@/components/icone";
 import { Cabecalho, Carregando } from "@/components/ui";
-import { agoraMs, horaDe, periodo } from "@/lib/app/datas";
+import { agoraMs, diasAte, horaDe, periodo } from "@/lib/app/datas";
 import { eventoDoApp, programaDoEvento } from "@/lib/app/eventos";
 import { exigirLogin } from "@/lib/auth";
 import { opcoesDoEvento } from "@/lib/evento-opcoes";
-import { iconeEvento } from "@/lib/evento-visual";
 import { brl, linkWhats } from "@/lib/format";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ListaLevar, Ingressos, Programa } from "./partes";
@@ -36,7 +36,12 @@ async function Evento({ id }: { id: string }) {
     supabaseAdmin().from("produtos").select("id", { count: "exact", head: true }).eq("evento_id", e.id).eq("ativo", true),
   ]);
   const confirmados = e.ingressos.filter((i) => i.status === "confirmada");
-  const pendentes = [...new Map(e.ingressos.filter((i) => i.status === "pendente").map((i) => [i.pedido_id, i])).keys()];
+  const pendentes = new Map<string, { nomes: string[]; valor: number }>();
+  for (const i of e.ingressos) if (i.status === "pendente") {
+    const p = pendentes.get(i.pedido_id) ?? { nomes: [], valor: 0 };
+    pendentes.set(i.pedido_id, { nomes: [...p.nomes, i.nome], valor: p.valor + i.valor_centavos });
+  }
+  const dias = diasAte(e.inicio, agora);
   const qrs = await Promise.all(confirmados.map((i) => QRCode.toString(i.codigo, { type: "svg", margin: 0, errorCorrectionLevel: "M" })));
   const precos = venda?.lote ? venda.opcoes.tipos.map((t) => t.valor).filter((v): v is number => v != null) : [];
   const levar = infos.filter((i) => i.tipo === "levar");
@@ -45,28 +50,37 @@ async function Evento({ id }: { id: string }) {
 
   return (
     <Tela area="evento" cor={e.cor}>
-      <Cabecalho titulo={e.nome} sobre={periodo(e.inicio, e.fim)} voltar="/app/eventos" arte={iconeEvento(e.icone)}>
+      <Cabecalho titulo={e.nome} sobre={periodo(e.inicio, e.fim)} voltar="/app/eventos">
         <Compartilhar titulo={e.nome} caminho={`/e/${e.slug}`} />
       </Cabecalho>
       {confirmados.length > 0 && <GuardarTela />}
 
-      {pendentes.map((p) => (
-        <Acao key={p} href={`/pedido/${p}?app=1`} icone="receber" rotulo="Pagar" className="acao-grande !w-full">Pagamento pendente</Acao>
-      ))}
+      {!e.ingressos.length && dias > 0 && <div className="numerao"><strong>{dias}</strong><span>{dias === 1 ? "falta 1 dia" : <>dias pra<br />começar</>}</span></div>}
+
+      {pendentes.size > 0 && (
+        <div className="pilulas-app">
+          {[...pendentes].map(([id, p]) => (
+            <Link key={id} href={`/pedido/${id}?app=1`} className="pilula preta">
+              <span><strong>Falta pagar {brl(p.valor).replace(/,00$/, "")}</strong><small>{p.nomes.join(", ")}</small></span>
+              <span><Icone nome="ir" /></span>
+            </Link>
+          ))}
+        </div>
+      )}
 
       {confirmados.length > 0 && (
         <Ingressos
           lista={confirmados.map((i, k) => ({
             id: i.id, nome: i.nome, tipo: i.tipo, qr: qrs[k], entrou: i.entrou, alerta: i.menorSemAutorizacao ? "Falta a autorização do responsável" : null,
             dados: [
-              i.quarto && { nome: "Quarto", valor: [i.quarto.nome, i.quarto.bloco].filter(Boolean).join(", ") },
-              i.onibus && { nome: i.onibus.nome, valor: [i.onibus.saida_em && horaDe(i.onibus.saida_em), i.onibus.local].filter(Boolean).join(", ") },
+              i.quarto && { nome: "Quarto", valor: i.quarto.nome },
+              i.onibus && { nome: `${i.onibus.nome}${i.onibus.local ? `, ${i.onibus.local}` : ""}`, valor: i.onibus.saida_em ? horaDe(i.onibus.saida_em) : "" },
             ].filter((d) => !!d),
           }))}
         />
       )}
 
-      {!e.ingressos.length && e.descricao && <p className="whitespace-pre-line text-lg">{e.descricao}</p>}
+      {!e.ingressos.length && e.descricao && <p className="whitespace-pre-line">{e.descricao}</p>}
       {comInscricao && venda?.lote && (
         e.ingressos.length
           ? <Acao href={`/app/eventos/${e.id}/inscricao`} icone="mais" rotulo="Inscrever mais alguém" tom="suave" className="self-center">Mais alguém</Acao>
@@ -77,7 +91,7 @@ async function Evento({ id }: { id: string }) {
 
       {e.local && (
         <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.local)}`} target="_blank" rel="noreferrer" className="toque">
-          <span className="ladrilho"><Icone nome="local" cheio /></span>
+          <span className="ladrilho"><Icone nome="local" /></span>
           <div><strong className="!whitespace-normal">{e.local}</strong></div>
           <Icone nome="abrir" />
         </a>
@@ -89,21 +103,21 @@ async function Evento({ id }: { id: string }) {
         <div className="toques">
           {!!produtos && (
             <a href={`/app/loja?evento=${e.id}`} className="toque">
-              <span className="ladrilho"><Icone nome="produtos" cheio /></span>
+              <span className="ladrilho"><Icone nome="produtos" /></span>
               <div><strong>Loja do evento</strong></div><Icone nome="ir" />
             </a>
           )}
           {papeis.map((i) => i.url
-            ? <a key={i.id} href={i.url} target="_blank" rel="noreferrer" className="toque"><span className="ladrilho"><Icone nome={i.tipo === "regra" ? "regra" : "arquivo"} cheio /></span><div><strong>{i.titulo}</strong>{i.texto && <small>{i.texto}</small>}</div><Icone nome="abrir" /></a>
+            ? <a key={i.id} href={i.url} target="_blank" rel="noreferrer" className="toque"><span className="ladrilho"><Icone nome={i.tipo === "regra" ? "regra" : "arquivo"} /></span><div><strong>{i.titulo}</strong>{i.texto && <small>{i.texto}</small>}</div><Icone nome="abrir" /></a>
             : (
-              <details key={i.id} className="rounded-xl superficie">
-                <summary className="toque"><span className="ladrilho"><Icone nome="regra" cheio /></span><div><strong>{i.titulo}</strong></div><Icone nome="seta" /></summary>
+              <details key={i.id} className="rounded-[31px] superficie">
+                <summary className="toque"><span className="ladrilho"><Icone nome="regra" /></span><div><strong>{i.titulo}</strong></div><Icone nome="seta" /></summary>
                 {i.texto && <p className="whitespace-pre-line px-5 pb-5">{i.texto}</p>}
               </details>
             ))}
           {contatos.map((i) => (
             <a key={i.id} href={i.telefone ? linkWhats(i.telefone) : (i.url ?? undefined)} target="_blank" rel="noreferrer" className="toque">
-              <span className="ladrilho"><Icone nome="whatsapp" cheio /></span>
+              <span className="ladrilho"><Icone nome="whatsapp" /></span>
               <div><strong>{i.titulo}</strong>{i.texto && <small>{i.texto}</small>}</div>
             </a>
           ))}

@@ -33,7 +33,7 @@ async function Lista() {
   const varias = new Set(lista.map((m) => m.igreja)).size > 1;
   return (
     <>
-      <Cabecalho titulo="Ministérios" arte="ministerios" abas={ABAS} />
+      <Cabecalho titulo="Ministérios" abas={ABAS} />
       {!!igrejas?.length && <NovoMinisterio igrejas={igrejas} />}
       {!lista.length && <Vazio>Nenhum ministério por aqui.</Vazio>}
       <ul className="cartoes">

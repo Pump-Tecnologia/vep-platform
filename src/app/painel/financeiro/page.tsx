@@ -51,7 +51,7 @@ async function Financeiro({ searchParams }: Pick<PageProps<"/painel/financeiro">
 
   return (
     <>
-      <Cabecalho titulo="Financeiro" arte="financeiro" />
+      <Cabecalho titulo="Financeiro" />
       <form className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col text-xs text-suave">De<input type="date" name="de" defaultValue={filtros.de} className={campo} /></label>
         <label className="flex flex-col text-xs text-suave">Até<input type="date" name="ate" defaultValue={filtros.ate} className={campo} /></label>

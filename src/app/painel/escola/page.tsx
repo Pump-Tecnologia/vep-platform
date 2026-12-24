@@ -25,7 +25,7 @@ async function Turmas() {
   type N = { nome: string } | null;
   return (
     <>
-      <Cabecalho titulo="Escola" arte="escola" />
+      <Cabecalho titulo="Escola" />
       {!!niveis?.length && (
         <details className="abre">
             <AcaoAbre icone="mais" rotulo="Nova turma" />

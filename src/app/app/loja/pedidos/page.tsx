@@ -21,14 +21,14 @@ async function Compras() {
   type I = { quantidade: number; entregue_em: string | null; variacoes: { produtos: { nome: string } } };
   return (
     <Tela area="loja">
-      <Cabecalho titulo="Minhas compras" arte="entregar" voltar="/app/loja" />
+      <Cabecalho titulo="Minhas compras" voltar="/app/loja" />
       <div className="toques">
         {(data ?? []).map((p) => {
           const itens = p.itens_pedido as unknown as I[];
           const retirar = p.status === "pago" && itens.some((i) => !i.entregue_em);
           return (
             <Link key={p.id} href={`/loja/pedido/${p.id}?app=1`} className="toque">
-              <span className="ladrilho"><Icone nome={retirar ? "camera" : "sacola"} cheio /></span>
+              <span className="ladrilho"><Icone nome={retirar ? "camera" : "sacola"} /></span>
               <div><strong>{itens.map((i) => `${i.quantidade > 1 ? `${i.quantidade}x ` : ""}${i.variacoes.produtos.nome}`).join(", ")}</strong><small>{dataBR(p.created_at)}, {brl(p.valor_centavos)}</small></div>
               {p.status === "pendente" ? <Situacao s="pendente">Pagar</Situacao> : p.status === "pago" ? <Situacao s={retirar ? "pago" : "neutro"}>{retirar ? "Retirar" : "Entregue"}</Situacao> : <Situacao s="neutro">{p.status === "expirado" ? "Expirou" : "Devolvido"}</Situacao>}
             </Link>

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: PRODUTO.nome },
 };
 
-export const viewport: Viewport = { themeColor: "#21483b", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f1efe9", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

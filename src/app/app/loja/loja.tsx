@@ -45,9 +45,9 @@ export function LojaApp({ igreja, produtos, aberta, eu }: { igreja: string; prod
   return (
     <>
       {categorias.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <button type="button" className="escolha" aria-pressed={!categoria} onClick={() => setCategoria(null)}>Tudo</button>
-          {categorias.map((c) => <button key={c} type="button" className="escolha" aria-pressed={categoria === c} onClick={() => setCategoria(c)}>{CATEGORIAS[c]}</button>)}
+        <div className="palavras">
+          <button type="button" aria-pressed={!categoria} onClick={() => setCategoria(null)}>Tudo</button>
+          {categorias.map((c) => <button key={c} type="button" aria-pressed={categoria === c} onClick={() => setCategoria(c)}>{CATEGORIAS[c]}</button>)}
         </div>
       )}
       <div className="vitrine">
@@ -77,7 +77,7 @@ export function LojaApp({ igreja, produtos, aberta, eu }: { igreja: string; prod
 
 function Foto({ p }: { p: ProdutoCatalogo }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return p.foto_url ? <img src={p.foto_url} alt="" loading="lazy" /> : <Icone nome={ICONE[p.categoria]} cheio className="" />;
+  return p.foto_url ? <img src={p.foto_url} alt="" loading="lazy" /> : <Icone nome={ICONE[p.categoria]} className="" />;
 }
 
 function Folha({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: React.ReactNode }) {

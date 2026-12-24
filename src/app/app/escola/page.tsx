@@ -30,7 +30,7 @@ async function Escola() {
   }));
   return (
     <Tela area="escola">
-      <Cabecalho titulo="Escola" arte="escola" voltar="/app/mais" />
+      <Cabecalho titulo="Escola" voltar="/app/mais" />
       {lista.filter((t) => t.boletim).map((t) => {
         const b = t.boletim!;
         const feitas = b.presencas + b.faltas;
@@ -60,7 +60,7 @@ async function Escola() {
           <div className="toques">
             {lista.filter((t) => t.ensina).map((t) => (
               <Link key={t.id} href={`/app/escola/turma/${t.id}`} className="toque">
-                <span className="ladrilho"><Icone nome="escola" cheio /></span>
+                <span className="ladrilho"><Icone nome="escola" /></span>
                 <div><strong>{t.nome}</strong><small>{t.encerrada ? "Encerrada" : t.proxima ? `${nomeDoDia(diaDe(t.proxima.inicio), agora)}, ${horaDe(t.proxima.inicio)}` : t.nivel}</small></div>
                 <Icone nome="ir" />
               </Link>

@@ -10,6 +10,8 @@ export interface ItemAgenda {
   chave: string; inicio: string; fim?: string | null; titulo: string; sobre?: string; area: EspacoId | "evento"; href?: string;
   /** Precisa responder (escala sem confirmação). */
   pendente?: boolean;
+  /** Cor do evento. */
+  cor?: string | null;
   /** Dura mais de um dia: mostra o período, não a hora. */
   longo?: boolean;
 }
@@ -69,7 +71,7 @@ export const agendaDaPessoa = cache(async (pessoaId: string, dias = 45): Promise
   }
   for (const e of eventos) {
     if (e.inicio > ate || e.fim < de) continue;
-    itens.push({ chave: `evento:${e.id}`, inicio: e.inicio, fim: e.fim, titulo: e.nome, sobre: e.local ?? undefined, area: "evento", href: `/app/eventos/${e.id}`, longo: Date.parse(e.fim) - Date.parse(e.inicio) > 20 * 36e5 });
+    itens.push({ chave: `evento:${e.id}`, inicio: e.inicio, fim: e.fim, titulo: e.nome, sobre: e.local ?? undefined, area: "evento", cor: e.cor, href: `/app/eventos/${e.id}`, longo: Date.parse(e.fim) - Date.parse(e.inicio) > 20 * 36e5 });
   }
   const minha = celula?.celulas as unknown as { nome: string; bairro: string | null } | undefined;
   for (const e of encontros ?? [])

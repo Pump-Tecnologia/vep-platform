@@ -1,44 +1,35 @@
 /*
- * TEMA. Trocar a cara do sistema é aqui: cores das frentes, cinzas, cantos e fonte
- * (a fonte é carregada em layout.tsx). Nenhuma tela usa cor direta.
- * O painel é neutro e troca estes valores em painel/painel.css; aqui valem app e páginas públicas.
+ * TEMA do app e das páginas públicas: fundo creme, cartão branco, preto pra ação.
+ * A cor forte é sempre a do evento (--destaque), que muda sozinha com ele. Nenhuma tela usa cor direta.
+ * O painel troca estes valores em painel/painel.css. A fonte é carregada em layout.tsx.
  */
-:root {
-  --cor: #21483b;                                          /* cor da frente atual */
-  --sobre: #ffffff;                                        /* texto em cima da cor */
-  --cor-funda: color-mix(in oklab, var(--cor) 82%, black);
-  --cor-leve: color-mix(in oklab, var(--cor) 12%, white);
-  --fundo: color-mix(in oklab, var(--cor) 6%, #fbfbfa);
+:root, [data-espaco] {
+  --cor: #16150f;                    /* ação e escolha */
+  --sobre: #ffffff;                  /* texto em cima da cor */
+  --cor-funda: #16150f;
+  --cor-leve: #ece9e1;
+  --fundo: #f1efe9;
   --superficie: #ffffff;
-  --tinta: color-mix(in oklab, var(--cor) 28%, #101211);
-  --suave: color-mix(in oklab, var(--tinta) 66%, white);
-  --campo: var(--superficie);                              /* dentro de .superficie fica tingido */
-  --trilho: #ffffff;
+  --tinta: #16150f;
+  --suave: #6b685e;
+  --apagado: #a6a192;                /* só letra grande que não está escolhida */
+  --campo: #ffffff;                  /* dentro de .superficie fica creme */
+  --destaque: #16150f;
 
   --ok: #1d6b3f;       --ok-leve: #dff1e5;
-  --atencao: #85500a;  --atencao-leve: #fbebcf;
-  --erro: #ad2a1c;     --erro-leve: #fbe2dd;
+  --atencao: #7d4a06;  --atencao-leve: #fae7c4;
+  --erro: #b5301a;     --erro-leve: #fbe2dd;
 
-  --canto: 14px;
-  --canto-grande: 22px;
-  --margem: clamp(1rem, 3vw, 2.75rem);
+  --canto: 16px;
+  --canto-grande: 28px;
+  --margem: clamp(1.125rem, 4vw, 2rem);
 }
+[data-espaco="evento"] { --destaque: var(--cor-evento, #b0440b); }
+[data-espaco] { color: var(--tinta); }
 
-[data-espaco] {
-  --cor-funda: color-mix(in oklab, var(--cor) 82%, black);
-  --cor-leve: color-mix(in oklab, var(--cor) 12%, white);
-  --fundo: color-mix(in oklab, var(--cor) 6%, #fbfbfa);
-  --tinta: color-mix(in oklab, var(--cor) 28%, #101211);
-  --suave: color-mix(in oklab, var(--tinta) 66%, white);
-  color: var(--tinta);
+/* Escala de texto: as classes text-* das telas seguem daqui. */
+:root {
+  --text-xs: 12px; --text-sm: 13px; --text-base: 15px; --text-lg: 16px; --text-xl: 19px; --text-2xl: 24px; --text-3xl: 28px; --text-4xl: 34px;
+  --font-weight-medium: 500; --font-weight-semibold: 500; --font-weight-bold: 550;
+  --radius-2xl: 28px; --radius-3xl: 28px;
 }
-[data-espaco="igreja"]      { --cor: #21483b; }
-[data-espaco="evento"]      { --cor: var(--cor-evento, #b0440b); }
-[data-espaco="eventos"]     { --cor: #a02a45; }
-[data-espaco="celulas"]     { --cor: #26713c; }
-[data-espaco="escola"]      { --cor: #0b6a78; }
-[data-espaco="ministerios"] { --cor: #703a86; }
-[data-espaco="loja"]        { --cor: #1b57a3; }
-[data-espaco="pessoas"]     { --cor: #47536b; }
-[data-espaco="financeiro"]  { --cor: #7c5a00; }
-[data-espaco="config"]      { --cor: #3c4543; }

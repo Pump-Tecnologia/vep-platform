@@ -32,7 +32,7 @@ async function Ministerios() {
   const pedidos_ = new Set((pedidos ?? []).map((p) => p.ministerio_id));
   return (
     <Tela area="ministerios">
-      <Cabecalho titulo="Servir" arte="ministerios" voltar="/app/mais">
+      <Cabecalho titulo="Servir" voltar="/app/mais">
         {meus.length > 0 && <Acao href="/app/escala" icone="escala" rotulo="Minha escala" tom="faixa" />}
       </Cabecalho>
       {meus.map((m) => (
@@ -57,7 +57,7 @@ async function Ministerios() {
           <div className="toques">
             {outros.map((m) => (
               <div key={m.id} className="toque">
-                <span className="ladrilho"><Icone nome="ministerios" cheio /></span>
+                <span className="ladrilho"><Icone nome="ministerios" /></span>
                 <div><strong>{m.nome}</strong>{m.lideres.length > 0 && <small>{m.lideres.map((l) => l.pessoas.nome).join(", ")}</small>}</div>
                 <QueroServir ministerio={m.id} nome={m.nome} pedido={pedidos_.has(m.id)} />
               </div>

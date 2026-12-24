@@ -27,14 +27,14 @@ async function Avisos() {
   const recados = (mural ?? []) as R[];
   return (
     <>
-      <Cabecalho titulo="Avisos" arte="mural" voltar="/app" />
+      <Cabecalho titulo="Avisos" voltar="/app" />
       <MarcarLidas />
       {!!lembretes?.length && (
         <div className="toques">
           {lembretes.map((n) => (
             // Link de lembrete antigo pode ser um redirecionamento: navegação completa
             <a key={n.id} href={n.url ?? "/app"} className="toque">
-              <span className="ladrilho" style={n.lida_em ? { opacity: 0.4 } : undefined}><Icone nome="lembretes" cheio /></span>
+              <span className="ladrilho" style={n.lida_em ? { opacity: 0.4 } : undefined}><Icone nome="lembretes" /></span>
               <div><strong>{n.titulo}</strong><small className="!whitespace-normal">{n.corpo}</small></div>
               <small className="self-start text-sm text-suave">{haQuanto(n.agendada_para, agora)}</small>
             </a>

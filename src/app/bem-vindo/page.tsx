@@ -19,7 +19,7 @@ async function BemVindo() {
   const { data } = await supabaseAdmin().from("igrejas").select("id, nome, cidade").eq("ativa", true).order("sede_id", { nullsFirst: true }).order("nome");
   return (
     <>
-      <Faixa titulo="Que bom ter você aqui" arte="igreja" />
+      <Faixa titulo="Que bom ter você aqui" />
       <FormBemVindo igrejas={data ?? []} />
     </>
   );

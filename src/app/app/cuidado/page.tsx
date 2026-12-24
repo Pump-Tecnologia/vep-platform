@@ -26,7 +26,7 @@ async function Cuidado() {
   ]);
   return (
     <Tela area="eventos">
-      <Cabecalho titulo="Oração e conversa" arte="cuidado" voltar="/app/mais" />
+      <Cabecalho titulo="Oração e conversa" voltar="/app/mais" />
       <FormCuidado temCelula={!!celula} />
       {(data ?? []).map((p) => (
         <article key={p.id} className="recado">

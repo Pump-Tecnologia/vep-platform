@@ -53,7 +53,7 @@ async function Pessoas({ searchParams }: { searchParams: Promise<Busca> }) {
   };
   return (
     <>
-      <Cabecalho titulo="Ministérios" arte="ministerios" abas={ABAS} />
+      <Cabecalho titulo="Ministérios" abas={ABAS} />
       <form className="flex flex-wrap gap-2" role="search">
         <input type="search" name="q" defaultValue={q} placeholder="Nome ou telefone" aria-label="Buscar" className="campo min-w-0 flex-1 basis-60" />
         {ver && <input type="hidden" name="ver" value={ver} />}

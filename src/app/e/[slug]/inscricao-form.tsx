@@ -209,7 +209,7 @@ export function InscricaoForm({
             Participante {i + 1}
             {calc[i].tipo && (
               <span className="ml-2 text-sm font-normal text-suave">
-                {calc[i].tipo!.nome} · {calc[i].tipo!.valor ? brl(calc[i].tipo!.valor!) : "Isento"}
+                {calc[i].tipo!.nome}, {calc[i].tipo!.valor ? brl(calc[i].tipo!.valor!) : "Isento"}
               </span>
             )}
           </span></legend>
@@ -246,7 +246,7 @@ export function InscricaoForm({
                 <option value="">Vou por conta própria</option>
                 {opcoes.onibus.map((o) => (
                   <option key={o.id} value={o.id}>
-                    {o.nome} · saída de {o.cidade_saida}
+                    {o.nome}, saída de {o.cidade_saida}
                   </option>
                 ))}
               </select>

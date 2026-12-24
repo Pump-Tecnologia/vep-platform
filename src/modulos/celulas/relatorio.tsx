@@ -23,7 +23,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
   if (!escopo && ambiente === "app" && (await escopoNaCelula(u, e.celula_id, "painel"))) redirect(`/painel/celulas/relatorio/${e.id}`);
   if (!escopo) notFound();
   const celula = e.celulas as unknown as { nome: string; fuso: string };
-  const titulo = `${celula.nome} · ${quando(e.inicio, celula.fuso)}`;
+  const topo = { titulo: celula.nome, sobre: quando(e.inicio, celula.fuso) };
 
   if (e.status === "realizado") {
     const { data: pres } = await db
@@ -34,11 +34,11 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
     const lista = (pres ?? []) as unknown as Pr[];
     return (
       <>
-        <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
+        <Cabecalho {...topo} voltar={`${base}/${e.celula_id}`} />
         <div className="rounded-xl superficie p-4 text-sm">
           <p>
-            {e.total_presentes} presentes · {e.total_visitantes} visitantes · {e.decisoes} decisões
-            {e.oferta_centavos != null && ` · oferta ${brl(e.oferta_centavos)}`}
+            {e.total_presentes} presentes, {e.total_visitantes} visitantes, {e.decisoes} decisões
+            {e.oferta_centavos != null && `, oferta ${brl(e.oferta_centavos)}`}
           </p>
           {e.observacoes && <p className="mt-2 text-suave">{e.observacoes}</p>}
           <ul className="mt-3 grid grid-cols-2 gap-1">
@@ -55,7 +55,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
   if (e.status === "cancelado") {
     return (
       <>
-        <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
+        <Cabecalho {...topo} voltar={`${base}/${e.celula_id}`} />
         <p className="text-suave">Encontro cancelado.</p>
       </>
     );
@@ -63,7 +63,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
   if (new Date(e.inicio).getTime() > agoraMs()) {
     return (
       <>
-        <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
+        <Cabecalho {...topo} voltar={`${base}/${e.celula_id}`} />
         <p className="text-suave">O relatório abre depois que o encontro começar.</p>
       </>
     );
@@ -72,7 +72,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
   if (escopo === "leitura") {
     return (
       <>
-        <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
+        <Cabecalho {...topo} voltar={`${base}/${e.celula_id}`} />
         <p className="text-suave">O relatório ainda não foi enviado.</p>
       </>
     );
@@ -90,7 +90,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
 
   return (
     <>
-      <Cabecalho titulo={titulo} voltar={`${base}/${e.celula_id}`} />
+      <Cabecalho {...topo} voltar={`${base}/${e.celula_id}`} />
       <FormRelatorio encontroId={e.id} pessoas={pessoas} ambiente={ambiente} />
     </>
   );

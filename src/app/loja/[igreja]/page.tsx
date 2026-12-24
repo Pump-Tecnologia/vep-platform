@@ -25,7 +25,7 @@ async function Loja({ params }: { params: PageProps<"/loja/[igreja]">["params"] 
 
   return (
     <>
-      <Faixa titulo="Loja" sobre={igreja.nome} arte="loja" />
+      <Faixa titulo="Loja" sobre={igreja.nome} />
       <LojaCliente igrejaSlug={igreja.slug} produtos={produtos} />
     </>
   );

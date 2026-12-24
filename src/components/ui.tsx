@@ -2,7 +2,7 @@ import type { AreaId } from "@/lib/permissoes";
 import { corEvento } from "@/lib/evento-visual";
 import { Abas, type Aba } from "./abas";
 import { Acao } from "./acao";
-import { Icone, type NomeIcone } from "./icone";
+import type { NomeIcone } from "./icone";
 
 /**
  * Peças visuais do painel e do app. Regras: nada separado por linha nem borda (só espaço
@@ -22,11 +22,10 @@ export function Espaco({ area, cor, estreito, children }: { area: EspacoId | "ev
   return <main className={`espaco ${estreito ? "espaco-estreito" : ""}`} data-espaco={area} style={corEvento(cor)}>{children}</main>;
 }
 
-/** Topo da tela. No app é uma faixa de cor; no painel é neutro, com as abas em cima. Dentro de .miolo (tela que já tem faixa) vira só o título. children = ações. */
-export function Faixa({ titulo, sobre, voltar, arte, abas, children }: { titulo: string; sobre?: React.ReactNode; voltar?: string; arte?: NomeIcone; abas?: Aba[]; children?: React.ReactNode }) {
+/** Topo da tela: título e ações, com as abas em cima no painel. Dentro de .miolo (tela que já tem topo) vira só o título. children = ações. */
+export function Faixa({ titulo, sobre, voltar, abas, children }: { titulo: string; sobre?: React.ReactNode; voltar?: string; abas?: Aba[]; children?: React.ReactNode }) {
   return (
     <header className={`faixa ${abas ? "faixa-com-abas" : ""}`}>
-      {arte && <Icone nome={arte} cheio className="faixa-arte" />}
       <div className="faixa-topo">
         {voltar && <Acao href={voltar} icone="voltar" rotulo="Voltar" tom="faixa" />}
         <div className="min-w-0 flex-1">

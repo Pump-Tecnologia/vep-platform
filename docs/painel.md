@@ -19,7 +19,7 @@
 1. Acrescente em `AREAS` (`src/lib/permissoes.ts`) e no menu.
 2. Páginas em `src/app/painel/<area>`, com `exigirArea` ou `exigirPermissao`.
 3. Número na visão geral (`NUMERO` em `src/app/painel/page.tsx`) e, se a área gera trabalho pra alguém, uma linha em `src/lib/pendencias.ts`: é a fila "Esperando você" e o número no menu.
-4. Cor em `src/app/tema.css` (`[data-espaco=…]`), ícone em `ICONE_ESPACO` (`src/components/ui.tsx`) e `<Espaco area>` no layout da área.
+4. Ícone em `ICONE_ESPACO` (`src/components/ui.tsx`) e `<Espaco area>` no layout da área.
 5. Tabela nova: policy com `tem_permissao(igreja_id, '{area.acao}')`.
 
 ## Central do evento
@@ -42,7 +42,7 @@ Regras, valem até o layout final:
 
 Onde trocar:
 - Painel: `src/app/painel/painel.css`. Cores, cantos e a escala de texto ficam no começo; as classes `text-*` das telas seguem de lá.
-- App e páginas públicas: `src/app/tema.css` (uma cor por frente) e `globals.css`.
+- App e páginas públicas: `src/app/tema.css` e `globals.css`. Ver `docs/app.md`.
 - Fonte: uma linha em `src/app/layout.tsx`.
 - Ícones: mapa em `scripts/icones.mjs`, depois `node scripts/icones.mjs` (gera `src/components/icones.ts`).
 

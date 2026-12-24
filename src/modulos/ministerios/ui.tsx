@@ -1,3 +1,4 @@
+import { Icone } from "@/components/icone";
 import { Situacao } from "@/components/ui";
 
 export { Cabecalho, Cartao, campo } from "@/components/ui";
@@ -34,6 +35,12 @@ const rotulos: Record<string, string> = {
 };
 
 export const rotulo = (s: string) => rotulos[s] ?? s;
+
+/** A mesma situação só em ícone, pra lista do app. */
+export function Estado({ s }: { s: string }) {
+  const [icone, cor] = s === "confirmado" ? (["feito", "text-ok"] as const) : s === "recusado" ? (["fechar", "text-erro"] as const) : (["relogio", "text-atencao"] as const);
+  return <span role="img" aria-label={rotulo(s)} data-dica={rotulo(s)} className={cor}><Icone nome={icone} className="h-[22px] w-[22px]" /></span>;
+}
 
 export function Selo({ s }: { s: string }) {
   return <Situacao s={s}>{rotulo(s)}</Situacao>;

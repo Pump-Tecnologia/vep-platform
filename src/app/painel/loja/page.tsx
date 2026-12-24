@@ -19,7 +19,7 @@ async function Lojas() {
   const { data: igrejas } = await supabaseAdmin().from("igrejas").select("id, nome").in("id", ids).order("nome");
   return (
     <>
-      <Cabecalho titulo="Loja" arte="loja" />
+      <Cabecalho titulo="Loja" />
       {igrejas?.length ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {igrejas.map((i) => <Link key={i.id} href={`/painel/loja/${i.id}`}><Cartao className="font-medium">{i.nome}</Cartao></Link>)}

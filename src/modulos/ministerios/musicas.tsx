@@ -28,7 +28,7 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
 
   return (
     <>
-      {!painel && <Cabecalho titulo={`Músicas · ${m.nome}`} voltar="/app/escala" />}
+      {!painel && <Cabecalho titulo="Músicas" sobre={m.nome} voltar="/app/escala" />}
 
       {edita && (
         <details className="abre">
@@ -59,8 +59,8 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
               <span>
                 <span className="font-medium">{mu.titulo}</span>
                 <span className="block text-xs text-suave">
-                  {[mu.artista, mu.tom_original && `tom ${mu.tom_original}`, mu.bpm && `${mu.bpm} bpm`].filter(Boolean).join(" · ")}
-                  {ultimaVez.has(mu.id) && ` · última vez ${new Date(ultimaVez.get(mu.id)!).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
+                  {[mu.artista, mu.tom_original && `tom ${mu.tom_original}`, mu.bpm && `${mu.bpm} bpm`].filter(Boolean).join(", ")}
+                  {ultimaVez.has(mu.id) && `, última vez ${new Date(ultimaVez.get(mu.id)!).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`}
                 </span>
               </span>
               <span className="flex gap-2 text-sm">

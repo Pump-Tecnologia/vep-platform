@@ -1,4 +1,4 @@
-import { Carregando } from "@/components/ui";
+import { Carregando, Vazio } from "@/components/ui";
 import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -30,7 +30,7 @@ async function Disponibilidade() {
 
   return (
     <>
-      <Cabecalho titulo="Dias que não posso" arte="disponibilidade" voltar="/app/escala" />
+      <Cabecalho titulo="Dias que não posso" voltar="/app/escala" />
 
       <Cartao>
         <form action={adicionarIndisponibilidade} className="flex flex-col gap-3">
@@ -65,7 +65,7 @@ async function Disponibilidade() {
             <span>
               <span className="font-medium">{i.de === i.ate ? diaBR(i.de) : `${diaBR(i.de)} a ${diaBR(i.ate)}`}</span>
               <span className="block text-sm text-suave">
-                {[i.motivo, (i.ministerios as unknown as { nome: string } | null)?.nome].filter(Boolean).join(" · ") || "Todos os ministérios"}
+                {[i.motivo, (i.ministerios as unknown as { nome: string } | null)?.nome].filter(Boolean).join(", ") || "Todos os ministérios"}
               </span>
             </span>
             <form action={removerIndisponibilidade}>
@@ -74,7 +74,7 @@ async function Disponibilidade() {
             </form>
           </li>
         ))}
-        {!lista?.length && <p className="text-suave">Nenhum dia marcado.</p>}
+        {!lista?.length && <Vazio>Nenhum dia marcado</Vazio>}
       </ul>
     </>
   );

@@ -59,8 +59,7 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
     <>
       <Cabecalho
         titulo={c.nome}
-        arte="celulas"
-        sobre={`${dia}, ${c.horario.slice(0, 5)}, ${[c.bairro, c.cidade, estrutura?.nome].filter(Boolean).join(", ") || "sem endereço"}`}
+        sobre={`${dia}, ${c.horario.slice(0, 5)}, ${[c.bairro, c.cidade, ambiente === "painel" && estrutura?.nome].filter(Boolean).join(", ") || "sem endereço"}`}
         voltar={ambiente === "painel" ? base : undefined}
       >
         {ambiente === "app" && (
@@ -125,12 +124,12 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
             </Link>
           ) : (
             <Link key={e.id} href={`${base}/relatorio/${e.id}`}
-              className="flex justify-between rounded-xl superficie px-5 py-4 text-sm">
+              className="flex flex-wrap justify-between gap-x-4 rounded-xl superficie px-5 py-4 text-sm">
               <span>{quando(e.inicio, c.fuso)}</span>
               <span className="text-suave">
                 {e.status === "cancelado"
                   ? "Cancelado"
-                  : `${e.total_presentes} presentes · ${e.total_visitantes} visit. · ${e.decisoes} dec.${e.oferta_centavos != null ? ` · ${brl(e.oferta_centavos)}` : ""}`}
+                  : `${e.total_presentes} presentes, ${e.total_visitantes} visit., ${e.decisoes} dec.${e.oferta_centavos != null ? `, ${brl(e.oferta_centavos)}` : ""}`}
               </span>
             </Link>
           ),

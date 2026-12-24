@@ -23,7 +23,7 @@ async function Pedidos() {
   const peso = (p: (typeof abertos)[number]) => (p.responsavel_id === u.pessoaId ? 0 : p.status === "aberta" ? 1 : 2);
   return (
     <Tela area="eventos">
-      <Cabecalho titulo="Pedidos" arte="cuidado" voltar="/app/equipe" />
+      <Cabecalho titulo="Pedidos" voltar="/app/equipe" />
       {[...abertos].sort((a, b) => peso(a) - peso(b)).map((p) => (
         <CartaoPedido key={p.id} p={{
           id: p.id, tipo: p.tipo, texto: p.texto, nome: p.pessoa.nome, telefone: p.pessoa.telefone, ministerio: p.ministerio?.nome ?? null, ha: haQuanto(p.created_at, agora),
@@ -38,7 +38,7 @@ async function Pedidos() {
           <div className="toques mt-3">
             {fechados.map((p) => (
               <div key={p.id} className="toque">
-                <span className="ladrilho"><Icone nome={TIPO_PEDIDO[p.tipo].icone} cheio /></span>
+                <span className="ladrilho"><Icone nome={TIPO_PEDIDO[p.tipo].icone} /></span>
                 <div><strong>{p.pessoa.nome}</strong><small>{TIPO_PEDIDO[p.tipo].nome}, {haQuanto(p.updated_at, agora)}</small></div>
                 <Situacao s={p.status === "concluida" ? "pago" : "neutro"}>{STATUS_PEDIDO[p.status]}</Situacao>
               </div>

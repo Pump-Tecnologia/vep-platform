@@ -71,7 +71,7 @@ async function Pedido({
     const qr = await QRCode.toDataURL(pedido.codigo_retirada, { margin: 1, width: 320 });
     return (
       <>
-        <Faixa titulo={entregue ? "Pedido entregue" : "Pagamento confirmado"} voltar={voltar} sobre={igreja} arte="loja" />
+        <Faixa titulo={entregue ? "Pedido entregue" : "Pagamento confirmado"} voltar={voltar} sobre={igreja} />
         {!entregue && (
           <div className="flex flex-col items-center gap-2 rounded-xl superficie p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -88,7 +88,7 @@ async function Pedido({
   if (pedido.status !== "pendente") {
     return (
       <>
-        <Faixa titulo={`Pedido ${pedido.status}`} voltar={voltar} sobre={pedido.status === "expirado" ? "O prazo de pagamento acabou e os itens voltaram pro estoque." : "Fale com a loja da igreja se precisar de ajuda."} arte="loja" />
+        <Faixa titulo={`Pedido ${pedido.status}`} voltar={voltar} sobre={pedido.status === "expirado" ? "O prazo de pagamento acabou e os itens voltaram pro estoque." : "Fale com a loja da igreja se precisar de ajuda."} />
         {lista}
         {voltarPdv}
       </>
@@ -98,7 +98,7 @@ async function Pedido({
   return (
     <>
       <AutoRefresh segundos={5} />
-      <Faixa titulo={brl(pedido.valor_centavos)} voltar={voltar} sobre={igreja} arte="loja" />
+      <Faixa titulo={brl(pedido.valor_centavos)} voltar={voltar} sobre={igreja} />
       {lista}
       {pagamento?.forma === "PIX" && pagamento.pix_qr_base64 && (
         <div className="flex flex-col items-center gap-3 rounded-xl superficie p-4">

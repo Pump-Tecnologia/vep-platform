@@ -22,8 +22,7 @@ export function Barra() {
         const ativo = (i.href === "/app" ? caminho === i.href : dentro(i.href)) || i.tambem.some(dentro);
         return (
           <Link key={i.href} href={i.href} aria-label={i.nome} aria-current={ativo ? "page" : undefined} data-dica={ativo ? undefined : i.nome}>
-            <Icone nome={i.icone} cheio={ativo} className="h-6 w-6" />
-            {ativo && <span>{i.nome}</span>}
+            <Icone nome={i.icone} />
           </Link>
         );
       })}

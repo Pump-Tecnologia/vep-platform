@@ -1,4 +1,4 @@
-import { Carregando } from "@/components/ui";
+import { Carregando, Vazio } from "@/components/ui";
 import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -12,7 +12,7 @@ export const metadata = { title: "Discipulado" };
 export default function DiscipuladoPage() {
   return (
     <>
-      <Cabecalho titulo="Meus discípulos" arte="lideres" voltar="/app/celula" />
+      <Cabecalho titulo="Meus discípulos" voltar="/app/celula" />
       <Suspense fallback={<Carregando />}>
         <Lista />
       </Suspense>
@@ -46,7 +46,7 @@ async function Lista() {
 
   return (
     <>
-      {lista.length === 0 && <p className="text-suave">Você ainda não discipula ninguém.</p>}
+      {lista.length === 0 && <Vazio>Ninguém ainda</Vazio>}
       {lista.map((d) => (
         <section key={d.id} className={`flex flex-col gap-2 rounded-xl superficie px-5 py-4 text-sm`}>
           <div className="flex justify-between">
@@ -55,8 +55,8 @@ async function Lista() {
           </div>
           <p className="text-suave">
             {d.ultimo ? `Último encontro há ${d.dias} dias` : "Nenhum encontro ainda"}
-            {d.proximo && ` · próximo ${quando(d.proximo)}`}
-            {d.trilha_etapas?.livro && ` · ${d.trilha_etapas.livro}`}
+            {d.proximo && `, próximo ${quando(d.proximo)}`}
+            {d.trilha_etapas?.livro && `, ${d.trilha_etapas.livro}`}
           </p>
           <form action={registrarDiscipulado} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="discipuladoId" value={d.id} />

@@ -34,7 +34,7 @@ export async function Turma({ id, ambiente, aula: aulaParam }: { id: string; amb
 
   return (
     <>
-      <Cabecalho titulo={t.nome} arte="escola" voltar={painel ? "/painel/escola" : "/app/escola"} />
+      <Cabecalho titulo={t.nome} voltar={painel ? "/painel/escola" : "/app/escola"} />
       {(aulas ?? []).length === 0 && edita ? (
         <form action={gerarAulas}>
           <input type="hidden" name="turmaId" value={t.id} />
@@ -46,7 +46,7 @@ export async function Turma({ id, ambiente, aula: aulaParam }: { id: string; amb
       {aula && edita && (
         <form action={salvarChamada} className="flex flex-col gap-2 rounded-xl superficie px-5 py-4 text-sm">
           <input type="hidden" name="aulaId" value={aula.id} />
-          <h2 className="font-medium">Chamada · aula {aula.numero} · {quando(aula.inicio, t.fuso)}</h2>
+          <h2 className="font-medium">Chamada, aula {aula.numero}, {quando(aula.inicio, t.fuso)}</h2>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{alunos.filter((a) => a.status === "ativa").map((a) => (
             <label key={a.matricula_id} className="flex items-center gap-2">
               <input type="checkbox" name="presente" value={a.matricula_id} defaultChecked={presente.get(a.matricula_id) ?? false} />
@@ -61,7 +61,7 @@ export async function Turma({ id, ambiente, aula: aulaParam }: { id: string; amb
         {alunos.map((a) => (
           <p key={a.matricula_id} className={`flex justify-between rounded-lg superficie px-4 py-3`}>
             <span>{a.pessoas.nome}</span>
-            <span className={a.faltas >= 2 ? "font-semibold text-atencao" : "text-suave"}>{a.faltas} faltas · {a.frequencia_pct ?? "–"}%</span>
+            <span className={a.faltas >= 2 ? "font-semibold text-atencao" : "text-suave"}>{a.faltas} faltas, {a.frequencia_pct ?? "–"}%</span>
           </p>
         ))}
         {edita && <FormMatricula turmaId={t.id} />}

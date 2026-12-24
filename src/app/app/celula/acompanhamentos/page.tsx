@@ -1,4 +1,4 @@
-import { Carregando } from "@/components/ui";
+import { Carregando, Vazio } from "@/components/ui";
 import { Acao } from "@/components/acao";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -11,7 +11,7 @@ export const metadata = { title: "Acompanhamentos" };
 export default function AcompanhamentosPage() {
   return (
     <>
-      <Cabecalho titulo="Pra acompanhar" arte="consolidacao" voltar="/app/celula" />
+      <Cabecalho titulo="Pra acompanhar" voltar="/app/celula" />
       <Suspense fallback={<Carregando />}>
         <Lista />
       </Suspense>
@@ -29,7 +29,7 @@ async function Lista() {
     .order("prazo");
   type A = { id: string; motivo: string; status: string; prazo: string; ultimo_contato: string | null; pessoas: { nome: string; telefone: string | null }; celulas: { nome: string } | null };
   const lista = (data ?? []) as unknown as A[];
-  if (!lista.length) return <p className="text-suave">Tudo em dia </p>;
+  if (!lista.length) return <Vazio>Tudo em dia</Vazio>;
 
   return (
     <ul className="flex flex-col gap-2">
@@ -37,9 +37,9 @@ async function Lista() {
         const atrasado = !a.ultimo_contato && new Date(a.prazo).getTime() < agoraMs();
         return (
           <li key={a.id} className={`rounded-xl superficie p-5 text-sm`}>
-            <div className="flex items-center justify-between">
-              <span className="font-medium">{a.pessoas.nome}</span>
-              <span className="text-suave">{a.motivo === "visitante" ? "Visitante" : a.motivo} · {a.celulas?.nome}</span>
+            <div className="mb-1 flex flex-col">
+              <span className="text-lg font-medium">{a.pessoas.nome}</span>
+              <span className="text-suave">{a.motivo === "visitante" ? "Visitante" : a.motivo}{a.celulas && `, ${a.celulas.nome}`}</span>
             </div>
             <p className={atrasado ? "text-erro" : "text-suave"}>
               {a.ultimo_contato ? `Último contato ${new Date(a.ultimo_contato).toLocaleDateString("pt-BR")}` : atrasado ? "Contato atrasado" : "Ligar até " + new Date(a.prazo).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}

@@ -110,8 +110,8 @@ export function GradeProdutos({ produtos, c, mostrarEstoque = false }: { produto
               {p.variacoes.map((v) => (
                 <li key={v.id} className="flex items-center justify-between gap-2">
                   <span className="text-sm">
-                    <span className="font-medium">{v.nome}</span> · {brl(v.valor_centavos)}
-                    {mostrarEstoque && <span className="text-suave"> · {v.estoque} em estoque</span>}
+                    <span className="font-medium">{v.nome}</span>, {brl(v.valor_centavos)}
+                    {mostrarEstoque && <span className="text-suave">, {v.estoque} em estoque</span>}
                   </span>
                   <Quantidade c={c} p={p} v={v} />
                 </li>

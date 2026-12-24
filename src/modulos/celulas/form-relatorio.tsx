@@ -113,7 +113,7 @@ export function FormRelatorio({ encontroId, pessoas, ambiente }: { encontroId: s
       </label>
 
       {erro && <p className="text-sm text-erro">{erro}</p>}
-      <Acao type="button" disabled={enviando} onClick={enviar} icone="enviar" rotulo="Enviar relatório" />
+      <Acao type="button" disabled={enviando} onClick={enviar} icone="enviar" rotulo="Enviar relatório" className="self-end" />
     </div>
   );
 }

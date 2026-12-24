@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Avatar } from "@/components/avatar";
 import { Icone } from "@/components/icone";
 import { Situacao } from "@/components/ui";
-import { diaDe, horaDe, numeroDoDia, semanaCurta } from "@/lib/app/datas";
+import { diaDe, horaDe, semanaCheia } from "@/lib/app/datas";
 import type { Informacao, ItemPrograma } from "@/lib/app/eventos";
 
 interface Bilhete { id: string; nome: string; tipo: string; qr: string; entrou: boolean; alerta: string | null; dados: { nome: string; valor: string }[] }
@@ -17,11 +18,13 @@ export function Ingressos({ lista }: { lista: Bilhete[] }) {
     <>
       <div ref={trilho} className="ingressos" onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {lista.map((b) => (
-          <article key={b.id} className="ingresso">
+          <article key={b.id} className="ingresso com-cor">
             <div className="qr" role="img" aria-label={`QR code de ${b.nome}`} dangerouslySetInnerHTML={{ __html: b.qr }} />
-            <strong className="mt-3">{b.nome}</strong>
-            <span className="flex items-center gap-2 text-suave">{b.tipo}{b.entrou && <Situacao s="confirmado">Entrou</Situacao>}</span>
-            {b.alerta && <span className="mt-1 rounded-lg bg-atencao-leve px-3 py-1.5 text-sm font-semibold text-atencao">{b.alerta}</span>}
+            <div className="quem">
+              <div><small>{b.tipo}</small><strong>{b.nome}</strong></div>
+              {b.entrou && <Situacao s="confirmado">Entrou</Situacao>}
+            </div>
+            {b.alerta && <span className="mt-3 self-start rounded-full bg-atencao-leve px-3 py-1 text-sm font-medium text-atencao">{b.alerta}</span>}
             {b.dados.length > 0 && <dl>{b.dados.map((d) => <div key={d.nome}><dt>{d.nome}</dt><dd>{d.valor}</dd></div>)}</dl>}
           </article>
         ))}
@@ -37,8 +40,8 @@ export function Ingressos({ lista }: { lista: Bilhete[] }) {
 
 const ICONE_TIPO = { programacao: null, refeicao: "refeicao", transporte: "onibus" } as const;
 
-/** Programação por dia. Durante o evento abre no dia certo e marca o que está acontecendo. */
-export function Programa({ itens, agora: inicial }: { itens: ItemPrograma[]; agora: number }) {
+/** Programação por dia. Durante o evento abre no dia certo, com o que está acontecendo em destaque. curto = só o destaque e o que ainda vem. */
+export function Programa({ itens, agora: inicial, curto }: { itens: ItemPrograma[]; agora: number; curto?: boolean }) {
   const [agora, setAgora] = useState(inicial);
   useEffect(() => {
     const t = setInterval(() => setAgora(Date.now()), 30_000);
@@ -52,25 +55,40 @@ export function Programa({ itens, agora: inicial }: { itens: ItemPrograma[]; ago
   const doDia = itens.filter((i) => diaDe(i.inicio) === dia);
   // Sem hora de fim, vale até o próximo começar
   const fimDe = (i: ItemPrograma) => Date.parse(i.fim ?? itens.find((x) => x.inicio > i.inicio)?.inicio ?? "") || Date.parse(i.inicio) + 36e5;
+  const rolando = doDia.findLast((i) => Date.parse(i.inicio) <= agora && agora < fimDe(i));
+  const seguinte = doDia.find((i) => Date.parse(i.inicio) > agora);
+  // Entre um momento e outro, o destaque é o próximo
+  const destaque = dia === hoje ? (rolando ?? seguinte) : undefined;
+  const depois = destaque === seguinte ? undefined : seguinte;
+  const lista = doDia.filter((i) => i !== destaque && !(curto && dia === hoje && (Date.parse(i.inicio) <= agora || i === depois)));
+  // Começa com hoje: os dias que já foram ficam no fim
+  const ordem = dias.includes(hoje) ? [...dias.filter((d) => d >= hoje), ...dias.filter((d) => d < hoje)] : dias;
   return (
-    <section className="bloco-app">
-      <h2>Programação</h2>
-      {dias.length > 1 && (
-        <div className="dias">
-          {dias.map((d) => <button key={d} type="button" aria-pressed={d === dia} onClick={() => setEscolhido(d)}><small>{semanaCurta(d)}</small><b>{numeroDoDia(d)}</b></button>)}
-        </div>
+    <section className="bloco-app" aria-label="Programação">
+      <div className="dias">
+        {ordem.map((d) => <button key={d} type="button" aria-pressed={d === dia} onClick={() => setEscolhido(d)}>{semanaCheia(d)}</button>)}
+      </div>
+      {destaque && (
+        <article className="ao-vivo">
+          <div className="conduz">
+            {destaque.conduz && <Avatar nome={destaque.conduz} />}
+            <div className="min-w-0"><strong className="block">{destaque.conduz ?? destaque.local}</strong>{destaque.conduz && destaque.local && <small>{destaque.local}</small>}</div>
+          </div>
+          <p className="mt-8">{destaque === rolando ? `Agora, ${falta(fimDe(destaque) - agora)}` : `${horaDe(destaque.inicio)}, em ${duracao(Date.parse(destaque.inicio) - agora)}`}</p>
+          <h3>{destaque.titulo}</h3>
+          {depois && <p className="depois">{horaDe(depois.inicio)}<b>{depois.titulo}</b></p>}
+        </article>
       )}
       <ol className="programa">
-        {doDia.map((i) => {
-          const rolando = Date.parse(i.inicio) <= agora && agora < fimDe(i);
+        {lista.map((i) => {
           const icone = ICONE_TIPO[i.tipo];
           return (
-            <li key={i.id} data-agora={rolando || undefined} data-passou={(!rolando && Date.parse(i.inicio) < agora) || undefined} data-leve={icone ? true : undefined}>
+            <li key={i.id} data-passou={Date.parse(i.inicio) < agora || undefined}>
               <time dateTime={i.inicio}>{horaDe(i.inicio)}</time>
               <div className="min-w-0">
-                <strong className="!flex items-center gap-2">{icone && <Icone nome={icone} className="h-5 w-5" />}{i.titulo}</strong>
+                <strong className="!flex items-center gap-2">{i.titulo}{icone && <Icone nome={icone} className="h-[17px] w-[17px] text-suave" />}</strong>
                 {(i.conduz || i.local) && <p>{[i.conduz, i.local].filter(Boolean).join(", ")}</p>}
-                {i.descricao && <p className="mt-1 whitespace-pre-line">{i.descricao}</p>}
+                {i.descricao && <p className="whitespace-pre-line">{i.descricao}</p>}
               </div>
             </li>
           );
@@ -79,6 +97,9 @@ export function Programa({ itens, agora: inicial }: { itens: ItemPrograma[]; ago
     </section>
   );
 }
+
+const duracao = (ms: number) => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
+const falta = (ms: number) => (Math.round(ms / 6e4) <= 1 ? "falta 1 min" : `${ms < 36e5 ? "faltam" : ms < 72e5 ? "falta" : "faltam"} ${duracao(ms)}`);
 
 const escutar = (f: () => void) => { window.addEventListener("app:levar", f); return () => window.removeEventListener("app:levar", f); };
 
@@ -93,7 +114,7 @@ export function ListaLevar({ evento, itens }: { evento: string; itens: Informaca
   };
   return (
     <section className="superficie levar rounded-xl p-5">
-      <h2 className="flex justify-between text-lg"><span>Na mala</span><span className="text-suave">{feitos.filter((f) => itens.some((i) => i.id === f)).length}/{itens.length}</span></h2>
+      <h2 className="mb-1 flex justify-between text-xl"><span>Na mala</span><span className="text-suave">{feitos.filter((f) => itens.some((i) => i.id === f)).length}/{itens.length}</span></h2>
       {itens.map((i) => (
         <label key={i.id}>
           <input type="checkbox" checked={feitos.includes(i.id)} onChange={() => marcar(i.id)} />

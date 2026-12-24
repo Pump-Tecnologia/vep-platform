@@ -7,13 +7,13 @@ import { queroParticipar, type Estado } from "./acoes";
 export function Participar({ celulaId }: { celulaId: string }) {
   const [aberto, setAberto] = useState(false);
   const [estado, acao, pendente] = useActionState<Estado, FormData>(queroParticipar, null);
-  if (estado?.ok) return <p className="text-sm text-ok">Pronto! O líder vai te chamar no WhatsApp. 🙌</p>;
+  if (estado?.ok) return <p className="text-sm text-ok">O líder vai te chamar no WhatsApp</p>;
   if (!aberto)
     return (
-      <Acao onClick={() => setAberto(true)} icone="consolidacao" rotulo="Quero participar" />
+      <Acao onClick={() => setAberto(true)} icone="consolidacao" rotulo="Quero participar" className="!absolute right-4 top-4" />
     );
   return (
-    <form action={acao} className="flex flex-col gap-2 text-sm">
+    <form action={acao} className="mt-3 flex flex-col gap-2">
       <input type="hidden" name="celulaId" value={celulaId} />
       <div className="flex gap-2">
         <input name="nome" required minLength={2} placeholder="Seu nome" className="campo flex-1" />

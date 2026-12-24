@@ -28,7 +28,7 @@ async function Loja({ evento }: { evento: string | null }) {
   ]);
   return (
     <Tela area="loja">
-      <Cabecalho titulo="Loja" sobre={igrejas.length > 1 ? loja?.igreja.nome : undefined} arte="loja" voltar="/app/mais">
+      <Cabecalho titulo="Loja" sobre={igrejas.length > 1 ? loja?.igreja.nome : undefined} voltar="/app/mais">
         {!!pedidos && <Acao href="/app/loja/pedidos" icone="entregar" rotulo="Minhas compras" tom="faixa" />}
       </Cabecalho>
       {loja && eu ? (

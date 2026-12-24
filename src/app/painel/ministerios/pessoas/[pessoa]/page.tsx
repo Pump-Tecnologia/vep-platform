@@ -41,7 +41,7 @@ async function Ficha({ params }: { params: Promise<{ pessoa: string }> }) {
   const nome = new Map(lista.map((m) => [m.id, m.nome]));
   return (
     <>
-      <Cabecalho titulo={p.nome} voltar="/painel/ministerios/pessoas" arte="membros">
+      <Cabecalho titulo={p.nome} voltar="/painel/ministerios/pessoas">
         {p.telefone && <Acao href={linkWhats(p.telefone)} externo icone="whatsapp" rotulo="Chamar no WhatsApp" tom="faixa" />}
       </Cabecalho>
       <Numeros>

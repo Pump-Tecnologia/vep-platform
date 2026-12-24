@@ -19,7 +19,7 @@ async function DoGrupo({ tipo, id }: { tipo: string; id: string }) {
   if (!g) notFound();
   return (
     <Tela area={GRUPO[g.tipo].area}>
-      <Cabecalho titulo={g.nome} sobre={g.sobre} arte={GRUPO[g.tipo].icone} voltar="/app/equipe/lideres" />
+      <Cabecalho titulo={g.nome} sobre={g.sobre} voltar="/app/equipe/lideres" />
       <EditorPapeis tipo={g.tipo} id={g.id} gente={await genteDo(g)} />
     </Tela>
   );

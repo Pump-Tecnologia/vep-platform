@@ -11,7 +11,7 @@ self.addEventListener("activate", (e) =>
 
 const semSinal = () =>
   new Response(
-    '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sem internet</title><body style="font:600 1.2rem system-ui;display:grid;place-content:center;gap:1rem;min-height:90vh;text-align:center;color:#21483b"><p>Sem internet</p><a href="" style="padding:1rem 1.5rem;border-radius:14px;background:#21483b;color:#fff;text-decoration:none">Tentar de novo</a>',
+    '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sem internet</title><body style="font:500 1.2rem system-ui;display:grid;place-content:center;gap:1rem;min-height:90vh;background:#f1efe9;margin:0;text-align:center;color:#16150f"><p>Sem internet</p><a href="" style="padding:1rem 1.5rem;border-radius:99px;background:#16150f;color:#fff;text-decoration:none">Tentar de novo</a>',
     { status: 503, headers: { "content-type": "text/html; charset=utf-8" } },
   );
 

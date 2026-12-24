@@ -21,17 +21,17 @@ async function Eventos() {
   const passados = todos.filter((e) => Date.parse(e.fim) <= agora).reverse();
   return (
     <>
-      <Cabecalho titulo="Eventos" arte="eventos" />
+      <Cabecalho titulo="Eventos" />
       {futuros.map((e) => {
         const dias = diasAte(e.inicio, agora);
         const pendente = e.ingressos.some((i) => i.status === "pendente");
         return (
-          <Link key={e.id} href={`/app/eventos/${e.id}`} className="destaque" data-espaco="evento" style={corEvento(e.cor)}>
-            <Icone nome={iconeEvento(e.icone)} cheio />
-            <strong className="!text-[2rem]">{e.nome}</strong>
-            <span className="destaque-nome">{periodo(e.inicio, e.fim)}{dias > 0 && `, ${dias === 1 ? "amanhã" : `em ${dias} dias`}`}</span>
-            <span className="destaque-sobre">{pendente ? "Pagamento pendente" : e.ingressos.length ? (e.ingressos.length > 1 ? `${e.ingressos.length} ingressos` : "Você vai") : e.local}</span>
-            <span className="destaque-ir"><Icone nome={e.ingressos.length && !pendente ? "camera" : "ir"} /></span>
+          <Link key={e.id} href={`/app/eventos/${e.id}`} className="cartaz" data-espaco="evento" style={corEvento(e.cor)}>
+            <div><h2>{e.nome}</h2><p>{[periodo(e.inicio, e.fim), pendente ? "falta pagar" : e.ingressos.length > 1 ? `${e.ingressos.length} ingressos` : e.ingressos.length ? "você vai" : e.local].filter(Boolean).join(", ")}</p></div>
+            <div>
+              <span className="conta">{dias > 0 ? <><b>{dias}</b>{dias === 1 ? "dia" : "dias"}</> : <b className="!text-[40px]">Agora</b>}</span>
+              <span className="ir"><Icone nome={e.ingressos.length && !pendente ? "camera" : "ir"} /></span>
+            </div>
           </Link>
         );
       })}
@@ -42,7 +42,7 @@ async function Eventos() {
           <div className="toques">
             {passados.map((e) => (
               <Link key={e.id} href={`/app/eventos/${e.id}`} className="toque" data-espaco="evento" style={corEvento(e.cor)}>
-                <span className="ladrilho"><Icone nome={iconeEvento(e.icone)} cheio /></span>
+                <span className="ladrilho"><Icone nome={iconeEvento(e.icone)} /></span>
                 <div><strong>{e.nome}</strong><small>{periodo(e.inicio, e.fim)}</small></div>
               </Link>
             ))}

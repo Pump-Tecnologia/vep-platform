@@ -71,14 +71,13 @@
   .painel .espaco { gap: 16px; padding-bottom: 24px; @media (max-width: 767px) { padding-bottom: 96px; } }
   .painel .espaco > :not(.faixa) { max-width: 1320px; width: calc(100% - 2 * var(--margem)); }
   .painel .espaco-estreito > :not(.faixa) { max-width: 640px; margin-inline: var(--margem); }
-  .painel .espaco-estreito > .faixa > :not(.faixa-arte) { width: auto; margin: 0; }
+  .painel .espaco-estreito > .faixa > * { width: auto; margin: 0; }
   .miolo { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
   .painel .faixa { display: grid; grid-template-columns: minmax(0, 1fr); max-width: calc(1320px + 2 * var(--margem)); overflow: visible; background: none; color: var(--tinta); padding: 18px var(--margem) 2px; }
   .painel .faixa h1 { font-size: 23px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; }
   .painel .faixa-topo { min-height: 42px; padding: 0 0 0 4px; gap: 12px; }
   .painel .faixa-sobre { margin-top: 2px; color: var(--suave); opacity: 1; }
-  .painel .faixa-arte { display: none; }
   .painel .faixa-com-abas { row-gap: 20px; .abas { grid-row: 1; } .faixa-topo { position: static; } .faixa-acoes { position: absolute; right: var(--margem); top: 22px; } .abas { max-width: calc(100% - 92px); } position: relative; }
   @media (max-width: 767px) { .painel .faixa-com-abas { .faixa-acoes { position: static; } .abas { max-width: 100%; } } }
   .painel .miolo .faixa { padding: 0; .faixa-acoes { position: static; } }
@@ -163,7 +162,7 @@
   .cartoes-cheio.cartoes-cheio { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
   .cartoes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 
-  .painel .fila { gap: 0; a { gap: 12px; margin-inline: -8px; border-radius: 12px; padding: 8px; &:hover { background: #fff; } strong { color: var(--tinta); font-size: 15px; letter-spacing: 0; } } }
+  .painel .fila { display: flex; flex-direction: column; a { display: flex; align-items: center; gap: 12px; margin-inline: -8px; border-radius: 12px; padding: 8px; &:hover { background: #fff; } strong { font-size: 15px; font-weight: 600; } } }
 
   .cartao-evento {
     display: flex; flex-direction: column; border-radius: var(--canto-grande); background: var(--superficie); padding: 16px 18px 18px;

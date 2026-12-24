@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
+import { diaDe, horaDe, numeroDoDia, semanaCurta } from "@/lib/app/datas";
 import { meusMinisterios } from "@/lib/ministerios/acesso";
 import { cancelarTroca, pedirTroca, responderEscala, responderTroca } from "@/modulos/ministerios/acoes";
-import { Cabecalho, Cartao, Selo, agoraIso, campo, quando } from "@/modulos/ministerios/ui";
+import { Cabecalho, Cartao, Estado, agoraIso, campo, quando } from "@/modulos/ministerios/ui";
 
-export const metadata = { title: "Minha escala" };
+export const metadata = { title: "Escala" };
 
 export default function Page() {
   return (
@@ -57,7 +58,7 @@ async function MinhaEscala() {
 
   return (
     <>
-      <Cabecalho titulo="Minha escala" arte="escala">
+      <Cabecalho titulo="Escala">
         <Acao href="/app/disponibilidade" icone="disponibilidade" rotulo="Dias que não posso" tom="faixa" />
         {ministerios.filter((m) => m.usa_repertorio).map((m) => <Acao key={m.id} href={`/app/musicas/${m.id}`} icone="musicas" rotulo={`Músicas do ${m.nome}`} tom="faixa" />)}
       </Cabecalho>
@@ -85,14 +86,12 @@ async function MinhaEscala() {
         const subs = (aptos ?? []).filter((a) => a.funcao_id === e.funcao_id);
         return (
           <Cartao key={e.id}>
-            <div className="flex items-start justify-between gap-2">
-              <Link href={`/app/compromissos/${e.c.id}`}>
-                <span className="block font-semibold">{e.c.titulo}</span>
-                <span className="text-sm text-suave">
-                  {quando(e.c.inicio)} · {e.c.ministerios.nome} · {e.funcao}
-                </span>
+            <div className="flex items-center justify-between gap-2">
+              <Link href={`/app/compromissos/${e.c.id}`} className="agenda-item min-w-0 flex-1 !py-0">
+                <time dateTime={e.c.inicio}>{Number(numeroDoDia(diaDe(e.c.inicio)))}<small>{semanaCurta(diaDe(e.c.inicio))}</small></time>
+                <div><strong>{e.c.titulo}</strong><span>{horaDe(e.c.inicio)}, {e.funcao}, {e.c.ministerios.nome}</span></div>
               </Link>
-              <Selo s={e.status} />
+              {e.status !== "pendente" && <Estado s={e.status} />}
             </div>
 
             {e.status === "pendente" && (

@@ -35,7 +35,7 @@ async function Pessoas({ searchParams }: Pick<PageProps<"/painel/pessoas">, "sea
   const { data, count } = await consulta.order("nome").order("id").range((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA - 1);
   return (
     <>
-      <Cabecalho titulo="Pessoas" arte="pessoas">
+      <Cabecalho titulo="Pessoas">
         {igrejasCom(u.permissoes, "pessoas.editar").length > 0 && <Acao href="/painel/pessoas/nova" icone="mais" rotulo="Nova pessoa" />}
       </Cabecalho>
       <form className="flex flex-wrap gap-2">

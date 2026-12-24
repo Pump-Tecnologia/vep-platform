@@ -6,7 +6,8 @@ PWA: a mesma aplicação, instalada pelo navegador. Gestão pesada fica no `/pai
 - **Barra**: Início, Agenda, Eventos, Célula, Mais (`src/components/app/barra.tsx`).
 - **Leituras**: `src/lib/app/`. `membro.ts` (igrejas, filhos), `eventos.ts` (ingressos, programação), `agenda.ts` (tudo que tem data), `equipe.ts` (liderança), `conta.ts` (login).
 - **Ações**: `src/modulos/app/acoes.ts` (da própria pessoa) e `src/modulos/equipe/acoes.ts` (de quem lidera).
-- **Visual**: `src/app/app/app.css` e `Tela`, que pinta a tela com a cor da frente ou do evento.
+- **Visual**: fundo creme, bloco branco, preto pra ação e a cor forte só do evento (`--destaque`, vem do cadastro dele). Cores, cantos e tamanho de letra em `src/app/tema.css`, peças comuns em `globals.css`, peças do app em `src/app/app/app.css` (página pública que usa alguma importa o arquivo).
+- **Peças do app**: `.numerao` (o número que importa agora), `.pilula` (o que falta fazer, a primeira é `.preta`), `.agenda-item` (linha sem caixa), `.cartaz` e `.ingresso` (do branco pra cor do evento), `.dias` (o dia é o título), `.atalhos` (Mais e Liderança), `.toque` (linha de lista). Título de seção é letra grande e leve, nunca negrito.
 
 ## Regras
 - `src/lib/app/equipe.ts` decide o que cada um conduz. A lista da tela e a permissão da ação saem do mesmo lugar: mudou um, mudou o outro.

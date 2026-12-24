@@ -17,7 +17,7 @@ async function Lideres() {
   if (!grupos.length) notFound();
   return (
     <Tela area="celulas">
-      <Cabecalho titulo="Líderes" arte="lider" voltar="/app/equipe" />
+      <Cabecalho titulo="Líderes" voltar="/app/equipe" />
       <ListaGrupos grupos={grupos} />
     </Tela>
   );
