@@ -17,6 +17,16 @@ PWA: a mesma aplicação, instalada pelo navegador. Gestão pesada fica no `/pai
 - Item `so_equipe` da programação nunca sai de `programaDoEvento`.
 - Loja: comprar só com `lojas.venda_online` ligado. Desligado, a vitrine aparece sem sacola.
 
+## Modo Evento
+O app inteiro vira um evento por vez. Regra no banco (`modo_evento_de`), lida por `modoEvento()` em `src/lib/app/eventos.ts`; entrar e sair é `definirModoEvento` em `src/modulos/app/acoes.ts`.
+- Entra sozinho 24h antes do início, só pra quem tem o próprio ingresso confirmado. Pai ou comprador que não vai pode entrar tocando.
+- Quem sai não é puxado de volta. Entrar num evento tira do outro. Acaba com o fim do evento.
+- `evento_momento`: 15 min antes de cada item da programação (menos refeição). `evento_mudanca`: horário ou local novo, ou item apagado, quando falta menos de 24h. Item `so_equipe` avisa só quem está em `evento_equipe`.
+- Mudança espera 3 min depois da última edição: corrigir duas vezes vira um aviso, desfazer não avisa.
+- `notificacoes.expira_em`: depois disso não vira push, só fica no sino.
+- O cron `/api/cron/notificacoes` precisa rodar a cada 5 min. A cada 15, o aviso pode sair em cima da hora.
+- As telas ainda não usam o modo: esperam o visual do app.
+
 ## Conta
 1. Senha pra quem já tem; código por e-mail pra primeira vez.
 2. E-mail igual ao do cadastro liga sozinho, só com e-mail provado por código ou link, e nunca pra quem tem acesso ao painel.

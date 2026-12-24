@@ -105,6 +105,20 @@ export async function tirarDependente(fd: FormData) {
   refresh();
 }
 
+// ------------------------------------------------------------- modo evento
+/** Entra no Modo Evento (ligado=1) ou sai dele. Entrar num evento tira do outro. */
+export async function definirModoEvento(_: Resultado, fd: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  if (!u) return SEM_LOGIN;
+  const r = z.object({ evento_id: z.guid(), ligado: z.enum(["1", "0"]) }).safeParse(campos(fd));
+  if (!r.success) return { ok: false, erro: "Evento inválido." };
+  const { data, error } = await supabaseAdmin().rpc("definir_modo_evento", { p_pessoa: u.pessoaId, p_evento: r.data.evento_id, p_ligado: r.data.ligado === "1" });
+  if (error) return { ok: false, erro: "Não deu pra trocar. Tente de novo." };
+  if (!data) return { ok: false, erro: "Você ainda não tem ingresso confirmado nesse evento." };
+  refresh();
+  return { ok: true };
+}
+
 // ------------------------------------------------------------- pedidos pra igreja
 const Pedido = z.object({
   tipo: z.enum(["oracao", "conversa", "batismo", "visita", "servir", "exclusao"]),

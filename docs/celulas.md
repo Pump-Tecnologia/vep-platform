@@ -12,7 +12,7 @@
 - Escola: `escola_niveis` (Escola 1 e 2, ~1 ano cada, custo só do livro, fora do app) > `escola_turmas` (professor titular + auxiliares) > `escola_aulas`, matrícula e aprovação por frequência mínima (`encerrar_turma`). Escola não é pré-requisito pra líder em treinamento.
 
 ## Lembretes (push)
-`gerar_lembretes_celulas()` roda a cada 15 min via `/api/cron/notificacoes` (Bearer `CRON_SECRET`) e depois envia o push das vencidas.
+`gerar_lembretes_celulas()` roda a cada 5 min via `/api/cron/notificacoes` (Bearer `CRON_SECRET`) e depois envia o push das vencidas.
 Regras na tabela `regras_lembrete` (igreja sobrescreve a padrão, sem deploy):
 
 | Código | Quando | Para |
@@ -27,7 +27,7 @@ Regras na tabela `regras_lembrete` (igreja sobrescreve a padrão, sem deploy):
 | faltas_seguidas | faltou nos 2 últimos encontros | líder |
 | aniversario_semana | 1 dia antes, 9h | líder |
 
-Agendar o cron: n8n (HTTP Request a cada 15 min) ou cron da hospedagem. Push no iPhone exige o app adicionado à Tela de Início.
+Agendar o cron: n8n (HTTP Request a cada 5 min) ou cron da hospedagem. Push no iPhone exige o app adicionado à Tela de Início.
 
 ## Telas
 - `/app/celula`: minhas células, relatórios pendentes, pessoas pra acompanhar, botão de ativar push.

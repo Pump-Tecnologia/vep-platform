@@ -81,3 +81,14 @@ export const programaDoEvento = cache(async (eventoId: string) => {
   ]);
   return { programa: (programa ?? []) as ItemPrograma[], infos: (infos ?? []) as Informacao[] };
 });
+
+/**
+ * Evento em que o app da pessoa está agora, ou null pro app normal. A regra mora no banco (modo_evento_de):
+ * vale a escolha dela; sem escolha, entra sozinho 24h antes, só pra quem tem o próprio ingresso.
+ */
+export const modoEvento = cache(async (pessoaId: string): Promise<{ eventoId: string; escolhido: boolean } | null> => {
+  const { data, error } = await supabaseAdmin().rpc("modo_evento_de", { p_pessoa: pessoaId });
+  if (error) throw error;
+  const m = (data as { evento_id: string; escolhido: boolean }[])[0];
+  return m ? { eventoId: m.evento_id, escolhido: m.escolhido } : null;
+});
