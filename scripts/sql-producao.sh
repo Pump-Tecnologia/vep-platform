@@ -4,6 +4,7 @@
 #   producao-painel.sql           painel geral: perfis/acessos e financeiro (migrações 20261225)
 #   producao-central.sql          central do evento + app dos membros (migrações 20261226) + exemplos fictícios
 #   producao-modo-evento.sql      Modo Evento e avisos durante o evento (migração 20261227)
+#   producao-celulas.sql          células: cuidado, supervisão e termômetro (migração 20261228)
 #   dados-ficticios-producao.sql  seeds fictícios de todos os módulos, com a igreja buscada pelo slug
 # Uso: scripts/sql-producao.sh [pasta-de-saida]   (padrão: /tmp)
 set -euo pipefail
@@ -59,6 +60,15 @@ grant execute on all functions in schema public to service_role;"
 } > "$OUT/producao-modo-evento.sql"
 
 {
+  echo "-- vep-platform: células, cuidado com as pessoas, supervisão e termômetro. Gerado por scripts/sql-producao.sh em $(date +%F)."
+  echo "-- Rodar UMA vez, DEPOIS do producao-modo-evento.sql e ANTES do merge. Se der erro, nada é aplicado."
+  echo; echo "begin;"; echo; echo "$GRANTS"
+  for m in supabase/migrations/20261228*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
+  echo; echo "$GRANTS"; echo; echo "commit;"
+  echo "notify pgrst, 'reload schema';"
+} > "$OUT/producao-celulas.sql"
+
+{
   echo "-- vep-platform: DADOS FICTÍCIOS de todos os módulos, pra produção. Gerado por scripts/sql-producao.sh em $(date +%F)."
   echo "-- Rodar UMA vez DEPOIS do producao-painel.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
   echo; echo "begin;"
@@ -71,4 +81,4 @@ grant execute on all functions in schema public to service_role;"
   echo; echo "$GRANTS"; echo; echo "commit;"
 } > "$OUT/dados-ficticios-producao.sql"
 
-echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, producao-central.sql, producao-modo-evento.sql, dados-ficticios-producao.sql"
+echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, producao-central.sql, producao-modo-evento.sql, producao-celulas.sql, dados-ficticios-producao.sql"

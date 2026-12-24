@@ -5,18 +5,26 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { usuarioAtual } from "@/lib/auth";
-import { alcanceEstudos, editaCelula, estruturasGeridas, pessoaPorTelefone } from "@/lib/celulas/acesso";
+import { alcanceEstudos, editaCelula, estruturasGeridas, pessoaPorTelefone, supervisionaCelula } from "@/lib/celulas/acesso";
+import { hojeBR } from "@/lib/datas";
 
 const Relatorio = z.object({
   encontroId: z.guid(),
   ambiente: z.enum(["app", "painel"]),
   presentes: z.array(z.guid()).max(200),
   visitantes: z
-    .array(z.object({ nome: z.string().trim().min(2).max(120), telefone: z.string().trim().max(20).optional() }))
+    .array(z.object({ nome: z.string().trim().min(2).max(120), telefone: z.string().trim().max(20).optional(), decidiu: z.boolean().optional() }))
     .max(50),
   decisoes: z.number().int().min(0).max(200),
   ofertaCentavos: z.number().int().min(0).max(100_000_00).nullable(),
   observacoes: z.string().trim().max(2000).nullable(),
+  /** A célula foi junto a um culto ou evento: não gera falta nem entra na média. */
+  externo: z.boolean().default(false),
+  local: z.string().trim().max(200).nullable().default(null),
+  /** Quem se converteu ou reconciliou, entre os participantes. Visitante novo vai com `decidiu`. */
+  decididos: z.array(z.guid()).max(200).default([]),
+  /** Só líder, supervisão da rede e pastoral leem. */
+  oracao: z.string().trim().max(2000).nullable().default(null),
 });
 
 export type ResultadoRelatorio = { ok: true } | { ok: false; erro: string };
@@ -44,6 +52,10 @@ export async function enviarRelatorio(dados: z.input<typeof Relatorio>): Promise
     p_oferta_centavos: r.data.ofertaCentavos,
     p_observacoes: r.data.observacoes,
     p_autor: acesso.pessoaId,
+    p_externo: r.data.externo,
+    p_local: r.data.local,
+    p_decididos: r.data.decididos,
+    p_oracao: r.data.oracao,
   });
   if (error) return { ok: false, erro: error.message };
   redirect(`${r.data.ambiente === "painel" ? "/painel/celulas" : "/app/celula"}/${acesso.celulaId}?relatorio=ok`);
@@ -70,21 +82,117 @@ export async function confirmarAnfitriao(formData: FormData) {
   refresh();
 }
 
+async function acompanhamentoAutorizado(id: string) {
+  const u = await usuarioAtual();
+  if (!u) return { erro: "Faça login de novo." } as const;
+  const { data: a } = await supabaseAdmin().from("acompanhamentos").select("responsavel_id, celula_id, pessoa_id, motivo").eq("id", id).maybeSingle();
+  if (!a) return { erro: "Não encontrado." } as const;
+  const permitido = a.responsavel_id === u.pessoaId || (a.celula_id && (await editaCelula(u, a.celula_id)));
+  return permitido ? { a } : ({ erro: "Sem permissão." } as const);
+}
+
 export async function registrarContato(formData: FormData) {
   const id = z.guid().parse(formData.get("acompanhamentoId"));
   const concluir = formData.get("concluir") === "1";
-  const u = await usuarioAtual();
-  if (!u) throw new Error("Faça login de novo.");
-  const db = supabaseAdmin();
-  const { data: a } = await db.from("acompanhamentos").select("responsavel_id, celula_id").eq("id", id).maybeSingle();
-  if (!a) throw new Error("Não encontrado");
-  const pode = a.responsavel_id === u.pessoaId || (a.celula_id && (await editaCelula(u, a.celula_id)));
-  if (!pode) throw new Error("Sem permissão");
-  await db
+  const acesso = await acompanhamentoAutorizado(id);
+  if ("erro" in acesso) throw new Error(acesso.erro);
+  await supabaseAdmin()
     .from("acompanhamentos")
     .update({ ultimo_contato: new Date().toISOString(), status: concluir ? "concluido" : "em_andamento" })
     .eq("id", id);
   refresh();
+}
+
+/**
+ * Muda onde o visitante está. "Retornou" não entra aqui: sai sozinho da lista de presença.
+ * Integrar um frequentador faz dele membro da célula, e o banco fecha o acompanhamento.
+ */
+export async function mudarSituacao(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const r = z.object({ id: z.guid(), situacao: z.enum(["contactado", "integrado", "perdido"]) }).safeParse({ id: fd.get("acompanhamentoId"), situacao: fd.get("situacao") });
+  if (!r.success) return { ok: false, erro: "Situação inválida." };
+  const acesso = await acompanhamentoAutorizado(r.data.id);
+  if ("erro" in acesso) return { ok: false, erro: acesso.erro };
+  const { a } = acesso;
+  const db = supabaseAdmin();
+  if (r.data.situacao === "integrado" && a.celula_id && a.motivo !== "decisao") {
+    const { data: atual, error } = await db.from("celula_participantes").select("id, celula_id, funcao").eq("pessoa_id", a.pessoa_id).is("ate", null).maybeSingle();
+    if (error) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
+    if (atual && atual.celula_id !== a.celula_id) return { ok: false, erro: "Essa pessoa já está em outra célula." };
+    const { error: falhou } = atual
+      ? await db.from("celula_participantes").update({ funcao: atual.funcao === "frequentador" ? "membro" : atual.funcao }).eq("id", atual.id)
+      : await db.from("celula_participantes").insert({ celula_id: a.celula_id, pessoa_id: a.pessoa_id, funcao: "membro" });
+    if (falhou) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
+  }
+  const { error } = await db
+    .from("acompanhamentos")
+    .update(
+      r.data.situacao === "contactado"
+        ? { status: "em_andamento", ultimo_contato: new Date().toISOString() }
+        : { status: r.data.situacao === "integrado" ? "concluido" : "perdido" },
+    )
+    .eq("id", r.data.id);
+  if (error) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------
+// Supervisão: visita à célula
+// ---------------------------------------------------------------------
+const texto = (max: number) => z.string().trim().max(max).transform((t) => t || null);
+const dia = z.union([z.iso.date(), z.literal("")]).transform((d) => d || null);
+
+const Visita = z
+  .object({
+    celulaId: z.guid(),
+    data: z.iso.date(),
+    feedback: z.string().trim().min(3, "Conte em uma frase como foi.").max(2000),
+    pontos: texto(2000),
+    plano: texto(2000),
+    prazo: dia,
+  })
+  .refine((v) => v.data <= hojeBR(), "A visita não pode ser no futuro.")
+  .refine((v) => v.plano || !v.prazo, "Escreva o plano de ação antes do prazo.");
+
+export async function registrarVisita(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  if (!u) return { ok: false, erro: "Faça login de novo." };
+  const r = Visita.safeParse({
+    celulaId: fd.get("celulaId"),
+    data: fd.get("data"),
+    feedback: fd.get("feedback") ?? "",
+    pontos: fd.get("pontos") ?? "",
+    plano: fd.get("plano") ?? "",
+    prazo: fd.get("prazo") ?? "",
+  });
+  if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
+  if (!(await supervisionaCelula(u, r.data.celulaId))) return { ok: false, erro: "Só a supervisão registra visita." };
+  const { error } = await supabaseAdmin().from("supervisao_visitas").insert({
+    celula_id: r.data.celulaId,
+    supervisor_id: u.pessoaId,
+    data: r.data.data,
+    feedback: r.data.feedback,
+    pontos_atencao: r.data.pontos,
+    plano_acao: r.data.plano,
+    plano_prazo: r.data.prazo,
+  });
+  if (error) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
+  refresh();
+  return { ok: true };
+}
+
+export async function concluirPlano(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  if (!u) return { ok: false, erro: "Faça login de novo." };
+  const id = z.guid().safeParse(fd.get("visitaId"));
+  if (!id.success) return { ok: false, erro: "Visita inválida." };
+  const db = supabaseAdmin();
+  const { data: v } = await db.from("supervisao_visitas").select("celula_id").eq("id", id.data).maybeSingle();
+  if (!v || !(await supervisionaCelula(u, v.celula_id))) return { ok: false, erro: "Sem permissão." };
+  const { error } = await db.from("supervisao_visitas").update({ plano_concluido_em: hojeBR() }).eq("id", id.data).not("plano_acao", "is", null);
+  if (error) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
+  refresh();
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------

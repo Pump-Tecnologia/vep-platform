@@ -22,9 +22,11 @@ Regras na tabela `regras_lembrete` (igreja sobrescreve a padrão, sem deploy):
 | celula_convite | 1 dia antes | líder e líder em treinamento |
 | celula_checklist | 3h antes | líder e líder em treinamento |
 | relatorio_lider | 12h após o fim sem relatório | líder |
-| relatorio_supervisor | 48h após o fim sem relatório | responsável da estrutura |
+| relatorio_supervisor | 48h após o fim sem relatório, e só se o anterior também atrasou | supervisor da célula |
 | visitante_contato | ao registrar visitante | líder |
-| faltas_seguidas | faltou nos 2 últimos encontros | líder |
+| faltas_seguidas | 2 faltas seguidas (ajustável) | líder |
+| faltas_supervisor | 3 faltas seguidas (ajustável) | supervisor da célula |
+| celebracoes_semana | segunda, 9h | líder |
 | aniversario_semana | 1 dia antes, 9h | líder |
 
 Agendar o cron: n8n (HTTP Request a cada 5 min) ou cron da hospedagem. Push no iPhone exige o app adicionado à Tela de Início.
@@ -51,3 +53,16 @@ Roteiro exato do encontro, módulos do Discipulado GUI, pontos de saúde do líd
 - **Escola**: `gerar_aulas(turma)` monta o calendário; chamada e matrícula em `/painel/escola/turma/[id]` e `/app/escola/turma/[id]` (professor); frequência sobre aulas dadas e aprovação sobre o total; aprovado conclui a etapa da trilha com o mesmo livro.
 - **Lembretes novos**: discipulado agendado (véspera), discipulado parado (21 dias sem encontro e nada agendado), aula amanhã (alunos + professores), 2+ faltas na escola (aluno + coordenador). O cron `/api/cron/notificacoes` roda células, discipulado e escola.
 - **Seed fictício** `supabase/seeds/celulas.sql`: 6 redes, 12 supervisões, 24 células, ~360 pessoas com 8 semanas de histórico, trilha (Encontro, GUI 1-4, Escola 1 e 2, Pastores), turma da Escola 1, critérios de saúde. Tudo marcado com "[teste]"/"(teste)"; limpeza no fim do arquivo.
+
+## Cuidado, supervisão e termômetro (24/12)
+Banco e regras prontos (migração `20261228000101`). As telas ainda não usam: esperam o visual novo. Leitura em `src/lib/celulas/cuidado.ts`, escrita em `src/modulos/celulas/acoes.ts`.
+- **Números da igreja** em `celulas_parametros` (faltas, metas, cores). Sem linha valem os padrões de `parametros_celulas()`.
+- **Relatório**: `externo` = a célula foi junto a um evento; conta como reunião feita, mas não gera falta nem entra na média. `decididos` diz quem se converteu e põe a pessoa na fila do líder. Reenviar corrige sem perder os visitantes.
+- **Oração** fica em `encontro_oracoes`, separada das observações: só quem escreveu, líder, supervisão da rede e quem tem `pessoas.cuidar`. Secretaria não lê.
+- **Faltosos**: view `celula_faltosos`, contada pela última presença. Um aviso por sumiço, não um por semana.
+- **Visitante**: `acompanhamentos.situacao` (aguardando, contactado, retornou, integrado, perdido) é calculada. Retornou sai da presença; integrado, de virar membro. `status` continua sendo a fila de trabalho.
+- **Celebrações**: `celebracoes_celula()` junta aniversário, anos de célula e etapa da trilha.
+- **Visita do supervisor**: `supervisao_visitas`, com plano de ação e prazo. O líder não lê.
+- **Termômetro**: view `celulas_termometro`, 4 sinais em 8 semanas (presença 70%, relatórios 75%, visitante em 30 dias, líder em treinamento). 3 ou 4 verde, 2 amarelo, 0 ou 1 vermelho, sem reunião fica sem cor.
+- **Comparativo**: `comparar_celulas(ids, 'rede' | 'regiao' | 'dia')`. O servidor passa só as células que a pessoa enxerga.
+- Falta na tela: pedir o motivo ao cancelar (o campo já existe e a ação já grava).
