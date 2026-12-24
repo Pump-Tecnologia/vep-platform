@@ -5,6 +5,8 @@ delete from repertorio_itens where musica_id in (select id from musicas where 'd
 delete from repertorio_itens where ministro_id::text like 'de300000-%';
 delete from musicas where 'demo' = any (tags);
 delete from compromissos where tipo = 'ensaio' and titulo = 'Ensaio (teste)';
+delete from culto_itens where conduz like '%(teste)';
+update cultos set paleta = '{}', roupa = null, referencias = '{}' where roupa like '%(teste)';
 delete from pessoas where id::text like 'de300000-%';   -- cascata: membros, funções, escalas, trocas, indisponibilidades, tons
 delete from ministerios where slug = 'recepcao' and descricao like 'EXEMPLO FICTÍCIO%';
 update compromissos set escala_status = 'rascunho', escala_publicada_em = null,

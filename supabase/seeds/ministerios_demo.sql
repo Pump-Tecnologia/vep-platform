@@ -17,6 +17,7 @@ declare
   n integer := 0;
   v_cid uuid;
   v_alvo uuid;
+  v_culto uuid;
   v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
 begin
   if v_igreja is null then
@@ -172,4 +173,25 @@ begin
             ((v_hoje + ((9 - extract(dow from v_hoje)::int) % 7)) + time '21:30') at time zone 'America/Sao_Paulo',
             'Templo', v_alvo);
   end if;
+
+  -- Culto único: paleta, roupa e ordem do próximo culto, com nota pra cada equipe
+  select c.culto_id into v_culto from compromissos c
+   where c.ministerio_id = v_louvor and c.tipo = 'culto' and c.inicio > now() and not c.cancelado order by c.inicio limit 1;
+  if v_culto is not null and not exists (select 1 from culto_itens where culto_id = v_culto) then
+    update cultos set paleta = '{#111111,#FFFFFF,#E4572E}', roupa = 'Preto e branco, com um detalhe em laranja (teste)' where id = v_culto;
+    insert into culto_itens (culto_id, ordem, titulo, duracao_min, conduz) values
+      (v_culto, 1, 'Abertura', 5, 'Recepção (teste)'), (v_culto, 2, 'Louvor', 25, 'Louvor (teste)'),
+      (v_culto, 3, 'Avisos', 5, 'Mídia (teste)'), (v_culto, 4, 'Palavra', 40, 'Pastor (teste)'), (v_culto, 5, 'Oração final', 10, 'Pastor (teste)');
+    insert into culto_notas (item_id, ministerio_id, texto)
+    select i.id, m.id, n.t from (values (2, 'midia', 'Fundo escuro nas letras'), (4, 'louvor', 'Teclado sobe no fim, bem baixo'), (5, 'louvor', 'Todos de volta ao palco')) n(o, s, t)
+    join culto_itens i on i.culto_id = v_culto and i.ordem = n.o join ministerios m on m.igreja_id = v_igreja and m.slug = n.s;
+  end if;
+
+  -- Compasso pra todas e uma cifra inventada, pra testar a troca de tom
+  update musicas set compasso = '4/4' where ministerio_id = v_louvor and 'demo' = any (tags) and compasso is null;
+  insert into musicas (ministerio_id, titulo, artista, tom_original, bpm, compasso, cifra, letra, mapa, tags)
+  select v_louvor, 'Canção de Teste', 'Exemplo', 'G', 74, '6/8',
+    E'[Intro] G  D/F#  Em7  C9\n\nG              D/F#\nEsta linha é só um teste\nEm7            C9\nPra ver o tom mudar',
+    E'Esta linha é só um teste\nPra ver o tom mudar', '{Intro,Verso,Refrão,Verso,Refrão,Ponte,Refrão}', array['demo']
+  where not exists (select 1 from musicas where ministerio_id = v_louvor and titulo = 'Canção de Teste');
 end $$;
