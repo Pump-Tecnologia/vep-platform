@@ -1,12 +1,10 @@
 import { Acao } from "@/components/acao";
-import { Icone } from "@/components/icone";
 import { AcaoSegura } from "@/components/acao-segura";
-import { Avatar } from "@/components/avatar";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { lideraMinisterio, ministerioDoApp, ministerioDoPainel, UUID } from "@/lib/ministerios/acesso";
+import { ministerioDoPainel, UUID } from "@/lib/ministerios/acesso";
 import {
   adicionarRepertorio,
   aprovarRepertorio,
@@ -20,15 +18,12 @@ import {
   removerRepertorio,
   sugerirEscala,
 } from "./acoes";
-import { Cabecalho, Cartao, Estado, Selo, campo, quando, rotulo } from "./ui";
+import { Cabecalho, Cartao, Selo, campo, quando, rotulo } from "./ui";
 
 type Pessoa = { nome: string };
 
-/**
- * Culto, ensaio ou evento do ministério.
- * painel = montar e publicar a escala; app = ver a escala e o repertório (o ministro do dia monta o repertório).
- */
-export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app" | "painel" }) {
+/** Culto, ensaio ou evento do ministério no painel: monta e publica a escala. No app é src/app/app/compromissos. */
+export async function Compromisso({ id }: { id: string }) {
   if (!UUID.test(id)) notFound();
   const db = supabaseAdmin();
   const { data: c } = await db
@@ -37,21 +32,13 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
     .eq("id", id)
     .maybeSingle();
   if (!c) notFound();
-  const painel = ambiente === "painel";
-  const { u, edita } = painel ? await ministerioDoPainel(c.ministerio_id) : { ...(await ministerioDoApp(c.ministerio_id)), edita: false };
-  // lider = mostra os controles de gestão, que só existem no painel
-  const lider = painel && edita;
-  const base = painel ? `/painel/ministerios/${c.ministerio_id}/compromissos` : "/app/compromissos";
+  const { u, edita: lider } = await ministerioDoPainel(c.ministerio_id);
   const min = c.ministerios as unknown as { id: string; nome: string; usa_repertorio: boolean; controla_presenca: boolean };
   const ensaio = c.tipo === "ensaio";
   const dia = new Date(c.inicio).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
   // Compromisso cuja escala/repertório vale aqui (ensaio usa o do culto alvo)
   const alvoId: string | null = ensaio ? c.ensaio_para_id : c.id;
-  const { data: alvo } = ensaio && alvoId
-    ? await db.from("compromissos").select("titulo, inicio, escala_status").eq("id", alvoId).maybeSingle()
-    : { data: null };
-  const escalaVisivel = painel || (alvo ?? c).escala_status === "publicada";
 
   const [{ data: funcoes }, { data: escalas }, { data: membrosFuncoes }, { data: indisp }, { data: trocas }] = await Promise.all([
     db.from("ministerio_funcoes").select("id, nome, vagas_padrao").eq("ministerio_id", c.ministerio_id).eq("ativa", true).order("ordem"),
@@ -97,68 +84,32 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
     (e) => e.pessoa_id === u.pessoaId && e.status !== "recusado" && /^ministr/i.test(funcoes?.find((f) => f.id === e.funcao_id)?.nome ?? ""),
   );
 
-  const lista = (funcoes ?? []).flatMap((f) => (escalas ?? []).filter((e) => e.funcao_id === f.id).map((e) => ({ ...e, funcao: f.nome })));
-
   return (
     <>
-      <Cabecalho titulo={c.titulo} sobre={`${quando(c.inicio)}${c.local ? `, ${c.local}` : ""}`} voltar={painel ? `/painel/ministerios/${c.ministerio_id}` : "/app/escala"}>
+      <Cabecalho titulo={c.titulo} sobre={`${quando(c.inicio)}${c.local ? `, ${c.local}` : ""}`} voltar={`/painel/ministerios/${c.ministerio_id}`}>
         {lider && !c.cancelado && (
           <form action={cancelarCompromisso}>
             <input type="hidden" name="compromissoId" value={c.id} />
             <AcaoSegura icone="cancelar" rotulo="Cancelar compromisso" tom="faixa" />
           </form>
         )}
-        {!painel && (await lideraMinisterio(u.pessoaId, c.ministerio_id)) && (
-          <Acao href={`/painel/ministerios/${c.ministerio_id}/compromissos/${c.id}`} icone="painel" rotulo="Gerenciar no painel" tom="faixa" />
-        )}
       </Cabecalho>
       <p className="text-suave">
-        {[rotulo(c.tipo), !painel && min.nome, (c.eventos as unknown as { nome: string } | null)?.nome].filter(Boolean).join(", ")}
+        {[rotulo(c.tipo), (c.eventos as unknown as { nome: string } | null)?.nome].filter(Boolean).join(", ")}
         {c.cancelado && <b className="text-erro"> Cancelado</b>}
       </p>
 
       {ensaio && c.ensaio_para_id && (
-        painel ? (
-          <Link href={`${base}/${c.ensaio_para_id}`} className="text-sm text-suave">
-            Ver escala e repertório do culto
-          </Link>
-        ) : alvo && (
-          <Link href={`${base}/${c.ensaio_para_id}`} className="pilula preta">
-            <span><strong>{alvo.titulo}</strong><small>{quando(alvo.inicio)}</small></span>
-            <span><Icone nome="ir" /></span>
-          </Link>
-        )
+        <Link href={`/painel/ministerios/${c.ministerio_id}/compromissos/${c.ensaio_para_id}`} className="text-sm text-suave">Ver escala e repertório do culto</Link>
       )}
 
       {/* ---------------- Escala ---------------- */}
-      {!ensaio && !painel && (
-        <section className="bloco-app">
-          <h2>Escala</h2>
-          {escalaVisivel ? (
-            <ul className="linhas">
-              {lista.map((e) => (
-                <li key={e.id} className="!py-1.5">
-                  <Avatar nome={(e.pessoas as unknown as Pessoa).nome} />
-                  <div className={`min-w-0 flex-1 ${e.status === "recusado" ? "opacity-50" : ""}`}>
-                    <strong className="block">{(e.pessoas as unknown as Pessoa).nome}</strong>
-                    <span className="text-sm text-suave">{e.funcao}</span>
-                  </div>
-                  <Estado s={e.status} />
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-suave">Ainda não saiu</p>}
-        </section>
-      )}
-      {!ensaio && painel && (
+      {!ensaio && (
         <Cartao>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h2 className="flex-1 font-semibold">Escala</h2>
             {lider && <Selo s={c.escala_status} />}
           </div>
-          {!escalaVisivel ? (
-            <p className="text-sm text-suave">A escala ainda não foi publicada.</p>
-          ) : (
             <ul className="flex flex-col gap-3">
               {(funcoes ?? []).map((f) => {
                 const aqui = (escalas ?? []).filter((e) => e.funcao_id === f.id);
@@ -208,7 +159,6 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
                 );
               })}
             </ul>
-          )}
           {lider && !c.cancelado && (
             <div className="mt-4 flex flex-wrap gap-2">
               {c.escala_status === "rascunho" && (
@@ -247,7 +197,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
       )}
 
       {/* ---------------- Repertório ---------------- */}
-      {min.usa_repertorio && alvoId && escalaVisivel && (
+      {min.usa_repertorio && alvoId && (
         <Suspense fallback={null}>
           <Repertorio
             compromissoId={alvoId}
@@ -255,7 +205,6 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
             pessoaId={u.pessoaId}
             editavel={!ensaio && !c.cancelado && (lider || souMinistro)}
             lider={lider}
-            painel={painel}
           />
         </Suspense>
       )}
@@ -270,7 +219,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
   );
 }
 
-async function Repertorio(props: { compromissoId: string; ministerioId: string; pessoaId: string; editavel: boolean; lider: boolean; painel: boolean }) {
+async function Repertorio(props: { compromissoId: string; ministerioId: string; pessoaId: string; editavel: boolean; lider: boolean }) {
   const db = supabaseAdmin();
   const [{ data: comp }, { data: itens }, { data: musicas }] = await Promise.all([
     db.from("compromissos").select("repertorio_status").eq("id", props.compromissoId).single(),
@@ -285,39 +234,34 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
   ]);
   const status = comp?.repertorio_status ?? "rascunho";
   const podeEditar = props.editavel && (props.lider || status !== "aprovado");
-
-  // No app cada música é uma linha solta, com o tom na bolinha
-  const app = !props.painel;
-  const botao = app ? "!h-10 !min-w-10 !px-0" : "";
-  const corpo = (
-    <>
-      <div className={app ? "flex items-center gap-2" : "mb-3 flex items-center gap-2"}>
+  return (
+    <Cartao>
+      <div className="mb-3 flex items-center gap-2">
         <h2 className="flex-1 font-semibold">Repertório</h2>
         <Selo s={status} />
       </div>
-      <ol className={`flex flex-col ${app ? "gap-3.5" : "gap-2"}`}>
+      <ol className="flex flex-col gap-2">
         {(itens ?? []).map((i) => {
           const m = i.musicas as unknown as { titulo: string; artista: string | null; bpm: number | null; link_cifra: string | null; link_video: string | null };
           return (
             <li key={i.id} className="flex items-center justify-between gap-2">
-              {app && <span className="avatar !bg-superficie !text-tinta" role="img" aria-label={i.tom ? `Tom ${i.tom}` : "Sem tom"}>{i.tom ?? <Icone nome="musicas" className="h-5 w-5" />}</span>}
-              <span className={app ? "min-w-0 flex-1 pl-1" : ""}>
+              <span>
                 <span className="font-medium">
-                  {!app && `${i.ordem}. `}{m.titulo}
+                  {i.ordem}. {m.titulo}
                 </span>{" "}
-                {!app && i.tom && <span className="rounded bg-cor-leve px-1.5 text-sm font-semibold">{i.tom}</span>}
+                {i.tom && <span className="rounded bg-cor-leve px-1.5 text-sm font-semibold">{i.tom}</span>}
                 <span className="block text-xs text-suave">
-                  {[m.artista, m.bpm && `${m.bpm} bpm`, !app && (i.ministro as unknown as Pessoa | null)?.nome].filter(Boolean).join(", ")}
+                  {[m.artista, m.bpm && `${m.bpm} bpm`, (i.ministro as unknown as Pessoa | null)?.nome].filter(Boolean).join(", ")}
                 </span>
               </span>
               <span className="flex gap-1">
-              {m.link_cifra && <Acao href={m.link_cifra} externo icone="texto" rotulo="Abrir cifra" tom="suave" className={botao} />}
-              {m.link_video && <Acao href={m.link_video} externo icone="video" rotulo="Abrir vídeo" tom="suave" className={botao} />}
+              {m.link_cifra && <Acao href={m.link_cifra} externo icone="texto" rotulo="Abrir cifra" tom="suave" />}
+              {m.link_video && <Acao href={m.link_video} externo icone="video" rotulo="Abrir vídeo" tom="suave" />}
               {podeEditar && (
                 <form action={removerRepertorio}>
                   <input type="hidden" name="compromissoId" value={props.compromissoId} />
                   <input type="hidden" name="itemId" value={i.id} />
-                  <Acao icone="fechar" rotulo="Remover" tom="perigo" className={botao} />
+                  <Acao icone="fechar" rotulo="Remover" tom="perigo" />
                 </form>
               )}
               </span>
@@ -357,9 +301,8 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
           </div>
         </>
       )}
-    </>
+    </Cartao>
   );
-  return app ? <section className="bloco-app">{corpo}</section> : <Cartao>{corpo}</Cartao>;
 }
 
 async function Presenca(props: {

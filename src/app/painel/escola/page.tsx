@@ -1,10 +1,11 @@
 import { AcaoAbre } from "@/components/acao";
 import { Suspense } from "react";
 import Link from "next/link";
-import { Cabecalho, Carregando, Tabela, Vazio } from "@/components/ui";
+import { Cabecalho, Carregando, Cartao, Tabela, Vazio } from "@/components/ui";
 import { exigirArea, igrejasFiltradas } from "@/lib/painel";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { FormTurma } from "./form";
+import { IdentidadeEscola } from "./identidade";
 
 export const metadata = { title: "Escola" };
 
@@ -16,11 +17,12 @@ async function Turmas() {
   const { u } = await exigirArea("escola");
   const db = supabaseAdmin();
   const [ver, editar] = await Promise.all([igrejasFiltradas(u, ["escola.ver", "escola.editar"]), igrejasFiltradas(u, "escola.editar")]);
-  const [{ data: turmas }, { data: niveis }] = await Promise.all([
+  const [{ data: turmas }, { data: niveis }, { data: escolas }] = await Promise.all([
     db.from("escola_turmas")
       .select("id, nome, encerrada, inicio, escola_niveis(nome), igrejas(nome), professor:pessoas!escola_turmas_professor_id_fkey(nome), escola_matriculas(count)")
       .in("igreja_id", ver).eq("escola_matriculas.status", "ativa").order("encerrada").order("inicio", { ascending: false }),
     db.from("escola_niveis").select("id, nome, igrejas(nome)").in("igreja_id", editar).eq("ativo", true).order("ordem"),
+    db.from("escolas").select("id, nome, cor, capa_url").in("igreja_id", editar).eq("ativa", true).order("ordem"),
   ]);
   type N = { nome: string } | null;
   return (
@@ -46,6 +48,11 @@ async function Turmas() {
           ))}
         </Tabela>
       ) : <Vazio>Nenhuma turma por aqui.</Vazio>}
+      {!!escolas?.length && (
+        <div className="grid gap-3 xl:grid-cols-2">
+          {escolas.map((e) => <Cartao key={e.id}><IdentidadeEscola escola={e} /></Cartao>)}
+        </div>
+      )}
     </>
   );
 }

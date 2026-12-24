@@ -109,8 +109,17 @@ grant execute on all functions in schema public to service_role;"
 } > "$OUT/producao-ajustes.sql"
 
 {
+  echo "-- vep-platform: cor e imagem de evento, rede e escola, e presença na célula. Gerado por scripts/sql-producao.sh em $(date +%F)."
+  echo "-- Rodar UMA vez, DEPOIS do producao-ajustes.sql e ANTES do merge. Se der erro, nada é aplicado."
+  echo; echo "begin;"; echo; echo "$GRANTS"
+  for m in supabase/migrations/20270102*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
+  echo; echo "$GRANTS"; echo; echo "commit;"
+  echo "notify pgrst, 'reload schema';"
+} > "$OUT/producao-identidade.sql"
+
+{
   echo "-- vep-platform: DADOS FICTÍCIOS de todos os módulos, pra produção. Gerado por scripts/sql-producao.sh em $(date +%F)."
-  echo "-- Rodar UMA vez DEPOIS do producao-ajustes.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
+  echo "-- Rodar UMA vez DEPOIS do producao-identidade.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
   echo; echo "begin;"
   echo; echo "-- ===== seeds/celulas.sql ====="; sed "s/'00000000-0000-0000-0000-000000000001'/$SEDE/g" supabase/seeds/celulas.sql
   # Power Camp antes da loja (a loja tem produto ligado ao evento)
@@ -121,4 +130,4 @@ grant execute on all functions in schema public to service_role;"
   echo; echo "$GRANTS"; echo; echo "commit;"
 } > "$OUT/dados-ficticios-producao.sql"
 
-echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, producao-central.sql, producao-modo-evento.sql, producao-celulas.sql, producao-ministerios.sql, producao-escolas.sql, producao-ligacoes.sql, producao-ajustes.sql, dados-ficticios-producao.sql"
+echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, producao-central.sql, producao-modo-evento.sql, producao-celulas.sql, producao-ministerios.sql, producao-escolas.sql, producao-ligacoes.sql, producao-ajustes.sql, producao-identidade.sql, dados-ficticios-producao.sql"

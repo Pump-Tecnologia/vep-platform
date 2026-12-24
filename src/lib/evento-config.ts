@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { CORES_EVENTO, ICONES_EVENTO } from "@/lib/evento-visual";
+import { ICONES_EVENTO } from "@/lib/evento-visual";
+import { corIdentidade, imagemIdentidade } from "@/lib/identidade";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /**
@@ -39,7 +40,9 @@ export const configSchema = z
       alojamentos: z.array(z.enum(["quarto", "barraca"])).min(1, "Escolha quarto, barraca ou os dois").max(2).optional(),
       tem_inscricao: z.boolean(),
       alcance: z.enum(["igreja", "organizacao"]),
-      cor: z.enum(CORES_EVENTO).nullable(),
+      cor: corIdentidade,
+      /** Arte do evento, já com o nome escrito. Sem o campo, fica como está. */
+      capa_url: imagemIdentidade.optional(),
       icone: z.enum(ICONES_EVENTO).nullable(),
     }),
     tipos: z
@@ -135,6 +138,7 @@ export async function carregarConfig(eventoId: string): Promise<ConfigEvento & {
       tem_inscricao: e.tem_inscricao,
       alcance: e.alcance,
       cor: e.cor,
+      capa_url: e.capa_url,
       icone: e.icone,
     },
     tipos: (tipos ?? []).map((t) => ({ id: t.id, chave: t.id, nome: t.nome, idade_min: t.idade_min, idade_max: t.idade_max })),

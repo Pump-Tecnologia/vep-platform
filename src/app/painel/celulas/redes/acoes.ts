@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { usuarioAtual } from "@/lib/auth";
+import { corIdentidade, imagemIdentidade } from "@/lib/identidade";
 import { etiquetaPessoa, pessoaDaBusca } from "@/lib/pessoas";
 import { igrejasCom, pode } from "@/lib/permissoes";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -16,6 +17,8 @@ const Rede = z.object({
   nome: z.string().trim().min(2, "Dê um nome").max(120),
   publico: z.string().trim().max(60).nullable(),
   responsavel: z.string().trim().max(120).nullable(),
+  cor: corIdentidade,
+  capa_url: imagemIdentidade,
 });
 const ou = (v: FormDataEntryValue | null) => String(v ?? "").trim() || null;
 
@@ -29,6 +32,7 @@ export async function salvarRede(_: Resultado, fd: FormData): Promise<Resultado>
   const r = Rede.safeParse({
     id: ou(fd.get("id")), igrejaId: fd.get("igreja"), paiId: ou(fd.get("pai")), nome: fd.get("nome"),
     publico: ou(fd.get("publico")), responsavel: ou(fd.get("responsavel")),
+    cor: ou(fd.get("cor")), capa_url: ou(fd.get("capa_url")),
   });
   if (!r.success) return { ok: false, erro: r.error.issues[0]?.message };
   const d = r.data;
@@ -54,11 +58,13 @@ export async function salvarRede(_: Resultado, fd: FormData): Promise<Resultado>
     if ("erro" in achada) return { ok: false, erro: achada.erro };
     responsavelId = achada.id;
   }
+  // Só a rede do topo tem cor e imagem
+  const identidade = d.paiId ? {} : { cor: d.cor, capa_url: d.capa_url };
   const { error } = d.id
-    ? await db.from("estruturas").update({ nome: d.nome, publico: d.publico, responsavel_id: responsavelId }).eq("id", d.id)
+    ? await db.from("estruturas").update({ nome: d.nome, publico: d.publico, responsavel_id: responsavelId, ...identidade }).eq("id", d.id)
     : await db.from("estruturas").insert({
         igreja_id: d.igrejaId, pai_id: d.paiId, nivel: d.paiId ? "supervisao" : "rede",
-        nome: d.nome, publico: d.publico, responsavel_id: responsavelId,
+        nome: d.nome, publico: d.publico, responsavel_id: responsavelId, ...identidade,
       });
   if (error) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
   refresh();

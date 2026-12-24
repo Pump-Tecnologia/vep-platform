@@ -15,7 +15,7 @@ export default function RedesPage() {
 }
 
 type No = {
-  id: string; igreja_id: string; pai_id: string | null; nome: string; publico: string | null;
+  id: string; igreja_id: string; pai_id: string | null; nome: string; publico: string | null; cor: string | null; capa_url: string | null;
   responsavel: { nome: string; telefone: string | null } | null; celulas: { count: number }[];
 };
 
@@ -30,7 +30,7 @@ async function Redes() {
   const filtros = [minhas.length && `id.in.(${minhas.join(",")})`, igrejas.length && `igreja_id.in.(${igrejas.join(",")})`].filter(Boolean);
   const [{ data }, { data: nomesIgrejas }] = await Promise.all([
     filtros.length
-      ? db.from("estruturas").select("id, igreja_id, pai_id, nome, publico, responsavel:pessoas(nome, telefone), celulas(count)").eq("ativa", true).neq("celulas.status", "encerrada").or(filtros.join(",")).order("nome")
+      ? db.from("estruturas").select("id, igreja_id, pai_id, nome, publico, cor, capa_url, responsavel:pessoas(nome, telefone), celulas(count)").eq("ativa", true).neq("celulas.status", "encerrada").or(filtros.join(",")).order("nome")
       : Promise.resolve({ data: [] }),
     db.from("igrejas").select("id, nome").in("id", editaveis).order("nome"),
   ]);
@@ -40,13 +40,13 @@ async function Redes() {
 
   const ramo = (n: No, nivel: number): React.ReactNode => (
     <li key={n.id} className={`relative ${nivel ? "pl-6" : ""}`}>
-      <p className="pr-14 pt-2 font-medium">{n.nome}</p>
+      <p className="flex items-center gap-2 pr-14 pt-2 font-medium">{n.cor && <span className="h-3 w-3 rounded-full" style={{ background: n.cor }} />}{n.nome}</p>
       <p className="pb-1 text-sm text-suave">{n.responsavel?.nome ?? "Sem responsável"} · {n.celulas[0]?.count ?? 0} células diretas</p>
       {pode(u.permissoes, n.igreja_id, "celulas.editar") && (
         <details className="text-sm">
           <AcaoAbre icone="editar" rotulo={`Editar ${n.nome}`} className="absolute right-0 top-2" />
           <FormRede
-            rede={{ id: n.id, igrejaId: n.igreja_id, nome: n.nome, publico: n.publico, responsavel: n.responsavel && etiquetaPessoa(n.responsavel) }}
+            rede={{ id: n.id, igrejaId: n.igreja_id, nome: n.nome, publico: n.publico, topo: !n.pai_id, cor: n.cor, capa_url: n.capa_url, responsavel: n.responsavel && etiquetaPessoa(n.responsavel) }}
           />
         </details>
       )}

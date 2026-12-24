@@ -67,10 +67,6 @@ export function FormNovaCelula({ estruturas }: { estruturas: Estrutura[] }) {
           {estruturas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Nome da célula
-        <input name="nome" className={campo} required minLength={2} />
-      </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
           Dia

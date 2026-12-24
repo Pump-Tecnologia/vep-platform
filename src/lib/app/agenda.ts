@@ -13,6 +13,7 @@ export interface ItemAgenda {
   pendente?: boolean;
   /** Escala publicada: dá pra responder sem abrir. */
   escala?: { id: string; funcao: string };
+  ministerioId?: string;
   /** Identidade do evento, da rede ou da escola. */
   cor?: string | null; imagem?: string | null;
   /** Dura mais de um dia: mostra o período, não a hora. */
@@ -49,7 +50,7 @@ export const agendaDaPessoa = cache(async (pessoaId: string, dias = 45): Promise
   const [{ data: compromissos }, { data: escalas }, { data: encontros }, { data: aulas }, { data: discipulado }] = await Promise.all([
     // Cultos vêm da agenda dos ministérios: o mesmo culto aparece em vários
     db.from("compromissos").select("titulo, inicio, fim, local, ministerios!inner(igreja_id)").in("ministerios.igreja_id", igrejas.map((i) => i.id)).eq("tipo", "culto").eq("cancelado", false).gte("inicio", de).lte("inicio", ate).order("inicio").limit(400),
-    db.from("escalas").select("id, status, ministerio_funcoes(nome), compromissos!inner(id, titulo, inicio, fim, local, tipo, escala_status, cancelado, ministerios(nome))")
+    db.from("escalas").select("id, status, ministerio_funcoes(nome), compromissos!inner(id, ministerio_id, titulo, inicio, fim, local, tipo, escala_status, cancelado, ministerios(nome))")
       .eq("pessoa_id", pessoaId).neq("status", "recusado").eq("compromissos.escala_status", "publicada").eq("compromissos.cancelado", false).gte("compromissos.inicio", de).lte("compromissos.inicio", ate),
     minha ? db.from("encontros").select("id, inicio, local, estudos(titulo)").eq("celula_id", minha.celula.id).eq("status", "previsto").gte("inicio", de).lte("inicio", ate) : Promise.resolve({ data: [] }),
     minhasTurmas.length ? db.from("escola_aulas").select("id, inicio, tema, numero, turma_id, escola_turmas(nome, local, escola_niveis(escolas(cor, capa_url)))").in("turma_id", minhasTurmas).gte("inicio", de).lte("inicio", ate) : Promise.resolve({ data: [] }),
@@ -58,13 +59,13 @@ export const agendaDaPessoa = cache(async (pessoaId: string, dias = 45): Promise
   ]);
 
   const itens: ItemAgenda[] = [];
-  type E = { id: string; titulo: string; inicio: string; fim: string | null; local: string | null; ministerios: { nome: string } };
+  type E = { id: string; ministerio_id: string; titulo: string; inicio: string; fim: string | null; local: string | null; ministerios: { nome: string } };
   const sirvo: Culto[] = [];
   for (const e of escalas ?? []) {
     const c = e.compromissos as unknown as E;
     sirvo.push(c);
     itens.push({
-      chave: `escala:${c.id}`, inicio: c.inicio, fim: c.fim, titulo: c.titulo, area: "ministerios", href: `/app/compromissos/${c.id}`, pendente: e.status === "pendente",
+      chave: `escala:${c.id}`, inicio: c.inicio, fim: c.fim, titulo: c.titulo, area: "ministerios", href: `/app/compromissos/${c.id}`, pendente: e.status === "pendente", ministerioId: c.ministerio_id,
       escala: { id: e.id, funcao: (e.ministerio_funcoes as unknown as { nome: string }).nome },
       sobre: `${(e.ministerio_funcoes as unknown as { nome: string }).nome}, ${c.ministerios.nome}`,
     });

@@ -47,23 +47,6 @@ const dataHora = (data: string, hora: string) => new Date(`${data}T${hora}:00-03
 // Escalado
 // ---------------------------------------------------------------------
 
-export async function responderEscala(fd: FormData) {
-  const p = await pessoaId();
-  const escalaId = id.parse(fd.get("escalaId"));
-  const aceita = fd.get("resposta") === "confirmar";
-  const motivo = texto(300).parse(fd.get("motivo"));
-  const db = supabaseAdmin();
-  const { data: e } = await db.from("escalas").select("id, pessoa_id, compromisso_id").eq("id", escalaId).maybeSingle();
-  if (!e || e.pessoa_id !== p) falha("Escala não encontrada.");
-  const c = await compromisso(e.compromisso_id);
-  if (c.escala_status !== "publicada" || c.cancelado || new Date(c.inicio) < new Date()) falha("Essa escala não aceita mais resposta.");
-  await db
-    .from("escalas")
-    .update({ status: aceita ? "confirmado" : "recusado", respondida_em: new Date().toISOString(), motivo_recusa: aceita ? null : motivo })
-    .eq("id", escalaId);
-  refresh();
-}
-
 export async function pedirTroca(fd: FormData) {
   const p = await pessoaId();
   const escalaId = id.parse(fd.get("escalaId"));

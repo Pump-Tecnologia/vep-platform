@@ -4,8 +4,9 @@ import { AcaoSegura } from "@/components/acao-segura";
 import { Acao } from "@/components/acao";
 import { useState } from "react";
 import { Icone } from "@/components/icone";
-import { CORES_EVENTO, corEvento, ICONES_EVENTO, iconeEvento } from "@/lib/evento-visual";
+import { corEvento, ICONES_EVENTO, iconeEvento } from "@/lib/evento-visual";
 import { slugify } from "@/lib/format";
+import { CampoIdentidade } from "@/modulos/identidade/campo";
 import { useRouter } from "next/navigation";
 
 /** Formato que a tela edita (datas em ISO com fuso, valores em centavos). */
@@ -29,6 +30,8 @@ export interface ConfigTela {
     alcance: "igreja" | "organizacao";
     cor: string | null;
     icone: string | null;
+    capa_url?: string | null;
+    alojamentos?: ("quarto" | "barraca")[];
   };
   tipos: { id?: string | null; chave: string; nome: string; idade_min?: number | null; idade_max?: number | null }[];
   lotes: { id?: string | null; nome: string; inicio: string; fim: string; vagas?: number | null; precos: Record<string, number> }[];
@@ -156,21 +159,13 @@ export function EventoEditor({
   return (
     <div className="flex flex-col gap-5" data-espaco="evento" style={corEvento(e.cor)}>
       <section className={card}>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <span className="ladrilho !h-20 !w-20"><Icone nome={iconeEvento(e.icone)} cheio className="h-11 w-11" /></span>
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <CampoIdentidade cor={e.cor} imagem={e.capa_url ?? null} aoMudar={setEvento}>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Desenho">
               {ICONES_EVENTO.map((n) => (
                 <button key={n} type="button" className="escolha !p-2.5" aria-pressed={iconeEvento(e.icone) === n} aria-label={`Desenho ${n}`} onClick={() => setEvento({ icone: n })}><Icone nome={n} cheio /></button>
               ))}
             </div>
-            <div className="flex flex-wrap gap-2.5" role="group" aria-label="Cor">
-              {CORES_EVENTO.map((cor) => (
-                <button key={cor} type="button" className="cor-evento" style={{ background: cor }} aria-pressed={(e.cor ?? CORES_EVENTO[0]) === cor} aria-label={`Cor ${cor}`} onClick={() => setEvento({ cor })} />
-              ))}
-            </div>
-          </div>
-        </div>
+          </CampoIdentidade>
         {igrejas.length > 1 && (
           <label className={label}>
             Igreja
@@ -257,6 +252,14 @@ export function EventoEditor({
             <input type="checkbox" checked={e.tem_hospedagem} onChange={(ev) => setEvento({ tem_hospedagem: ev.target.checked })} />
             Tem hospedagem
           </label>
+          {e.tem_hospedagem && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Alojamento">
+              {([["barraca", "Barraca"], ["quarto", "Quarto"]] as const).map(([v, nome]) => {
+                const tem = e.alojamentos ?? ["quarto"];
+                return <button key={v} type="button" className="escolha" aria-pressed={tem.includes(v)} onClick={() => { const novo = tem.includes(v) ? tem.filter((x) => x !== v) : [...tem, v]; if (novo.length) setEvento({ alojamentos: novo }); }}>{nome}</button>;
+              })}
+            </div>
+          )}
         </div>
         </>}
       </section>

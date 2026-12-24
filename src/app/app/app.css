@@ -88,12 +88,31 @@
     .capa-grande-letra { display: flex; align-items: center; gap: 12px; svg { width: 36px; height: 36px; } }
     .redondo:not(.claro) { background: #2b2b2f; }
   }
+  /* responder em cima do preto: o sim é branco */
+  .responder { display: flex; gap: 8px; flex-shrink: 0; }
+  .preto .responder .redondo { background: #fff; color: #0b0b0c; &.claro { background: #2b2b2f; color: #fff; } }
+  .responder-largo { form { flex: 1; display: flex; } .pilula > svg:last-child:last-child { width: 24px; height: 24px; margin-right: 12px; background: none; color: inherit; } .pilula:disabled { opacity: 1; } flex-direction: row-reverse; .redondo { width: 54px; height: 54px; } }
+  .preto .folha { --suave: #68686f; --superficie: #f3f3f5; h2 { font-size: 20px; } .redondo { background: #0b0b0c; } }
+  .preto .dia small { color: inherit; }
+  .preto .avatar { background: #2b2b2f; color: #fff; }
+
+  /* dia em que a pessoa serve */
+  .servico { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; border-radius: 28px; background: var(--superficie); padding: 14px 14px 18px; --campo: #fff; --cor-leve: #fff;
+    > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    > a strong { display: block; font-size: 23px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; } small { color: var(--suave); font-size: 13.5px; } > a small { display: block; margin-top: 4px; } > a { padding-inline: 6px; }
+    .dia small { color: inherit; font-size: 13px; }
+    &.preto { border-radius: 34px; padding: 18px 18px 22px; }
+  }
+
+  /* cores da roupa do culto */
+  .paleta { display: flex; span { width: 40px; height: 40px; border-radius: 99px; box-shadow: 0 0 0 3px var(--superficie); &:not(:first-child) { margin-left: -8px; } } }
+
   .par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 
   /* meia tela: ícone e valor em cima, nome embaixo */
   .fichas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; > :only-child { grid-column: 1 / -1; } }
   .ficha { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; min-height: 142px; border-radius: 28px; background: var(--superficie); padding: 18px;
-    > div:first-child { display: flex; align-items: center; justify-content: space-between; min-height: 32px; svg { width: 28px; height: 28px; } .etiqueta svg { width: 15px; height: 15px; } b { font-size: 28px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; } }
+    > div:first-child { display: flex; align-items: center; justify-content: space-between; min-height: 32px; svg { width: 28px; height: 28px; } .etiqueta svg { width: 15px; height: 15px; } .acao { background: #fff; svg { width: 20px; height: 20px; } } .acao-armada { font-size: 13px; padding-inline: 12px; svg { display: none; } } b { font-size: 28px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; } }
     strong { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; } small { display: block; margin-top: 2px; color: var(--suave); font-size: 13.5px; }
   }
 

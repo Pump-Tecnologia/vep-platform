@@ -1,25 +1,22 @@
 import { Acao, AcaoAbre } from "@/components/acao";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { ministerioDoApp, ministerioDoPainel } from "@/lib/ministerios/acesso";
-import { criarMusica, definirMeuTom } from "./acoes";
-import { Cabecalho, agoraIso, campo } from "./ui";
+import { ministerioDoPainel } from "@/lib/ministerios/acesso";
+import { criarMusica } from "./acoes";
+import { agoraIso, campo } from "./ui";
 
-/** Biblioteca de músicas: no painel cadastra; no app cada um guarda o próprio tom. */
-export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente: "app" | "painel"; q?: string | string[] }) {
+/** Biblioteca de músicas do painel. No app é src/app/app/musicas. */
+export async function Musicas({ id, q: termo }: { id: string; q?: string | string[] }) {
   const busca = String(termo ?? "").trim().slice(0, 80);
-  const painel = ambiente === "painel";
-  const { u, m, edita } = painel ? await ministerioDoPainel(id) : { ...(await ministerioDoApp(id)), edita: false };
+  const { m, edita } = await ministerioDoPainel(id);
   if (!m.usa_repertorio) notFound();
   const db = supabaseAdmin();
   let q = db.from("musicas").select("id, titulo, artista, tom_original, bpm, link_cifra, link_video").eq("ministerio_id", id).eq("ativa", true).order("titulo").limit(300);
   if (busca) q = q.or(`titulo.ilike.%${busca.replace(/[%,()]/g, "")}%,artista.ilike.%${busca.replace(/[%,()]/g, "")}%`);
-  const [{ data: musicas }, { data: tons }, { data: usos }] = await Promise.all([
+  const [{ data: musicas }, { data: usos }] = await Promise.all([
     q,
-    db.from("musica_tons").select("musica_id, tom").eq("pessoa_id", u.pessoaId),
     db.from("repertorio_itens").select("musica_id, compromissos!inner(inicio, ministerio_id)").eq("compromissos.ministerio_id", id).lte("compromissos.inicio", agoraIso()),
   ]);
-  const meuTom = new Map((tons ?? []).map((t) => [t.musica_id, t.tom]));
   const ultimaVez = new Map<string, string>();
   for (const r of usos ?? []) {
     const ini = (r.compromissos as unknown as { inicio: string }).inicio;
@@ -28,8 +25,6 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
 
   return (
     <>
-      {!painel && <Cabecalho titulo="Músicas" sobre={m.nome} voltar="/app/escala" />}
-
       {edita && (
         <details className="abre">
             <AcaoAbre icone="mais" rotulo="Cadastrar música" />
@@ -72,12 +67,6 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
                 )}
               </span>
             </div>
-            {!painel && <form action={definirMeuTom} className="mt-2 flex items-center gap-2 text-sm">
-              <input type="hidden" name="musicaId" value={mu.id} />
-              <span className="text-suave">Meu tom</span>
-              <input name="tom" defaultValue={meuTom.get(mu.id) ?? ""} aria-label="Meu tom" className={`${campo} w-16 py-1 text-sm`} maxLength={4} />
-              <Acao icone="salvar" rotulo="Salvar" tom="suave" />
-            </form>}
           </li>
         ))}
         {!musicas?.length && <p className="text-suave">Nenhuma música {busca ? "encontrada" : "cadastrada"}.</p>}

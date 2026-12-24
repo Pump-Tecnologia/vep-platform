@@ -339,7 +339,7 @@ export async function criarCelula(_: Resultado | null, fd: FormData): Promise<Re
     })
     .select("id")
     .single();
-  if (error) return { ok: false, erro: error.message };
+  if (error) return { ok: false, erro: error.message.replace(/^CELULA: /, "") };
   // líder sai da célula anterior (multiplicação) e entra como líder da nova
   if (ativa) {
     await db.from("celula_participantes").update({ ate: new Date().toISOString().slice(0, 10) }).eq("pessoa_id", liderId).is("ate", null);

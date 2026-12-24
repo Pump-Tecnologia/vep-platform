@@ -11,7 +11,7 @@ type Pessoa = { id: string; nome: string; frequentador: boolean };
 type Visitante = { nome: string; telefone: string };
 
 /** Estado e envio do relatório. A tela do app e a do painel mostram do seu jeito. */
-function usarRelatorio(encontroId: string, ambiente: "app" | "painel") {
+function useRelatorio(encontroId: string, ambiente: "app" | "painel") {
   const [presentes, setPresentes] = useState<Set<string>>(new Set());
   const [visitantes, setVisitantes] = useState<Visitante[]>([]);
   const [decisoes, setDecisoes] = useState(0);
@@ -59,7 +59,7 @@ function usarRelatorio(encontroId: string, ambiente: "app" | "painel") {
 
 /** No app: menos de 1 minuto. Toca em quem veio, põe o visitante e envia. topo = a capa da célula. */
 export function RelatorioApp({ encontroId, pessoas, cor, imagem, topo }: { encontroId: string; pessoas: Pessoa[]; cor?: string | null; imagem?: string | null; topo: ReactNode }) {
-  const f = usarRelatorio(encontroId, "app");
+  const f = useRelatorio(encontroId, "app");
   return (
     <div className="flex flex-col gap-2">
       <Capa cor={cor} imagem={imagem} topo={topo} className="capa-gente">
@@ -108,7 +108,7 @@ export function RelatorioApp({ encontroId, pessoas, cor, imagem, topo }: { encon
 }
 
 export function FormRelatorio({ encontroId, pessoas }: { encontroId: string; pessoas: Pessoa[] }) {
-  const { presentes, setPresentes, alternar, visitantes, setVisitantes, mudarVisitante, decisoes, setDecisoes, oferta, setOferta, obs, setObs, oracao, setOracao, erro, enviando, enviar, veio } = usarRelatorio(encontroId, "painel");
+  const { presentes, setPresentes, alternar, visitantes, setVisitantes, mudarVisitante, decisoes, setDecisoes, oferta, setOferta, obs, setObs, oracao, setOracao, erro, enviando, enviar, veio } = useRelatorio(encontroId, "painel");
   return (
     <div className="flex flex-col gap-5">
       <section>
