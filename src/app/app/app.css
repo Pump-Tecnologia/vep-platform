@@ -38,7 +38,7 @@
    */
   .capa {
     --destaque: var(--cor-evento, #0b0b0c);
-    position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 384px; overflow: hidden; border-radius: 36px; padding: 22px; color: #fff;
+    position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 384px; overflow: hidden; border-radius: 36px; padding: 22px; color: var(--na-cor, #fff);
     background: linear-gradient(180deg, #fff 0, #fff 78px, color-mix(in oklab, var(--destaque) 55%, white) 45%, var(--destaque) 80%);
     > img { position: absolute; inset: 70px 0 0; z-index: -2; width: 100%; height: calc(100% - 70px); object-fit: cover; }
     &:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #fff 78px, rgb(255 255 255 / 0) 160px), linear-gradient(180deg, transparent 34%, var(--destaque) 76%); }
@@ -67,13 +67,13 @@
   .capa-nome { font-size: 46px; font-weight: 650; letter-spacing: -0.055em; line-height: 0.94; text-wrap: balance; overflow-wrap: anywhere; }
   .capa-base { display: flex; flex-direction: column; gap: 16px; > .lado-a-lado { display: flex; align-items: center; justify-content: space-between; gap: 10px; } }
   .capa-grande-letra { font-size: 44px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; }
-  .capa-conta { display: flex; white-space: nowrap; align-items: flex-end; gap: 6px; line-height: 1.2; b { margin-left: -6px; font-size: 138px; font-weight: 500; letter-spacing: -0.065em; line-height: 0.78; } span { font-size: 19px; font-weight: 600; } &.porcento span { align-self: flex-start; font-size: 28px; line-height: 0.9; } &.menor b { font-size: 104px; } }
+  .capa-conta { display: flex; white-space: nowrap; align-items: flex-end; gap: 6px; line-height: 1.2; b { margin-left: -6px; font-size: 138px; font-weight: 500; letter-spacing: -0.065em; line-height: 0.78; } span { font-size: 19px; font-weight: 600; } &.porcento span { align-self: flex-start; font-size: 28px; line-height: 0.9; } &.menor b { font-size: 78px; margin-left: -3px; } &.porcento.menor b { font-size: 104px; margin-left: -4px; } }
 
   /* a mesma capa em meio de tela: sem o branco em cima */
   .capinhas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; > :only-child { grid-column: 1 / -1; } }
   .capinha {
     --destaque: var(--cor-evento, #0b0b0c);
-    position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 196px; overflow: hidden; border-radius: 28px; padding: 14px; color: #fff;
+    position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 196px; overflow: hidden; border-radius: 28px; padding: 14px; color: var(--na-cor, #fff);
     background: linear-gradient(180deg, color-mix(in oklab, var(--destaque) 62%, white) 0, var(--destaque) 74%);
     > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
     &:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 12%, var(--destaque) 80%); }
@@ -141,7 +141,7 @@
 
   /* número da célula dentro da rede */
   .versao { display: grid; place-items: center; min-width: 58px; height: 42px; flex-shrink: 0; border-radius: 99px; background: #0b0b0c; color: #fff; padding-inline: 15px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em; }
-  .versao-rede { width: 62px; height: 58px; border-radius: 19px; background: var(--cor-evento, #0b0b0c); padding: 0; font-size: 21px; }
+  .versao-rede { width: 62px; height: 58px; border-radius: 19px; background: var(--cor-evento, #0b0b0c); color: var(--na-cor, #fff); padding: 0; font-size: 21px; }
   .capa .avatares .avatar { width: 44px; height: 44px; background: #e9e9ec; color: var(--tinta); box-shadow: 0 0 0 2.5px #fff; font-size: 14px; font-weight: 600; }
 
   /* ---- lotes ---- */
@@ -180,7 +180,7 @@
     > .hora { width: 58px; padding-left: 6px; flex-shrink: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.04em; }
     > .quanto { padding-right: 4px; font-size: 19px; font-weight: 600; letter-spacing: -0.04em; }
   }
-  .toque.agora { background: var(--destaque); color: #fff; min-height: 76px; small { color: #fff; } }
+  .toque.agora { background: var(--destaque); color: var(--na-cor, #fff); min-height: 76px; small { color: inherit; } }
 
   /* cor da rede, da escola ou do evento numa lista neutra */
   .marca { width: 12px; height: 12px; flex-shrink: 0; border-radius: 99px; background: var(--cor-evento); }
@@ -191,8 +191,8 @@
     button[aria-pressed="true"] { background: #0b0b0c; color: #b9b9c0; b { color: #fff; } }
   }
   /* o que está acontecendo: a capa do evento vira o momento */
-  .progresso { display: block; height: 7px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / 0.35); i { display: block; height: 100%; border-radius: inherit; background: #fff; } }
-  .passos { display: flex; gap: 5px; i { flex: 1; height: 9px; border-radius: 99px; background: rgb(255 255 255 / 0.32); } i[data-feito] { background: #fff; } }
+  .progresso { display: block; height: 7px; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, currentColor 32%, transparent); i { display: block; height: 100%; border-radius: inherit; background: currentColor; } }
+  .passos { display: flex; gap: 5px; i { flex: 1; height: 9px; border-radius: 99px; background: rgb(255 255 255 / 0.42); } i[data-feito] { background: currentColor; } }
 
   .preta .passos { i { background: #36363b; } i[data-feito] { background: var(--destaque); } }
 
@@ -208,7 +208,7 @@
     .quem { text-align: center; strong { display: block; font-size: 23px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; } small { display: block; margin-top: 4px; color: var(--suave); font-size: 13.5px; } }
   }
   .pontos { display: flex; justify-content: center; button { width: 26px; height: 22px; display: grid; place-items: center; &::after { content: ""; width: 7px; height: 7px; border-radius: 9px; background: var(--apagado); } &[aria-current]::after { width: 20px; background: var(--tinta); } } }
-  .capa .pontos button::after { background: rgb(255 255 255 / 0.5); } .capa .pontos button[aria-current]::after { background: #fff; }
+  .capa .pontos button::after { background: color-mix(in srgb, currentColor 50%, transparent); } .capa .pontos button[aria-current]::after { background: currentColor; }
 
   .levar .ladrilho { width: 44px; height: 44px; }
   /* ---- marcar: mala e presença ---- */

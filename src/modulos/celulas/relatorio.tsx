@@ -48,7 +48,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
         <>
           <Cabecalho titulo="Quem veio" voltar={`${base}/${e.celula_id}`} />
           <CapaCelula celula={celula} rede={await redeDaCelula(celula.estrutura_id)} sobre={quem}>
-            <div className="lado-a-lado !items-end"><span className="capa-conta"><b>{e.total_presentes}</b><span className="ml-1.5">de {lista.length}</span></span><Avatares nomes={vieram.map((p) => p.pessoas.nome)} max={3} /></div>
+            <div className="lado-a-lado !items-end"><span className="capa-conta menor"><b>{e.total_presentes}</b><span className="ml-1.5">de {lista.length}</span></span><Avatares nomes={vieram.map((p) => p.pessoas.nome)} max={3} /></div>
           </CapaCelula>
           {dados.filter(([n]) => n).map(([n, nome, icone]) => <div key={nome} className="toque"><span className="ladrilho"><Icone nome={icone} cheio /></span><div><strong>{nome}</strong></div><b className="quanto">{n}</b></div>)}
           {oracao && <section className="bloco"><h2>Oração</h2><p className="whitespace-pre-line">{oracao}</p></section>}

@@ -17,6 +17,10 @@ update eventos e set cor = c.nova
                ('#c2410c', '#ff3307'), ('#0f766e', '#00a58e'), ('#4338ca', '#0a3cff')) c(antiga, nova)
  where e.cor = c.antiga;
 
+-- Cores oficiais já confirmadas. As outras entram pelo painel.
+update estruturas set cor = '#ff6a00' where pai_id is null and nome ~* '^(rede )?continuadores$';
+update escolas    set cor = '#ffc400' where nome = 'Escola de Células'; -- amarelo com azul
+
 -- Confirmação de presença no encontro da célula, pelo próprio integrante.
 create table encontro_confirmacoes (
   encontro_id uuid not null references encontros(id) on delete cascade,

@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { Icone } from "@/components/icone";
-import { CORES_EVENTO, corEvento } from "@/lib/evento-visual";
+import { CORES_EVENTO, corEvento, LETRA_NA_COR } from "@/lib/evento-visual";
 import { enviarImagem } from "./acoes";
 
 /** Reduz no aparelho: foto de celular tem 5 MB e a capa do app usa 1200px. */
@@ -59,7 +59,7 @@ export function CampoIdentidade({ cor, imagem, aoMudar, children }: { cor: strin
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {children}
         <div className="flex flex-wrap gap-2.5" role="group" aria-label="Cor">
-          {CORES_EVENTO.map((c) => <button key={c} type="button" className="cor-evento" style={{ background: c }} aria-pressed={(v.cor ?? CORES_EVENTO[0]) === c} aria-label={`Cor ${c}`} onClick={() => mudar({ cor: c })} />)}
+          {CORES_EVENTO.map((c) => <button key={c} type="button" className="cor-evento" style={{ background: LETRA_NA_COR[c] ? `linear-gradient(135deg, ${c} 50%, ${LETRA_NA_COR[c]} 50%)` : c }} aria-pressed={(v.cor ?? CORES_EVENTO[0]) === c} aria-label={`Cor ${c}`} onClick={() => mudar({ cor: c })} />)}
         </div>
         {estado.erro && <p role="alert" className="text-sm text-erro">{estado.erro}</p>}
       </div>

@@ -19,7 +19,7 @@ async function Agenda() {
   const meses = Map.groupBy(itens, (i) => diaDe(Math.max(Date.parse(i.inicio), agoraMs())).slice(0, 7)); // evento que já começou conta no mês de agora
   return (
     <>
-      <Cabecalho titulo="Agenda">
+      <Cabecalho titulo="Agenda" voltar="/app/mais">
         {ministerios.length > 0 && <Acao href="/app/escala" icone="escala" rotulo="Minha escala" tom="faixa" />}
       </Cabecalho>
       {[...meses].map(([mes, lista]) => (
