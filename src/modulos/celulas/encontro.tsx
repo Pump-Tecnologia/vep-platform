@@ -12,7 +12,7 @@ export function EuVou({ encontroId, vai }: { encontroId: string; vai: boolean })
   return (
     <form onSubmit={enviar} className="flex flex-1">
       <input type="hidden" name="encontroId" value={encontroId} /><input type="hidden" name="vai" value={vai ? "0" : "1"} />
-      <button className="pilula" aria-pressed={vai} disabled={enviando}><span>{r?.erro ?? "Eu vou"}</span><span className={vai ? "" : "!bg-superficie !text-tinta"}><Icone nome={vai ? "salvar" : "mais"} /></span></button>
+      <button className="pilula pilula-simples" aria-pressed={vai} disabled={enviando}><span>{r?.erro ?? "Eu vou"}</span><Icone nome={vai ? "salvar" : "mais"} /></button>
     </form>
   );
 }

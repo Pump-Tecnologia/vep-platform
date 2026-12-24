@@ -12,9 +12,9 @@ comment on column eventos.capa_url is 'Arte do evento, já com o nome escrito: o
 
 -- As cores antigas dos eventos eram apagadas. Cada uma vira a viva mais próxima.
 update eventos e set cor = c.nova
-  from (values ('#b0440b', '#f23100'), ('#b3261e', '#e8001f'), ('#a02a45', '#e0005f'), ('#8a2b6b', '#b8009c'), ('#5b3a9b', '#5b12e8'),
-               ('#2d4fa8', '#0a3cff'), ('#0b6a78', '#007f8f'), ('#1f6b4a', '#00873a'), ('#7c5a00', '#a86100'), ('#33383a', '#0b0b0c'),
-               ('#c2410c', '#f23100'), ('#0f766e', '#007f8f'), ('#4338ca', '#0a3cff')) c(antiga, nova)
+  from (values ('#b0440b', '#ff3307'), ('#b3261e', '#e8001f'), ('#a02a45', '#f5006a'), ('#8a2b6b', '#b8009c'), ('#5b3a9b', '#5b12e8'),
+               ('#2d4fa8', '#0a3cff'), ('#0b6a78', '#00a58e'), ('#1f6b4a', '#00a838'), ('#7c5a00', '#008cff'), ('#33383a', '#0b0b0c'),
+               ('#c2410c', '#ff3307'), ('#0f766e', '#00a58e'), ('#4338ca', '#0a3cff')) c(antiga, nova)
  where e.cor = c.antiga;
 
 -- Confirmação de presença no encontro da célula, pelo próprio integrante.

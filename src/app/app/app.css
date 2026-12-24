@@ -5,6 +5,7 @@
   .espaco:not(.painel *) .faixa { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: 6px; }
   .espaco:not(.painel *) .faixa h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; }
   .espaco:not(.painel *) .faixa-topo:not(:has(> .acao)) { padding-left: 8px; }
+  .espaco:not(.painel *) .faixa-topo > .acao:first-child svg { stroke: currentColor; stroke-width: 7; }
   .espaco:not(.painel *) .faixa-sobre { margin-top: 1px; font-size: 13.5px; }
   .espaco:has(> .tela) { padding-bottom: 0; gap: 0; }
   .espaco > .tela.tela { width: 100%; max-width: none; margin: 0; }
@@ -32,38 +33,52 @@
 
   /*
    * ---- capa: quem tem identidade (evento, rede, escola) ----
-   * Do branco, passa pela imagem e termina na cor viva. Sem imagem, do branco direto pra cor.
+   * Do branco pra imagem, e a cor viva toma a imagem até virar cor pura embaixo.
+   * As medidas são as das telas aprovadas: não mexer sem mostrar antes.
    */
   .capa {
     --destaque: var(--cor-evento, #0b0b0c);
-    position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 340px; overflow: hidden; border-radius: 36px; padding: 22px; color: #fff;
-    background: linear-gradient(180deg, #fff 0, #fff 88px, color-mix(in oklab, var(--destaque) 60%, white) 200px, var(--destaque) 330px);
-    /* a imagem tem altura fixa e a cor continua embaixo: botão novo cresce a capa sem cobrir a arte */
-    > img { position: absolute; inset: 72px 0 auto; z-index: -2; width: 100%; height: 280px; object-fit: cover; }
-    &:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #fff 72px, rgb(255 255 255 / 0) 128px), linear-gradient(180deg, transparent 215px, var(--destaque) 345px); }
+    position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 384px; overflow: hidden; border-radius: 36px; padding: 22px; color: #fff;
+    background: linear-gradient(180deg, #fff 0, #fff 78px, color-mix(in oklab, var(--destaque) 55%, white) 45%, var(--destaque) 80%);
+    > img { position: absolute; inset: 70px 0 0; z-index: -2; width: 100%; height: calc(100% - 70px); object-fit: cover; }
+    &:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #fff 78px, rgb(255 255 255 / 0) 160px), linear-gradient(180deg, transparent 34%, var(--destaque) 76%); }
     .dia, .pilula { flex-shrink: 0; }
   }
-  .capa-meio { display: flex; align-items: center; flex: 1; min-height: 176px; padding-block: 14px; }
+  /*
+   * Arte de evento: o nome já vem escrito em branco. "lighten" pinta a foto com a cor e deixa o branco da letra branco.
+   * A cor pura só entra por cima abaixo da letra.
+   */
+  .capa-arte { > img { inset: 84px 0 0; height: calc(100% - 104px); }
+    &:has(> img)::before { background: linear-gradient(180deg, #fff 78px, rgb(255 255 255 / 0) 150px), linear-gradient(180deg, transparent 69%, var(--destaque) 80%); }
+    &::after { content: ""; position: absolute; inset: 70px 0 0; z-index: -1; background: linear-gradient(180deg, transparent 12%, var(--destaque) 72%); mix-blend-mode: lighten; }
+  }
+  .capa-baixa { min-height: 330px; > .capa-base { margin-top: auto; } }
+  .capa-meio { display: flex; align-items: center; flex: 1; padding-block: 12px; }
   .capa-topo { display: flex; align-items: center; gap: 14px; min-height: 64px; color: var(--tinta);
     > div:not(.dia) { min-width: 0; flex: 1; }
     h2, strong { display: block; font-size: 23px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.08; }
+    h2 { font-size: 28px; line-height: 1.05; }
     p { margin-top: 4px; color: #55555b; font-size: 13.5px; }
   }
-  .capa-gente .capa-meio { min-height: 110px; }
-  .capa.capa-gente:has(> img)::before { background: linear-gradient(180deg, #fff 72px, rgb(255 255 255 / 0) 110px), linear-gradient(180deg, transparent 100px, var(--destaque) 240px); }
+  .capa-gente { min-height: 470px; }
+  .capa.capa-gente:has(> img)::before { background: linear-gradient(180deg, #fff 74px, rgb(255 255 255 / 0) 120px), linear-gradient(180deg, transparent 80px, var(--destaque) 270px); }
+  .capa-gente .capa-conta b { font-size: 78px; margin-left: -3px; }
+  .capa-gente .capa-topo { margin-bottom: 26px; }
   .capa-nome { font-size: 46px; font-weight: 650; letter-spacing: -0.055em; line-height: 0.94; text-wrap: balance; overflow-wrap: anywhere; }
   .capa-base { display: flex; flex-direction: column; gap: 16px; > .lado-a-lado { display: flex; align-items: center; justify-content: space-between; gap: 10px; } }
-  .capa-grande-letra { font-size: 40px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; }
-  .capa-conta { display: flex; white-space: nowrap; align-items: flex-end; gap: 6px; line-height: 1.2; b { margin-left: -4px; font-size: 92px; font-weight: 500; letter-spacing: -0.065em; line-height: 0.78; } span { font-size: 19px; font-weight: 600; } &.porcento span { align-self: flex-start; font-size: 26px; line-height: 0.9; } }
+  .capa-grande-letra { font-size: 44px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; }
+  .capa-conta { display: flex; white-space: nowrap; align-items: flex-end; gap: 6px; line-height: 1.2; b { margin-left: -6px; font-size: 138px; font-weight: 500; letter-spacing: -0.065em; line-height: 0.78; } span { font-size: 19px; font-weight: 600; } &.porcento span { align-self: flex-start; font-size: 28px; line-height: 0.9; } &.menor b { font-size: 104px; } }
 
   /* a mesma capa em meio de tela: sem o branco em cima */
   .capinhas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; > :only-child { grid-column: 1 / -1; } }
   .capinha {
     --destaque: var(--cor-evento, #0b0b0c);
-    position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 192px; overflow: hidden; border-radius: 28px; padding: 14px; color: #fff;
+    position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 196px; overflow: hidden; border-radius: 28px; padding: 14px; color: #fff;
     background: linear-gradient(180deg, color-mix(in oklab, var(--destaque) 62%, white) 0, var(--destaque) 74%);
     > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-    &:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 38%, var(--destaque) 84%); }
+    &:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 12%, var(--destaque) 80%); }
+    &.capinha-arte:has(> img)::before { background: linear-gradient(180deg, transparent 63%, var(--destaque) 82%); }
+    &.capinha-arte::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, color-mix(in srgb, var(--destaque) 45%, black), var(--destaque) 62%); mix-blend-mode: lighten; }
     strong { display: block; font-size: 20px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.1; overflow-wrap: anywhere; } small { display: block; margin-top: 3px; font-size: 13.5px; font-weight: 500; }
     > div:last-child { display: flex; align-items: center; gap: 10px; min-height: 50px; margin-top: auto; padding-inline: 4px; font-size: 14.5px; font-weight: 600; line-height: 1.15; }
     > div:last-child:has(> .dia) { padding: 0; }
@@ -77,8 +92,9 @@
     &.preta { background: #0b0b0c; color: #fff; > :last-child:not(:first-child) { background: #fff; color: #0b0b0c; } }
     &:disabled { opacity: 0.5; }
   }
-  .etiqueta { display: inline-flex; align-items: center; gap: 6px; height: 32px; flex-shrink: 0; border-radius: 99px; background: #fff; color: var(--tinta); padding-inline: 12px; font-size: 13.5px; font-weight: 600; white-space: nowrap; svg { width: 15px; height: 15px; } }
-  .redondo { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 99px; background: #0b0b0c; color: #fff; svg { width: 20px; height: 20px; } &.claro { background: #fff; color: var(--tinta); } }
+  .pilula-simples { padding-right: 22px; > svg:last-child:last-child:not(:first-child) { width: 22px; height: 22px; background: none; color: inherit; stroke: currentColor; stroke-width: 7; } }
+  .etiqueta { display: inline-flex; align-items: center; gap: 6px; height: 32px; flex-shrink: 0; border-radius: 99px; background: #fff; color: var(--tinta); padding-inline: 12px; font-size: 13.5px; font-weight: 600; white-space: nowrap; svg { width: 16px; height: 16px; } svg:not([data-cheio]) { stroke: currentColor; stroke-width: 9; } }
+  .redondo { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 99px; background: #0b0b0c; color: #fff; svg { width: 20px; height: 20px; } svg:not([data-cheio]) { stroke: currentColor; stroke-width: 7; } &.claro { background: #fff; color: var(--tinta); } }
 
   /* ---- bloco cinza e bloco preto (neutro, o principal de ministério) ---- */
   .bloco { border-radius: 28px; background: var(--superficie); padding: 18px; --campo: #fff; --cor-leve: #fff; }
@@ -125,7 +141,7 @@
   /* número da célula dentro da rede */
   .versao { display: grid; place-items: center; min-width: 58px; height: 42px; flex-shrink: 0; border-radius: 99px; background: #0b0b0c; color: #fff; padding-inline: 15px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em; }
   .versao-rede { width: 62px; height: 58px; border-radius: 19px; background: var(--cor-evento, #0b0b0c); padding: 0; font-size: 21px; }
-  .capa .avatares .avatar { width: 44px; height: 44px; background: #fff; box-shadow: 0 0 0 2px var(--destaque); font-size: 14px; font-weight: 600; }
+  .capa .avatares .avatar { width: 44px; height: 44px; background: #e9e9ec; color: var(--tinta); box-shadow: 0 0 0 2.5px #fff; font-size: 14px; font-weight: 600; }
 
   /* ---- lotes ---- */
   .lotes-bloco { border-radius: 28px; background: var(--superficie); padding: 12px; }
@@ -137,9 +153,14 @@
     &:has(li:nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
+  /* pagar fica à vista enquanto a pessoa escolhe */
+  .preto-fixo { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; border-radius: 28px; }
+  body:has(.barra-app) .preto-fixo { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
   /* ---- escolha entre duas coisas (barraca ou quarto) ---- */
-  .opcao { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 118px; border-radius: 24px; background: #fff; padding: 16px 18px; cursor: pointer; font-size: 18px; font-weight: 600; letter-spacing: -0.03em;
-    svg { width: 30px; height: 30px; } input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; }
+  .opcao { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 138px; border-radius: 28px; background: var(--superficie); padding: 16px 18px; cursor: pointer; font-size: 20px; font-weight: 600; letter-spacing: -0.03em;
+    > span { display: flex; align-items: center; justify-content: space-between; height: 36px; > svg { width: 32px; height: 32px; } } .redondo { width: 36px; height: 36px; }
+    input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; }
     &:has(:checked) { background: #0b0b0c; color: #fff; } &:has(:focus-visible) { outline: 2px solid var(--tinta); outline-offset: 2px; }
   }
 
@@ -158,19 +179,21 @@
     > .hora { width: 58px; padding-left: 6px; flex-shrink: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.04em; }
     > .quanto { padding-right: 4px; font-size: 19px; font-weight: 600; letter-spacing: -0.04em; }
   }
-  .toque.agora { background: var(--destaque); color: #fff; min-height: 84px; small { color: #fff; } }
+  .toque.agora { background: var(--destaque); color: #fff; min-height: 76px; small { color: #fff; } }
 
   /* cor da rede, da escola ou do evento numa lista neutra */
   .marca { width: 12px; height: 12px; flex-shrink: 0; border-radius: 99px; background: var(--cor-evento); }
 
   /* ---- dias do evento ---- */
   .dias { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
-    button { flex: 1 0 64px; border-radius: 22px; background: var(--superficie); color: var(--suave); padding: 11px 0; text-align: center; font-size: 13px; line-height: 1.2; b { display: block; color: var(--tinta); font-size: 23px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; } }
+    button { flex: 1 0 64px; border-radius: 22px; background: var(--superficie); color: var(--suave); padding: 11px 0; text-align: center; font-size: 13px; line-height: 1.2; &::first-letter { text-transform: uppercase; } b { display: block; color: var(--tinta); font-size: 23px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; } }
     button[aria-pressed="true"] { background: #0b0b0c; color: #b9b9c0; b { color: #fff; } }
   }
   /* o que está acontecendo: a capa do evento vira o momento */
   .progresso { display: block; height: 7px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / 0.35); i { display: block; height: 100%; border-radius: inherit; background: #fff; } }
   .passos { display: flex; gap: 5px; i { flex: 1; height: 9px; border-radius: 99px; background: rgb(255 255 255 / 0.32); } i[data-feito] { background: #fff; } }
+
+  .preta .passos { i { background: #36363b; } i[data-feito] { background: var(--destaque); } }
 
   /* ---- ingresso ---- */
   .ingressos { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -186,9 +209,10 @@
   .pontos { display: flex; justify-content: center; button { width: 26px; height: 22px; display: grid; place-items: center; &::after { content: ""; width: 7px; height: 7px; border-radius: 9px; background: var(--apagado); } &[aria-current]::after { width: 20px; background: var(--tinta); } } }
   .capa .pontos button::after { background: rgb(255 255 255 / 0.5); } .capa .pontos button[aria-current]::after { background: #fff; }
 
+  .levar .ladrilho { width: 44px; height: 44px; }
   /* ---- marcar: mala e presença ---- */
-  .levar { display: flex; flex-direction: column; label { display: flex; align-items: center; gap: 14px; min-height: 50px; font-weight: 600; letter-spacing: -0.015em; > span { flex: 1; } } small { display: block; color: var(--suave); font-weight: 400; letter-spacing: 0; }
-    label:has(:checked) > span { color: var(--apagado); }
+  .levar { display: flex; flex-direction: column; label { display: flex; align-items: center; gap: 14px; min-height: 56px; font-weight: 600; letter-spacing: -0.015em; > span:not(.ladrilho) { flex: 1; } } small { display: block; color: var(--suave); font-weight: 400; letter-spacing: 0; }
+    label:has(:checked) > span:not(.ladrilho) { color: var(--apagado); }
   }
   .bloco [type="checkbox"], .toque [type="checkbox"], .folha [type="checkbox"] { appearance: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 99px; background: #fff; &:checked { background: #0b0b0c; } &:checked::after { content: ""; width: 7px; height: 12px; margin-top: -3px; border: solid #fff; border-width: 0 2.4px 2.4px 0; rotate: 45deg; } }
   .rostos { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 14px 4px;
@@ -232,7 +256,7 @@
   /* ---- barra de baixo ---- */
   .barra-app {
     position: fixed; inset: auto 0 calc(18px + env(safe-area-inset-bottom)); z-index: 40; display: flex; justify-content: center; width: max-content; margin-inline: auto; gap: 2px; border-radius: 99px; background: #fff; padding: 6px; box-shadow: 0 10px 34px rgb(0 0 0 / 0.16);
-    a { display: grid; place-items: center; width: 54px; height: 48px; border-radius: 99px; transition: background-color 0.15s; svg { width: 23px; height: 23px; } }
+    a { display: grid; place-items: center; width: 52px; height: 48px; border-radius: 99px; transition: background-color 0.15s; svg { width: 23px; height: 23px; } }
     a[aria-current] { background: #0b0b0c; color: #fff; }
   }
 }

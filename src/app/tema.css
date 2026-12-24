@@ -24,7 +24,7 @@
   --canto-grande: 28px;
   --margem: clamp(0.75rem, 3.4vw, 2rem);
 }
-[data-espaco="evento"] { --destaque: var(--cor-evento, #f23100); }
+[data-espaco="evento"] { --destaque: var(--cor-evento, #ff3307); }
 [data-espaco] { color: var(--tinta); }
 
 /* Escala de texto: as classes text-* das telas seguem daqui. */

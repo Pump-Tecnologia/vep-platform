@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import QRCode from "qrcode";
+import { bilhetes, qrDosIngressos } from "@/lib/app/bilhetes";
 import { Acao } from "@/components/acao";
 import { Atalhos, CapaEvento, type AtalhoApp } from "@/components/app/capa";
 import { Compartilhar } from "@/components/app/compartilhar";
-import { Lotes, reais } from "@/components/app/lotes";
+import { Lotes, Precos, precosPorIdade } from "@/components/app/lotes";
 import { GuardarTela } from "@/components/app/offline";
 import { Tela } from "@/components/app/tela";
 import { Icone } from "@/components/icone";
@@ -40,13 +40,14 @@ async function Evento({ id }: { id: string }) {
     vende ? quemComprou(u, e.id) : null,
   ]);
   const confirmados = e.ingressos.filter((i) => i.status === "confirmada");
-  const pendentes = new Map<string, number>();
-  for (const i of e.ingressos) if (i.status === "pendente") pendentes.set(i.pedido_id, (pendentes.get(i.pedido_id) ?? 0) + i.valor_centavos);
   const semAutorizacao = e.ingressos.filter((i) => i.menorSemAutorizacao);
-  const qrs = await Promise.all(confirmados.map((i) => QRCode.toString(i.codigo, { type: "svg", margin: 0, errorCorrectionLevel: "M" })));
+  const qrs = await qrDosIngressos(confirmados);
   const aberto = !!venda?.lotes.some((l) => l.situacao === "atual");
   const no = modo?.eventoId === e.id;
+  const pertoDoEvento = confirmados.length > 0 && !!e.inicio && !eventoPassou(e, agora) && Date.parse(e.inicio) - agora < 864e5;
+  const maisGente = e.ingressos.length > 0 && aberto;
 
+  const precos = precosPorIdade(venda?.lotes ?? []);
   const levar = infos.filter((i) => i.tipo === "levar");
   const contatos = infos.filter((i) => i.tipo === "contato");
   // Quem não tem lista de levar fica com o contato no lugar, pra grade ter sempre o mesmo desenho
@@ -57,13 +58,15 @@ async function Evento({ id }: { id: string }) {
   const partes: Parte[] = [
     programa.length > 0 && { id: "cronograma", titulo: "Cronograma", conteudo: <Programa itens={programa} agora={agora} /> },
     levar.length > 0 && { id: "levar", titulo: "O que levar", conteudo: <ListaLevar evento={e.id} itens={levar} /> },
-    (geral.length > 0 || !!produtos || !!e.descricao || saidas.length > 0) && {
+    (geral.length > 0 || precos.length > 0 || maisGente || !!produtos || !!e.descricao || saidas.length > 0) && {
       id: "informacoes", titulo: "Informações",
       conteudo: (
         <div className="toques">
           {e.descricao && <p className="bloco whitespace-pre-line">{e.descricao}</p>}
+          {precos.length > 0 && <Precos precos={precos} />}
           {saidas.map((i) => <div key={i.id} className="toque"><span className="hora">{horaDe(i.onibus!.saida_em!)}</span><div><strong>Saída</strong><small>{i.onibus!.local}</small></div></div>)}
           {geral.map((i) => <Info key={i.id} i={i} />)}
+          {maisGente && <Link href={`/app/eventos/${e.id}/inscricao`} className="toque"><span className="ladrilho"><Icone nome="pessoaMais" cheio /></span><div><strong>Inscrever mais alguém</strong></div><span className="redondo"><Icone nome="mais" /></span></Link>}
           {!!produtos && <Link href={`/app/loja?evento=${e.id}`} className="toque"><span className="ladrilho"><Icone nome="loja" cheio /></span><div><strong>Loja do evento</strong></div><Icone nome="ir" /></Link>}
         </div>
       ),
@@ -89,18 +92,14 @@ async function Evento({ id }: { id: string }) {
             <Acao href="/app/eventos" icone="voltar" rotulo="Voltar" tom="faixa" />
             <h1 className="sr-only">{e.nome}</h1>
             <div className="faixa-acoes ml-auto">
-              {confirmados.length > 0 && e.inicio && !eventoPassou(e, agora) && <ModoEvento evento={e.id} ligado={no} />}
-              {e.ingressos.length > 0 && aberto && <Acao href={`/app/eventos/${e.id}/inscricao`} icone="pessoaMais" rotulo="Inscrever mais alguém" tom="faixa" />}
-              <Compartilhar titulo={e.nome} caminho={`/e/${e.slug}`} />
+              {no || pertoDoEvento ? <ModoEvento evento={e.id} ligado={no} /> : <Compartilhar titulo={e.nome} caminho={`/e/${e.slug}`} />}
             </div>
           </div>
         </header>
-        <CapaEvento e={e}>
-          {confirmados.length > 0 && (
-            <Ingressos lista={confirmados.map((i, k) => ({ id: i.id, nome: i.nome, sobre: [i.lote ?? i.tipo, i.alojamento].filter(Boolean).join(", "), qr: qrs[k], entrou: i.entrou }))} />
-          )}
-          {[...pendentes].map(([pedido, valor]) => <Link key={pedido} href={`/pedido/${pedido}?app=1`} className="pilula"><span>Pagar {reais(valor)}</span><span><Icone nome="ir" /></span></Link>)}
-          {!e.ingressos.length && aberto && <Link href={`/app/eventos/${e.id}/inscricao`} className="pilula"><span>Garantir vaga</span><span><Icone nome="ir" /></span></Link>}
+        <CapaEvento e={e} baixa={!e.ingressos.length}>
+          {e.ingressos.length > 0
+            ? <Ingressos lista={bilhetes(e.ingressos, qrs)} />
+            : aberto && <Link href={`/app/eventos/${e.id}/inscricao`} className="pilula"><span>Garantir vaga</span><span><Icone nome="ir" /></span></Link>}
         </CapaEvento>
         {semAutorizacao.map((i) => <div key={i.id} className="toque"><span className="ladrilho"><Icone nome="alerta" cheio /></span><div><strong>{i.nome}</strong><small>Falta a autorização do responsável</small></div></div>)}
         {!e.ingressos.length && venda && <Lotes lotes={venda.lotes} />}

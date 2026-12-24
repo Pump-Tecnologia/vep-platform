@@ -25,6 +25,7 @@ async function Mais() {
   ]);
   const atalhos: AtalhoApp[] = [
     ...(produtos ? [{ href: "/app/loja", nome: "Loja", icone: "loja" as const }] : []),
+    { href: "/app/agenda", nome: "Agenda", icone: "agenda" },
     { href: "/app/ministerios", nome: "Ministérios", icone: "servir" },
     { href: "/app/escola", nome: "Escolas", icone: "escola" },
     { href: "/app/cuidado", nome: "Oração e conversa", icone: "cuidado" },

@@ -8,7 +8,6 @@ import { exigirLogin } from "@/lib/auth";
 import { turmasQueEnsino } from "@/lib/escola/acesso";
 import { minhaEscola } from "@/lib/escola/aluno";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { Curso } from "./curso";
 
 export const metadata = { title: "Escolas" };
 
@@ -25,11 +24,10 @@ async function Escola() {
   return (
     <>
       <Cabecalho titulo="Escolas" voltar="/app/mais" />
-      {/* uma escola só: já abre nela */}
-      {cursos.length === 1 ? <Curso c={cursos[0]} pessoaId={u.pessoaId} /> : cursos.map((c) => (
+      {cursos.map((c) => (
         <Link key={c.matricula_id} href={`/app/escola/curso/${c.turma_id}`} className="capa-elo">
           <Capa cor={c.cor} imagem={c.capa_url} topo={<div><h2>{c.escola}</h2><p>{c.modulo}</p></div>}>
-            <div className="lado-a-lado !items-end"><span className="capa-conta porcento"><b>{Math.round(c.progresso_pct ?? 0)}</b><span>%</span></span><span className="redondo claro"><Icone nome="ir" /></span></div>
+            <div className="lado-a-lado !items-end"><span className="capa-conta porcento menor"><b>{Math.round(c.progresso_pct ?? 0)}</b><span>%</span></span><span className="redondo claro"><Icone nome="ir" /></span></div>
           </Capa>
         </Link>
       ))}

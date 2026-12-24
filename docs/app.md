@@ -3,7 +3,8 @@
 PWA: a mesma aplicação, instalada pelo navegador. Gestão pesada fica no `/painel`.
 
 ## Onde fica cada coisa
-- **Barra**: Início, Agenda, Eventos, Célula, Mais (`src/components/app/barra.tsx`).
+- **Barra**: Início, Eventos, Ingressos (QR), Célula, Mais (`src/components/app/barra.tsx`). A Agenda mora em Mais.
+- **Telas aprovadas**: o app segue as imagens aprovadas pelo Davi (capa banhada na cor, cores vivas, no máximo uma ação no topo). Ajuste pedido em detalhe muda só o detalhe; mudança de tela passa por imagem antes.
 - **Leituras**: `src/lib/app/`. `membro.ts` (igrejas, filhos), `eventos.ts` (ingressos, programação), `agenda.ts` (tudo que tem data), `equipe.ts` (liderança), `conta.ts` (login).
 - **Ações**: `src/modulos/app/acoes.ts` (da própria pessoa) e `src/modulos/equipe/acoes.ts` (de quem lidera).
 - **Visual**: fundo branco, bloco cinza neutro, preto pra ação. Cor viva e imagem só em quem tem identidade: evento, rede (e as células dela) e escola. Ministério é neutro, com ícone tirado do nome (`src/lib/ministerios/icone.ts`). Cores, cantos e tamanho de letra em `src/app/tema.css`, peças comuns em `globals.css`, peças do app em `src/app/app/app.css` (página pública que usa alguma importa o arquivo).

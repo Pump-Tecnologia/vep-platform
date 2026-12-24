@@ -102,15 +102,19 @@ export function InscricaoForm({
   const [comprador, setComprador] = useState({ nome: conta?.eu.nome ?? "", cpf: conta?.eu.cpf ?? "", telefone: conta?.eu.telefone ?? "", email: conta?.eu.email ?? "" });
   const [euVou, setEuVou] = useState(!conta?.jaVou);
   const [parts, setParts] = useState<Participante[]>(conta?.jaVou ? [] : [conta ? daConta(conta.eu) : vazio()]);
+  /** Fora do balcão a escolha vale pra inscrição inteira. */
+  const [dorme, setDorme] = useState<"" | Alojamento>("");
   const [forma, setForma] = useState<Forma>(formas[0]);
   const [parcelas, setParcelas] = useState(1);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   // Participante 1 espelha o comprador quando "eu também vou"
-  const lista = parts.map((p, i) =>
-    i === 0 && euVou ? { ...p, pessoa_id: conta?.eu.id, nome: comprador.nome, cpf: comprador.cpf } : p,
-  );
+  const lista = parts.map((p, i) => ({
+    ...p,
+    ...(i === 0 && euVou ? { pessoa_id: conta?.eu.id, nome: comprador.nome, cpf: comprador.cpf } : {}),
+    ...(balcao ? {} : { alojamento: dorme }),
+  }));
 
   const calc = lista.map((p) => {
     const idade = idadeEm(p.data_nascimento, inicio);
@@ -187,6 +191,8 @@ export function InscricaoForm({
   // Quem já tem tudo no cadastro não vê ficha aberta: só confere se quiser
   const completo = (p: Participante, i: number) => !!(conta && p.pessoa_id && p.nome && p.data_nascimento && p.sexo && (p.cpf || calc[i].menor) && !(calc[i].menor && opcoes.exigeAutorizacao));
 
+  const prontos = lista.flatMap((p, i) => (completo(p, i) ? [i] : []));
+
   const ficha = (p: Participante, i: number) => (
     <>
       {!(i === 0 && euVou) && (
@@ -258,17 +264,8 @@ export function InscricaoForm({
     </>
   );
 
-  const dormir = (p: Participante, i: number) => opcoes.alojamentos.length > 1 && (
-    <div className="par grid grid-cols-2 gap-2" role="radiogroup" aria-label="Onde dorme">
-      {(["barraca", "quarto"] as const).map((a) => (
-        <label key={a} className={balcao ? "escolha flex items-center gap-2 has-checked:bg-cor has-checked:text-sobre" : "opcao"}>
-          <Icone nome={a === "barraca" ? "barraca" : "quartos"} cheio />
-          {a === "barraca" ? "Barraca" : "Quarto"}
-          <input type="radio" required name={`alojamento-${i}`} checked={p.alojamento === a} onChange={() => set(i, { alojamento: a })} className={balcao ? "sr-only" : ""} />
-        </label>
-      ))}
-    </div>
-  );
+  const doisLugares = opcoes.alojamentos.length > 1;
+  const LUGAR = { barraca: ["Barraca", "barraca"], quarto: ["Quarto", "quartos"] } as const;
 
   const remover = (i: number) => (i > 0 || (conta && !euVou)) && (
     <Acao type="button" onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))} icone="remover" rotulo="Tirar da inscrição" tom="perigo" />
@@ -276,9 +273,7 @@ export function InscricaoForm({
   const bloco = balcao ? "superficie flex flex-col gap-3 rounded-xl p-4" : "bloco flex flex-col gap-3";
   const contaCompleta = !!(conta?.eu.cpf && conta.eu.telefone && conta.eu.nome);
 
-  return (
-    <form onSubmit={enviar} className={`flex flex-col ${balcao ? "gap-6" : "gap-2"}`}>
-      {!contaCompleta && (
+  const comprar = !contaCompleta && (
         <fieldset className={bloco}>
           <legend className="contents"><span className="block text-lg font-semibold">{balcao ? "Comprador" : "Seus dados"}</span></legend>
           <label className={label}>
@@ -306,6 +301,25 @@ export function InscricaoForm({
             </label>
           )}
         </fieldset>
+      );
+
+  return (
+    <form onSubmit={enviar} className={`flex flex-col ${balcao ? "gap-6" : "gap-2"}`}>
+      {!conta && comprar}
+
+      {!balcao && doisLugares && (
+        <section className="bloco-app">
+          <h2>Onde você dorme</h2>
+          <div className="par grid grid-cols-2 gap-2" role="radiogroup" aria-label="Onde você dorme">
+            {(["barraca", "quarto"] as const).map((a) => (
+              <label key={a} className="opcao">
+                <span><Icone nome={LUGAR[a][1]} cheio /><span className="redondo claro">{dorme === a && <Icone nome="salvar" />}</span></span>
+                {LUGAR[a][0]}
+                <input type="radio" required name="alojamento" checked={dorme === a} onChange={() => setDorme(a)} />
+              </label>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* no app, a família entra e sai com um toque */}
@@ -323,6 +337,8 @@ export function InscricaoForm({
         </section>
       )}
 
+      {conta && comprar}
+
       {lista.map((p, i) => {
         const nome = p.nome.trim().split(" ")[0] || `Participante ${i + 1}`;
         const preco = calc[i].tipo && `${calc[i].tipo!.nome}, ${calc[i].tipo!.valor ? brl(calc[i].tipo!.valor!) : "Isento"}`;
@@ -331,21 +347,24 @@ export function InscricaoForm({
             <fieldset key={i} className={bloco}>
               <legend className="contents"><span className="block text-lg font-semibold">Participante {i + 1}{preco && <span className="ml-2 text-sm font-normal text-suave">{preco}</span>}</span></legend>
               {ficha(p, i)}
-              {dormir(p, i)}
+              {doisLugares && (
+                <div className="par grid grid-cols-2 gap-2" role="radiogroup" aria-label="Onde dorme">
+                  {(["barraca", "quarto"] as const).map((a) => (
+                    <label key={a} className="escolha flex items-center gap-2 has-checked:bg-cor has-checked:text-sobre">
+                      <Icone nome={LUGAR[a][1]} cheio />{LUGAR[a][0]}
+                      <input type="radio" required name={`alojamento-${i}`} checked={p.alojamento === a} onChange={() => set(i, { alojamento: a })} className="sr-only" />
+                    </label>
+                  ))}
+                </div>
+              )}
               {remover(i)}
             </fieldset>
           );
-        const pronto = completo(p, i);
+        if (completo(p, i)) return null;
         return (
           <fieldset key={p.pessoa_id ?? i} className="bloco flex flex-col gap-3">
             <legend className="contents"><span className="bloco-titulo !mb-0">{nome}{preco && <small>{preco}</small>}</span></legend>
-            {dormir(p, i)}
-            {pronto ? (
-              <details className="group">
-                <summary className="flex items-center justify-between px-1 font-semibold">Dados<Icone nome="seta" className="icone transition-transform group-open:rotate-180" /></summary>
-                <div className="mt-3 flex flex-col gap-3">{ficha(p, i)}</div>
-              </details>
-            ) : ficha(p, i)}
+            {ficha(p, i)}
             {!p.pessoa_id && remover(i)}
           </fieldset>
         );
@@ -354,6 +373,13 @@ export function InscricaoForm({
       {balcao
         ? <Acao type="button" onClick={() => setParts((ps) => [...ps, vazio()])} icone="mais" rotulo="Adicionar participante" tom="suave" />
         : <button type="button" className="toque" onClick={() => setParts((ps) => [...ps, vazio()])}><span className="ladrilho"><Icone nome="pessoaMais" cheio /></span><span className="toque-meio"><strong>Mais alguém</strong></span><span className="redondo claro"><Icone nome="mais" /></span></button>}
+
+      {prontos.length > 0 && (
+        <details className="bloco group !py-0">
+          <summary className="flex min-h-[70px] items-center justify-between font-semibold">Conferir dados<Icone nome="seta" className="icone transition-transform group-open:rotate-180" /></summary>
+          <div className="flex flex-col gap-6 pb-5">{prontos.map((i) => <div key={lista[i].pessoa_id} className="flex flex-col gap-3">{prontos.length > 1 && <strong>{lista[i].nome.split(" ")[0]}</strong>}{ficha(lista[i], i)}</div>)}</div>
+        </details>
+      )}
 
       {(balcao || parts.length > 0) && <section className={balcao ? bloco : "bloco-app"}>
         <h2 className={balcao ? "text-lg font-semibold" : ""}>Pagamento</h2>
@@ -373,9 +399,9 @@ export function InscricaoForm({
       {balcao ? (
         <Acao type="submit" disabled={enviando} icone={recebeNaHora ? "receber" : "confirmar"} rotulo={recebeNaHora ? "Registrar venda paga" : "Confirmar inscrição"} className="acao-grande">{brl(total)}</Acao>
       ) : parts.length > 0 && (
-        <div className="preto !flex-row !items-center !p-3.5 !pl-6">
-          <div><strong className="block text-[25px] leading-tight tracking-[-0.04em]">{total ? brl(total).replace(/,00$/, "") : "Grátis"}</strong>{forma === "CREDIT_CARD" && parcelas > 1 && <small>{parcelas}x de {brl(Math.ceil(total / parcelas))}</small>}</div>
-          <button type="submit" disabled={enviando} className="pilula !flex-none !gap-4"><span>{total ? "Pagar" : "Confirmar"}</span><span><Icone nome="ir" /></span></button>
+        <div className="preto preto-fixo !flex-row !items-center !p-3.5 !pl-6">
+          <div><strong className="block text-[25px] leading-tight tracking-[-0.04em]">{total ? brl(total).replace(/,00$/, "") : "Grátis"}</strong>{total > 0 && (forma === "CREDIT_CARD" && parcelas > 1 ? <small>{parcelas}x de {brl(Math.ceil(total / parcelas))}</small> : formas.includes("CREDIT_CARD") && opcoes.maxParcelas > 1 && <small>ou {opcoes.maxParcelas}x de {brl(Math.ceil(total / opcoes.maxParcelas))}</small>)}</div>
+          <button type="submit" disabled={enviando} className="pilula pilula-simples !min-h-[46px] !flex-none !gap-2 !px-[18px]"><span>{total ? "Pagar" : "Confirmar"}</span><Icone nome="ir" /></button>
         </div>
       )}
     </form>

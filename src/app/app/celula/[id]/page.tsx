@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Acao } from "@/components/acao";
 import { AcaoSegura } from "@/components/acao-segura";
-import { Dia } from "@/components/app/capa";
+import { Atalhos, Dia } from "@/components/app/capa";
 import { CapaCelula } from "@/components/app/celula";
 import { Avatar, Avatares } from "@/components/avatar";
 import { Icone } from "@/components/icone";
@@ -64,8 +64,6 @@ async function CelulaDoLider({ id, enviado }: { id: string; enviado: boolean }) 
   return (
     <>
       <Cabecalho titulo="Minha célula">
-        <Acao href="/app/celula/acompanhamentos" icone="telefone" rotulo="Pessoas pra ligar" tom="faixa" />
-        <Acao href="/app/celula/discipulado" icone="lideres" rotulo="Meus discípulos" tom="faixa" />
         {estruturas.length > 0 && <Acao href="/app/celula/rede" icone="redes" rotulo="Minha rede" tom="faixa" />}
       </Cabecalho>
       {enviado && !devendo.length && <p role="status" className="toque preta"><span className="ladrilho"><Icone nome="salvar" /></span><span className="toque-meio"><strong>Relatório enviado</strong></span></p>}
@@ -87,7 +85,7 @@ async function CelulaDoLider({ id, enviado }: { id: string; enviado: boolean }) 
       )}
       {proximo?.estudo_id && (
         <Link href={`/app/estudos/${proximo.estudo_id}`} className="toque">
-          <span className="ladrilho"><Icone nome="estudos" cheio /></span>
+          <span className="ladrilho"><Icone nome="escola" cheio /></span>
           <div><strong>{(proximo.estudos as unknown as { titulo: string } | null)?.titulo}</strong><small>Estudo da semana</small></div>
           <span className="redondo claro"><Icone nome="ir" /></span>
         </Link>
@@ -114,6 +112,10 @@ async function CelulaDoLider({ id, enviado }: { id: string; enviado: boolean }) 
         </Link>
       )}
 
+      <Atalhos itens={[
+        { href: "/app/celula/acompanhamentos", nome: "Pessoas pra ligar", icone: "telefone" },
+        { href: "/app/celula/discipulado", nome: "Meus discípulos", icone: "lideres" },
+      ]} />
       {passados.length > 0 && (
         <section className="bloco-app">
           <h2>Últimos encontros</h2>

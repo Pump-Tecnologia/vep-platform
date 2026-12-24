@@ -7,14 +7,18 @@ import { Vazio } from "@/components/ui";
 import type { Compra } from "@/lib/evento-compras";
 import { linkWhats } from "@/lib/format";
 
-export function Quem({ pessoas }: { pessoas: Compra[] }) {
+export function Quem({ evento, pessoas }: { evento: string; pessoas: Compra[] }) {
   const comprou = pessoas.filter((p) => p.situacao === "comprou");
   const falta = pessoas.filter((p) => p.situacao !== "comprou");
-  const [aba, setAba] = useState<"comprou" | "falta">("comprou");
+  const [aba, setAba] = useState<"comprou" | "falta">(falta.length ? "falta" : "comprou");
   const lista = aba === "comprou" ? comprou : falta;
   const variasCelulas = new Set(pessoas.map((p) => p.celula_id)).size > 1;
   return (
     <>
+      <div className="toque agora !pl-5">
+        <div><strong className="!text-xl">{evento}</strong>{!variasCelulas && pessoas[0]?.celula && <small>{pessoas[0].celula}</small>}</div>
+        <b className="pr-2 text-[34px] font-semibold tracking-[-0.045em]">{comprou.length}<span className="opacity-65"> de {pessoas.length}</span></b>
+      </div>
       <div className="abas-app">
         <button type="button" aria-pressed={aba === "comprou"} onClick={() => setAba("comprou")}>Comprou {comprou.length}</button>
         <button type="button" aria-pressed={aba === "falta"} onClick={() => setAba("falta")}>Falta {falta.length}</button>

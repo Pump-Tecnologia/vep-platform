@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Acao } from "@/components/acao";
 import { Folha } from "@/components/app/folha";
 import { Avatar } from "@/components/avatar";
-import { Icone } from "@/components/icone";
+import { Icone, type NomeIcone } from "@/components/icone";
 import { useFormulario } from "@/components/usar-formulario";
 import { diaDe, horaDe, numeroDoDia, semanaCurta } from "@/lib/app/datas";
+import type { Bilhete } from "@/lib/app/bilhetes";
 import type { Informacao, ItemPrograma } from "@/lib/app/eventos";
 import { definirModoEvento, type Resultado } from "@/modulos/app/acoes";
 
@@ -38,8 +40,6 @@ export function Partes({ partes, children }: { partes: Parte[]; children: ReactN
   );
 }
 
-interface Bilhete { id: string; nome: string; sobre: string; qr: string; entrou: boolean }
-
 /** Ingresso de cada pessoa. Família passa pro lado; o toque abre o QR. */
 export function Ingressos({ lista }: { lista: Bilhete[] }) {
   const [i, setI] = useState(0);
@@ -50,12 +50,14 @@ export function Ingressos({ lista }: { lista: Bilhete[] }) {
       <div ref={trilho} className="ingressos" onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {lista.map((b) => (
           <div key={b.id}>
-            <Folha rotulo={`Ingresso de ${b.nome}`} classe="cartao-ingresso" botao={<><Avatar nome={b.nome} /><span><strong>{b.nome}</strong><small>{b.sobre}</small></span><span className="redondo"><Icone nome={b.entrou ? "salvar" : "camera"} cheio={!b.entrou} /></span></>}>
+            {b.pagar ? (
+              <Link href={b.pagar} className="cartao-ingresso"><Avatar nome={b.nome} /><span><strong>{b.nome}</strong><small>{b.sobre}</small></span><span className="redondo"><Icone nome="ir" /></span></Link>
+            ) : <Folha rotulo={`Ingresso de ${b.nome}`} classe="cartao-ingresso" botao={<><Avatar nome={b.nome} /><span><strong>{b.nome}</strong><small>{b.sobre}</small></span><span className="redondo"><Icone nome={b.entrou ? "salvar" : "camera"} cheio={!b.entrou} /></span></>}>
               <article className="ingresso">
                 <div className="qr" role="img" aria-label={`QR code de ${b.nome}`} dangerouslySetInnerHTML={{ __html: b.qr }} />
                 <div className="quem"><strong>{b.nome}</strong><small>{b.sobre}</small></div>
               </article>
-            </Folha>
+            </Folha>}
           </div>
         ))}
       </div>
@@ -117,6 +119,13 @@ export function Programa({ itens, agora: inicial, curto }: { itens: ItemPrograma
 
 const escutar = (f: () => void) => { window.addEventListener("app:levar", f); return () => window.removeEventListener("app:levar", f); };
 
+/** Desenho do item pelo nome que a equipe escreveu. */
+const MALA: [RegExp, NomeIcone][] = [
+  [/barraca/i, "barraca"], [/documento|identidade|\brg\b/i, "documento"], [/b[íi]blia|caderno|livro/i, "escola"], [/colch|cama|len[çc]ol|travesseiro|cobertor|dormir/i, "quartos"], [/lanterna/i, "lanterna"],
+  [/toalha/i, "toalha"], [/roupa|camis|casaco|agasalho/i, "roupa"], [/[áa]gua|garrafa/i, "agua"], [/rem[ée]dio|medica/i, "remedio"], [/protetor|repelente|solar/i, "sol"],
+];
+const iconeDaMala = (titulo: string) => MALA.find(([r]) => r.test(titulo))?.[1] ?? "mochila";
+
 /** Mala: o que já separou fica marcado no aparelho. */
 export function ListaLevar({ evento, itens }: { evento: string; itens: Informacao[] }) {
   const chave = `app:levar:${evento}`;
@@ -133,6 +142,7 @@ export function ListaLevar({ evento, itens }: { evento: string; itens: Informaca
       <section className="bloco levar">
         {itens.map((i) => (
           <label key={i.id}>
+            <span className="ladrilho"><Icone nome={iconeDaMala(i.titulo)} cheio /></span>
             <span>{i.titulo}{i.texto && <small>{i.texto}</small>}</span>
             <input type="checkbox" checked={feitos.includes(i.id)} onChange={() => marcar(i.id)} />
           </label>

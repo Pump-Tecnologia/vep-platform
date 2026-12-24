@@ -1,3 +1,4 @@
+import { diaDe, diaEMes, semanaCheia } from "@/lib/app/datas";
 import { notFound, redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
@@ -28,7 +29,7 @@ export async function Relatorio({ encontro, ambiente }: { encontro: string; ambi
   if (!escopo && ambiente === "app" && (await escopoNaCelula(u, e.celula_id, "painel"))) redirect(`/painel/celulas/relatorio/${e.id}`);
   if (!escopo) notFound();
   const celula = e.celulas as unknown as { nome: string; versao: number | null; fuso: string; estrutura_id: string | null };
-  const quem = quando(e.inicio, celula.fuso);
+  const quem = ambiente === "app" ? `${semanaCheia(diaDe(e.inicio, celula.fuso))}, ${diaEMes(diaDe(e.inicio, celula.fuso))}` : quando(e.inicio, celula.fuso);
   const topo = { titulo: celula.nome, sobre: quem };
 
   if (e.status === "realizado") {

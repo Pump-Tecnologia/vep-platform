@@ -44,10 +44,14 @@ async function MinhaCelula() {
     celebracoes(c.id),
   ]);
   const vao = ((proximo?.encontro_confirmacoes ?? []) as unknown as { pessoa_id: string; vai: boolean; pessoas: { nome: string } }[]).filter((x) => x.vai);
+  const lider = ((lideres ?? []) as unknown as { pessoas: { nome: string; telefone: string | null } }[]).map((l) => l.pessoas).find((p) => p.telefone);
   const onde = proximo?.local ?? [c.bairro, c.cidade].filter(Boolean).join(", ");
   return (
     <>
-      <Cabecalho titulo="Minha célula">{estruturas.length > 0 && <Acao href="/app/celula/rede" icone="redes" rotulo="Minha rede" tom="faixa" />}</Cabecalho>
+      <Cabecalho titulo="Minha célula">
+        {estruturas.length > 0 && <Acao href="/app/celula/rede" icone="redes" rotulo="Minha rede" tom="faixa" />}
+        {lider && <a href={linkWhats(lider.telefone!)} target="_blank" rel="noreferrer" aria-label={`Falar com ${lider.nome}, líder da célula`} data-dica="Falar com o líder" className="acao acao-faixa"><Icone nome="conversa" /></a>}
+      </Cabecalho>
       <CapaCelula celula={c} rede={rede} sobre={onde}>
         {vao.length > 0 && <Avatares nomes={vao.map((v) => v.pessoas.nome)} max={5} />}
         <strong className="capa-grande-letra">{proximo ? `${semanaCheia(diaDe(proximo.inicio, c.fuso))}, ${horaDe(proximo.inicio, c.fuso)}` : `${DIAS_SEMANA[c.dia_semana]}, ${c.horario.slice(0, 5)}`}</strong>
@@ -58,7 +62,7 @@ async function MinhaCelula() {
       </CapaCelula>
       {proximo?.estudo_id && (
         <Link href={`/app/estudos/${proximo.estudo_id}`} className="toque">
-          <span className="ladrilho"><Icone nome="estudos" cheio /></span>
+          <span className="ladrilho"><Icone nome="escola" cheio /></span>
           <div><strong>{(proximo.estudos as unknown as { titulo: string } | null)?.titulo}</strong><small>Estudo da semana</small></div>
           <span className="redondo claro"><Icone nome="ir" /></span>
         </Link>
@@ -66,14 +70,7 @@ async function MinhaCelula() {
       {festa.filter((f) => f.tipo === "aniversario").map((f) => (
         <div key={f.pessoa_id} className="toque"><Avatar nome={f.nome} /><div><strong>{f.nome}</strong><small>Aniversário, {semanaCheia(f.data).toLowerCase()}</small></div><span className="redondo claro"><Icone nome="bolo" cheio /></span></div>
       ))}
-      {((lideres ?? []) as unknown as { pessoas: { nome: string; telefone: string | null } }[]).map(({ pessoas: x }) => (
-        <div key={x.nome} className="toque">
-          <Avatar nome={x.nome} />
-          <div><strong>{x.nome}</strong><small>Líder</small></div>
-          {x.telefone && <a href={linkWhats(x.telefone)} target="_blank" rel="noreferrer" aria-label={`Chamar ${x.nome} no WhatsApp`} className="redondo"><Icone nome="whatsapp" cheio /></a>}
-        </div>
-      ))}
-      <Link href="/app/cuidado" className="toque"><span className="ladrilho"><Icone nome="oracao" cheio /></span><div><strong>Pedir oração</strong></div><span className="redondo claro"><Icone nome="mais" /></span></Link>
+      <Link href="/app/cuidado" className="toque"><span className="ladrilho"><Icone nome="oracao" cheio /></span><div><strong>Pedir oração</strong></div><span className="redondo"><Icone nome="mais" /></span></Link>
     </>
   );
 }

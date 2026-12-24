@@ -22,7 +22,7 @@ async function QuemVai({ id }: { id: string }) {
   return (
     <Tela area="evento" cor={e!.cor}>
       <Cabecalho titulo="Quem vai" voltar={`/app/eventos/${id}`} />
-      <Quem pessoas={gente.pessoas} />
+      <Quem evento={e!.nome} pessoas={gente.pessoas} />
     </Tela>
   );
 }

@@ -22,7 +22,7 @@ begin
     insert into eventos (id, igreja_id, slug, nome, descricao, local, inicio, fim, status, max_parcelas, idade_maioridade,
                          exige_autorizacao_menor, tem_onibus, tem_hospedagem, cor, icone, alcance)
     values (v_fire, v_igreja, 'fire-2027', 'Fire 2027', '[DADOS FICTÍCIOS] Congresso anual que reúne todas as igrejas.', 'Local a definir',
-            '2027-07-22 19:00-03', '2027-07-25 21:00-03', 'rascunho', 6, 18, true, true, false, '#f23100', 'fogo', 'organizacao');
+            '2027-07-22 19:00-03', '2027-07-25 21:00-03', 'rascunho', 6, 18, true, true, false, '#ff3307', 'fogo', 'organizacao');
     insert into tipos_ingresso (id, evento_id, nome, idade_min, idade_max, ordem) values
       ('f1c7e7e7-0002-4000-8000-000000000001', v_fire, 'Congressista', 12, null, 0),
       ('f1c7e7e7-0002-4000-8000-000000000002', v_fire, 'Fire Kids', 4, 11, 1);
@@ -49,7 +49,7 @@ begin
     insert into eventos (id, igreja_id, slug, nome, descricao, local, inicio, fim, status, max_parcelas, idade_maioridade,
                          exige_autorizacao_menor, tem_onibus, tem_hospedagem, cor, icone, alcance)
     values (v_conf, v_igreja, 'conferencia-profetica-2027', 'Conferência Profética 2027', '[DADOS FICTÍCIOS] Retiro da Conferência Profética.', 'Local a definir',
-            '2027-09-24 18:00-03', '2027-09-26 16:00-03', 'rascunho', 6, 18, true, true, true, '#007f8f', 'pomba', 'igreja');
+            '2027-09-24 18:00-03', '2027-09-26 16:00-03', 'rascunho', 6, 18, true, true, true, '#00a58e', 'pomba', 'igreja');
     insert into tipos_ingresso (id, evento_id, nome, idade_min, idade_max, ordem) values
       ('f1c7e7e7-0002-4000-8000-000000000003', v_conf, 'Participante', 12, null, 0);
     insert into lotes (id, evento_id, nome, ordem, inicio, fim, vagas) values
