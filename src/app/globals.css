@@ -35,7 +35,7 @@
 
 /* Peças de todo lugar. O painel ajusta tamanho e canto em painel.css. */
 @layer components {
-  .superficie { background: var(--superficie); --campo: #f4f2ec; }
+  .superficie { background: var(--superficie); --campo: #fff; --cor-leve: #fff; }
 
   .campo, .campo-livre {
     min-width: 0; border-radius: var(--canto); background: var(--campo); color: var(--tinta); padding: 12px 16px; font-size: 16px; line-height: 1.4;
@@ -55,9 +55,9 @@
     &:active { transform: scale(0.95); }
     &:disabled { opacity: 0.4; cursor: default; }
   }
-  .acao-cheio { background: var(--cor); color: var(--sobre); &:hover:not(:disabled) { background: #35332a; } }
-  .acao-suave, .acao-faixa { background: #fff; color: var(--tinta); &:hover:not(:disabled) { background: #e6e2d8; } }
-  :where(.superficie, .toque, .recado, .folha, .abre[open]) .acao-suave { background: #f1efe9; &:hover:not(:disabled) { background: #e6e2d8; } }
+  .acao-cheio { background: var(--cor); color: var(--sobre); &:hover:not(:disabled) { background: #2b2b2f; } }
+  .acao-suave, .acao-faixa { background: #f3f3f5; color: var(--tinta); &:hover:not(:disabled) { background: #e6e6ea; } }
+  :where(.superficie, .toque, .recado, .folha, .abre[open]) .acao-suave { background: #fff; &:hover:not(:disabled) { background: #e6e6ea; } }
   .acao-perigo { color: var(--erro); &:hover:not(:disabled) { background: var(--erro-leve); } }
   .acao-armada.acao-armada.acao-armada { background: var(--erro); color: #fff; }
   details > .acao { width: max-content; }
@@ -74,10 +74,10 @@
 
   .icone { width: 1.25rem; height: 1.25rem; }
 
-  .dica { position: fixed; z-index: 80; pointer-events: none; border-radius: 10px; background: #16150f; color: #fff; padding: 6px 11px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .dica { position: fixed; z-index: 80; pointer-events: none; border-radius: 10px; background: #0b0b0c; color: #fff; padding: 6px 11px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 
   /* formulário que abre no lugar: fechado é só o ícone */
-  .abre[open] { border-radius: var(--canto-grande); background: var(--superficie); --campo: #f4f2ec; padding: 20px; }
+  .abre[open] { border-radius: var(--canto-grande); background: var(--superficie); --campo: #fff; --cor-leve: #fff; padding: 20px; }
 
   /* ---- tela: título em cima, conteúdo embaixo ---- */
   .espaco { display: flex; flex-direction: column; flex: 1; gap: 24px; min-width: 0; min-height: 100dvh; padding-bottom: 120px; background: var(--fundo); }
@@ -103,7 +103,7 @@
     td { padding: 11px 14px; }
     td:first-child { border-radius: var(--canto) 0 0 var(--canto); }
     td:last-child { border-radius: 0 var(--canto) var(--canto) 0; }
-    tbody tr:hover td { background: var(--fundo); }
+    tbody tr:hover td { background: #fff; }
   }
 
   .selo { display: inline-block; border-radius: 99px; padding: 3px 10px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
@@ -114,12 +114,12 @@
 
   .carregando { display: flex; flex-direction: column; gap: 10px; i { height: 62px; border-radius: var(--canto-grande); background: var(--cor-leve); animation: respira 1.4s ease-in-out infinite; } i:nth-child(2) { animation-delay: 0.12s; } i:nth-child(3) { animation-delay: 0.24s; } }
 
-  .ladrilho { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 99px; background: #f1efe9; color: var(--tinta); svg { width: 20px; height: 20px; } }
+  .ladrilho { display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 99px; background: #fff; color: var(--tinta); svg { width: 20px; height: 20px; } }
   [data-espaco="evento"] > .ladrilho { background: var(--destaque); color: #fff; }
 
   .linhas { display: flex; flex-direction: column; > li { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 8px 0; } }
 
-  .avatar { display: inline-grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 99px; background: var(--tom, #e2dccf); color: #3d392e; font-size: 15px; font-weight: 500; }
+  .avatar { display: inline-grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; border-radius: 99px; background: #dededf; color: var(--tinta); font-size: 15px; font-weight: 500; }
   .avatar-grande { width: 64px; height: 64px; font-size: 21px; }
   .avatares { display: inline-flex; .avatar { box-shadow: 0 0 0 2px var(--superficie); } .avatar + .avatar { margin-left: -8px; } }
   .papel { display: inline-grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 99px; background: var(--cor-leve); color: var(--tinta); svg { width: 16px; height: 16px; } }

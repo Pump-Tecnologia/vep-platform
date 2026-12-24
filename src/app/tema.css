@@ -1,30 +1,30 @@
 /*
- * TEMA do app e das páginas públicas: fundo creme, cartão branco, preto pra ação.
- * A cor forte é sempre a do evento (--destaque), que muda sozinha com ele. Nenhuma tela usa cor direta.
+ * TEMA do app e das páginas públicas: fundo branco, bloco cinza neutro, preto pra ação.
+ * Cor forte só em quem tem identidade: evento, rede (e a célula dela) e escola (--destaque). Ministério é neutro. Nenhuma tela usa cor direta.
  * O painel troca estes valores em painel/painel.css. A fonte é carregada em layout.tsx.
  */
 :root, [data-espaco] {
-  --cor: #16150f;                    /* ação e escolha */
+  --cor: #0b0b0c;                    /* ação e escolha */
   --sobre: #ffffff;                  /* texto em cima da cor */
-  --cor-funda: #16150f;
-  --cor-leve: #ece9e1;
-  --fundo: #f1efe9;
-  --superficie: #ffffff;
-  --tinta: #16150f;
-  --suave: #6b685e;
-  --apagado: #a6a192;                /* só letra grande que não está escolhida */
-  --campo: #ffffff;                  /* dentro de .superficie fica creme */
-  --destaque: #16150f;
+  --cor-funda: #0b0b0c;
+  --cor-leve: #f3f3f5;
+  --fundo: #ffffff;
+  --superficie: #f3f3f5;
+  --tinta: #0b0b0c;
+  --suave: #68686f;
+  --apagado: #a9a9b0;                /* só letra grande que não está escolhida */
+  --campo: #f3f3f5;                  /* dentro de bloco fica branco */
+  --destaque: #0b0b0c;
 
-  --ok: #1d6b3f;       --ok-leve: #dff1e5;
-  --atencao: #7d4a06;  --atencao-leve: #fae7c4;
-  --erro: #b5301a;     --erro-leve: #fbe2dd;
+  --ok: #00702f;       --ok-leve: #d2f8df;
+  --atencao: #7a4300;  --atencao-leve: #ffe7b0;
+  --erro: #c8001a;     --erro-leve: #ffe0e2;
 
   --canto: 16px;
   --canto-grande: 28px;
-  --margem: clamp(1.125rem, 4vw, 2rem);
+  --margem: clamp(0.75rem, 3.4vw, 2rem);
 }
-[data-espaco="evento"] { --destaque: var(--cor-evento, #b0440b); }
+[data-espaco="evento"] { --destaque: var(--cor-evento, #f23100); }
 [data-espaco] { color: var(--tinta); }
 
 /* Escala de texto: as classes text-* das telas seguem daqui. */

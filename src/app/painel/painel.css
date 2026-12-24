@@ -12,7 +12,7 @@
     --destaque: #141414;
     --canto: 10px; --canto-grande: 18px; --margem: 20px;
   }
-  .painel [data-espaco="evento"] { --destaque: var(--cor-evento, #b0440b); }
+  .painel [data-espaco="evento"] { --destaque: var(--cor-evento, #f23100); }
   .painel {
     /* A escala de texto do painel inteiro. As classes text-* das telas seguem daqui. */
     --text-xs: 11.5px; --text-sm: 12px; --text-base: 13px; --text-lg: 14px; --text-xl: 14px; --text-2xl: 18px; --text-3xl: 24px; --text-4xl: 30px;

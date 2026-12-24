@@ -19,7 +19,7 @@ const ICONES = {
   mais_opcoes: "dots-nine", mural: "megaphone-simple", cuidado: "heart", oracao: "hands-praying", batismo: "drop", visita: "house-line", servir: "hand-heart", contribuir: "hand-coins", familia: "users-four",
   relogio: "clock", semsinal: "wifi-slash", assistir: "youtube-logo", instagram: "instagram-logo", livro: "book", acessorio: "coffee", sacola: "bag", crianca: "baby", conferir: "user-check",
   central: "gauge", programacao: "clock", comunicados: "megaphone", logistica: "bus", refeicao: "fork-knife", tarefas: "list-checks", equipe: "users-four", arquivo: "paperclip", imprimir: "printer",
-  subir: "arrow-up-right", repetir: "repeat", lider: "crown-simple", auxiliar: "star-half", caixaVazia: "square", caixaFeita: "check-square", informacoes: "info", equipeSo: "lock-simple", mochila: "backpack", regra: "scroll", conversa: "chat-circle",
+  subir: "arrow-up-right", repetir: "repeat", lider: "crown-simple", auxiliar: "star-half", caixaVazia: "square", caixaFeita: "check-square", informacoes: "info", equipeSo: "lock-simple", mochila: "backpack", regra: "scroll", conversa: "chat-circle", barraca: "tent", agora: "broadcast", violao: "guitar", ramo: "git-branch", bolo: "cake", prova: "exam", roupa: "t-shirt", pessoaMais: "user-plus", mapa: "map-trifold",
   // desenhos dos eventos (src/lib/evento-visual.ts)
   fogo: "flame", pomba: "bird", montanha: "mountains", microfone: "microphone-stage", coracao: "heart", flor: "flower-lotus", criancas: "balloon", cruz: "cross", estrela: "star",
 };
