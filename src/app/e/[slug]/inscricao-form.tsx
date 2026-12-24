@@ -355,7 +355,7 @@ export function InscricaoForm({
         ? <Acao type="button" onClick={() => setParts((ps) => [...ps, vazio()])} icone="mais" rotulo="Adicionar participante" tom="suave" />
         : <button type="button" className="toque" onClick={() => setParts((ps) => [...ps, vazio()])}><span className="ladrilho"><Icone nome="pessoaMais" cheio /></span><span className="toque-meio"><strong>Mais alguém</strong></span><span className="redondo claro"><Icone nome="mais" /></span></button>}
 
-      <section className={balcao ? bloco : "bloco-app"}>
+      {(balcao || parts.length > 0) && <section className={balcao ? bloco : "bloco-app"}>
         <h2 className={balcao ? "text-lg font-semibold" : ""}>Pagamento</h2>
         <div className="grid grid-cols-3 gap-2">
           {formas.map((v) => <button key={v} type="button" onClick={() => setForma(v)} aria-pressed={forma === v} className={balcao ? "escolha" : "escolha !rounded-full !bg-superficie !py-3.5 !font-semibold aria-pressed:!bg-cor"}>{ROTULO[v]}</button>)}
@@ -366,13 +366,13 @@ export function InscricaoForm({
           </select>
         )}
         {balcao && <p className="flex justify-between text-lg"><span>Total</span><strong>{brl(total)}</strong></p>}
-      </section>
+      </section>}
 
       {erro && <p role="alert" className="rounded-[22px] bg-erro-leve px-5 py-4 text-erro">{erro}</p>}
 
       {balcao ? (
         <Acao type="submit" disabled={enviando} icone={recebeNaHora ? "receber" : "confirmar"} rotulo={recebeNaHora ? "Registrar venda paga" : "Confirmar inscrição"} className="acao-grande">{brl(total)}</Acao>
-      ) : (
+      ) : parts.length > 0 && (
         <div className="preto !flex-row !items-center !p-3.5 !pl-6">
           <div><strong className="block text-[25px] leading-tight tracking-[-0.04em]">{total ? brl(total).replace(/,00$/, "") : "Grátis"}</strong>{forma === "CREDIT_CARD" && parcelas > 1 && <small>{parcelas}x de {brl(Math.ceil(total / parcelas))}</small>}</div>
           <button type="submit" disabled={enviando} className="pilula !flex-none !gap-4"><span>{total ? "Pagar" : "Confirmar"}</span><span><Icone nome="ir" /></span></button>

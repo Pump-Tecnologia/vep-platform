@@ -91,7 +91,7 @@
   /* responder em cima do preto: o sim é branco */
   .responder { display: flex; gap: 8px; flex-shrink: 0; }
   .preto .responder .redondo { background: #fff; color: #0b0b0c; &.claro { background: #2b2b2f; color: #fff; } }
-  .responder-largo { form { flex: 1; display: flex; } .pilula > svg:last-child:last-child { width: 24px; height: 24px; margin-right: 12px; background: none; color: inherit; } .pilula:disabled { opacity: 1; } flex-direction: row-reverse; .redondo { width: 54px; height: 54px; } }
+  .responder-largo { form { flex: 1; display: flex; } .pilula > svg:last-child:last-child { width: 24px; height: 24px; margin-right: 12px; background: none; color: inherit; } .pilula:disabled { opacity: 1; } .apagada { background: #2b2b2f; color: #fff; } flex-direction: row-reverse; .redondo { width: 54px; height: 54px; } }
   .preto .folha { --suave: #68686f; --superficie: #f3f3f5; h2 { font-size: 20px; } .redondo { background: #0b0b0c; } }
   .preto .dia small { color: inherit; }
   .preto .avatar { background: #2b2b2f; color: #fff; }

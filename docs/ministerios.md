@@ -41,14 +41,14 @@ Cron: `GET /api/cron/ministerios` com `Authorization: Bearer CRON_SECRET` a cada
 - `/app/compromissos/[id]` (quem serve) e `/painel/ministerios/[id]/compromissos/[id]` (liderança): escala, trocas, repertório, presença do ensaio
 
 ## Culto único e Louvor completo (24/12)
-Banco e regras prontos (migração `20261229000101`). As telas ainda não usam: esperam o visual novo. Leitura em `src/lib/ministerios/culto.ts`, escrita em `src/modulos/ministerios/acoes-culto.ts`.
+Banco e regras prontos (migração `20261229000101`). No app, `src/app/app/compromissos` mostra função, resposta, roupa, ensaio, repertório e ordem do culto. No painel ainda falta a tela da ordem do culto e da cifra. Leitura em `src/lib/ministerios/culto.ts`, escrita em `src/modulos/ministerios/acoes-culto.ts`.
 - **`cultos`**: um por igreja e horário. Todo compromisso de culto ou evento entra nele sozinho (`ligar_ao_culto`), mesmo que a equipe chegue antes. `remarcar_culto()` muda ou cancela pra todos e avisa os escalados. A agenda fixa não recria o que foi remarcado (`previsto_para`). Cancelar só o compromisso tira só aquele ministério.
 - **Quem mexe**: horário e cancelamento, `ministerios.editar`. Paleta, roupa e ordem, também a liderança de quem serve no culto. Nota, a liderança da própria equipe.
 - **Ordem do culto**: `culto_itens` guarda a duração; a hora sai da soma, na view `culto_ordem`. `copiar_ordem_culto()` começa a partir de outro culto.
-- **Recusa com motivo**: usar `responderConvocacao`, que exige. A antiga `responderEscala` fica até a tela trocar. O motivo vai no aviso do líder, e `substitutos_escala()` diz quem pode assumir.
+- **Recusa com motivo**: `responderConvocacao` exige. O motivo vai no aviso do líder, e `substitutos_escala()` diz quem pode assumir.
 - **Mês**: `agendaDoMes(ministerios, "2027-01")`.
 - **Cifra**: `musicas.cifra` é texto com os acordes em cima da letra, no `tom_original`. `transporCifra` e `tomComCapotraste` (`src/lib/ministerios/cifra.ts`) rodam na tela. Cifra e letra têm direito autoral: conferir a licença da igreja antes de cadastrar.
-- **Anexos** em `musica_anexos`, por link. Envio de arquivo entra junto com a tela.
+- **Anexos** em `musica_anexos`, por link. Envio de arquivo ainda não existe.
 - **Histórico**: view `musicas_uso` (última vez, semanas sem tocar, vezes no ano).
 - **Ensaio**: `ensaio_respostas`, separado da escala. Pede confirmação 2 dias antes; quem disse que não vai não recebe o lembrete e a liderança fica sabendo.
 

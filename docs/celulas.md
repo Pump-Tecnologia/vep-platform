@@ -65,7 +65,8 @@ Banco e regras prontos (migração `20261228000101`). As telas ainda não usam: 
 - **Visita do supervisor**: `supervisao_visitas`, com plano de ação e prazo. O líder não lê.
 - **Termômetro**: view `celulas_termometro`, 4 sinais em 8 semanas (presença 70%, relatórios 75%, visitante em 30 dias, líder em treinamento). 3 ou 4 verde, 2 amarelo, 0 ou 1 vermelho, sem reunião fica sem cor.
 - **Comparativo**: `comparar_celulas(ids, 'rede' | 'regiao' | 'dia')`. O servidor passa só as células que a pessoa enxerga.
-- Falta na tela: pedir o motivo ao cancelar (o campo já existe e a ação já grava).
+- Cancelar encontro exige motivo, no app e no painel. O integrante marca "Eu vou" (`encontro_confirmacoes`) e o líder vê quem confirmou.
+- Célula nova não pede nome: o banco dá o da rede com o próximo número.
 
 ## Escola
 Escola, módulo, turma, provas e progressão: ver `docs/escola.md`.

@@ -6,8 +6,10 @@ PWA: a mesma aplicação, instalada pelo navegador. Gestão pesada fica no `/pai
 - **Barra**: Início, Agenda, Eventos, Célula, Mais (`src/components/app/barra.tsx`).
 - **Leituras**: `src/lib/app/`. `membro.ts` (igrejas, filhos), `eventos.ts` (ingressos, programação), `agenda.ts` (tudo que tem data), `equipe.ts` (liderança), `conta.ts` (login).
 - **Ações**: `src/modulos/app/acoes.ts` (da própria pessoa) e `src/modulos/equipe/acoes.ts` (de quem lidera).
-- **Visual**: fundo creme, bloco branco, preto pra ação e a cor forte só do evento (`--destaque`, vem do cadastro dele). Cores, cantos e tamanho de letra em `src/app/tema.css`, peças comuns em `globals.css`, peças do app em `src/app/app/app.css` (página pública que usa alguma importa o arquivo).
-- **Peças do app**: `.numerao` (o número que importa agora), `.pilula` (o que falta fazer, a primeira é `.preta`), `.agenda-item` (linha sem caixa), `.cartaz` e `.ingresso` (do branco pra cor do evento), `.dias` (o dia é o título), `.atalhos` (Mais e Liderança), `.toque` (linha de lista). Título de seção é letra grande e leve, nunca negrito.
+- **Visual**: fundo branco, bloco cinza neutro, preto pra ação. Cor viva e imagem só em quem tem identidade: evento, rede (e as células dela) e escola. Ministério é neutro, com ícone tirado do nome (`src/lib/ministerios/icone.ts`). Cores, cantos e tamanho de letra em `src/app/tema.css`, peças comuns em `globals.css`, peças do app em `src/app/app/app.css` (página pública que usa alguma importa o arquivo).
+- **Identidade**: `cor` e `capa_url` em `eventos`, `estruturas` (só a rede do topo) e `escolas`, editadas no painel com `CampoIdentidade` (`src/modulos/identidade`). A imagem é reduzida no navegador e vai pro bucket público `identidade`. As cores possíveis ficam em `CORES_EVENTO`. A arte do evento já traz o nome: a tela não repete.
+- **Peças do app**: `Capa` e `Capinha` (branco, imagem, cor), `Dia` (folha de calendário, o único jeito de mostrar data), `Atalhos` (sempre só ícone e nome), `Responder` (sim ou não, com motivo obrigatório no não), `Folha` (o que sobe de baixo), `.toque` (linha de lista), `.preto` (bloco principal neutro), `.ficha` (meia tela).
+- **Não entra**: linha ou borda separando, dias restantes, anel de progresso, vagas restantes, rótulo repetindo o valor ("Pagamento pago"), frase grande óbvia. No evento também não: equipe, número de quarto ou ônibus, distância e pregador.
 
 ## Regras
 - `src/lib/app/equipe.ts` decide o que cada um conduz. A lista da tela e a permissão da ação saem do mesmo lugar: mudou um, mudou o outro.
@@ -25,7 +27,7 @@ O app inteiro vira um evento por vez. Regra no banco (`modo_evento_de`), lida po
 - Mudança espera 3 min depois da última edição: corrigir duas vezes vira um aviso, desfazer não avisa.
 - `notificacoes.expira_em`: depois disso não vira push, só fica no sino.
 - O cron `/api/cron/notificacoes` precisa rodar a cada 5 min. A cada 15, o aviso pode sair em cima da hora.
-- As telas ainda não usam o modo: esperam o visual do app.
+- No app, o Início vira só o evento: ingresso, o que está acontecendo e os atalhos.
 
 ## Conta
 1. Senha pra quem já tem; código por e-mail pra primeira vez.

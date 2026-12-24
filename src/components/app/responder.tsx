@@ -20,7 +20,7 @@ export function Responder({ acao, id, resposta, largo }: { acao: (e: Resultado, 
       <form onSubmit={enviar}>
         <input type="hidden" name="id" value={id} /><input type="hidden" name="vai" value="1" />
         {largo
-          ? <button className="pilula" disabled={enviando || !!resposta}><span>{resposta ? "Confirmado" : "Confirmar"}</span><Icone nome="salvar" /></button>
+          ? <button className={`pilula ${resposta === false ? "apagada" : ""}`} disabled={enviando || !!resposta}><span>{resposta ? "Confirmado" : "Confirmar"}</span><Icone nome="salvar" /></button>
           : <button className={`redondo ${resposta === false ? "claro" : ""}`} aria-label="Confirmar" aria-pressed={!!resposta} disabled={enviando || !!resposta}><Icone nome="salvar" /></button>}
       </form>
       <dialog ref={folha} className="folha" onClick={(e) => e.target === e.currentTarget && folha.current?.close()}>

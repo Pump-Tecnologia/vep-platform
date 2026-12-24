@@ -20,7 +20,11 @@ export function EuVou({ encontroId, vai }: { encontroId: string; vai: boolean })
 /** Não vai ter encontro: pede o motivo antes. */
 export function CancelarEncontro({ encontroId, painel }: { encontroId: string; painel?: boolean }) {
   const folha = useRef<HTMLDialogElement>(null);
-  const [r, enviar, enviando] = useFormulario<Resultado | null>(cancelarEncontro);
+  const [r, enviar, enviando] = useFormulario<Resultado | null>(async (e, fd) => {
+    const saida = await cancelarEncontro(e, fd);
+    if (saida?.ok) folha.current?.close();
+    return saida;
+  }, true);
   if (painel)
     return (
       <details>
