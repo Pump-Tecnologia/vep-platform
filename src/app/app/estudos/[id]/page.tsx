@@ -1,7 +1,7 @@
 import { Carregando } from "@/components/ui";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { estudoVisivel } from "@/lib/celulas/minha";
 import { exigirLogin } from "@/lib/auth";
 import { Cabecalho } from "@/modulos/celulas/ui";
 
@@ -20,13 +20,7 @@ export default function EstudoPage({ params }: PageProps<"/app/estudos/[id]">) {
 async function Estudo({ params }: { params: PageProps<"/app/estudos/[id]">["params"] }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  await exigirLogin();
-  const { data: e } = await supabaseAdmin()
-    .from("estudos")
-    .select("titulo, texto, arquivo_url, semana")
-    .eq("id", id)
-    .eq("publicado", true)
-    .maybeSingle();
+  const e = await estudoVisivel(await exigirLogin(), id);
   if (!e) notFound();
   return (
     <>

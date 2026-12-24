@@ -39,6 +39,18 @@ Régua padrão (tabela `regua_pagamento`, por igreja): lembrete 2h depois do ped
 - Distribuição automática (`POST .../quartos/distribuir`, `aplicar: false` simula): família (mesmo pedido com sexos diferentes ou com menor) vai junta para quarto misto; o resto vai para quarto do mesmo sexo, quem veio no mesmo pedido fica junto, e as idades parecidas ficam próximas. Quem já tem quarto não muda.
 - Ajuste manual: `PATCH .../quartos/alocacoes`. Capacidade e sexo são garantidos no banco (trigger), mesmo com duas pessoas mexendo ao mesmo tempo.
 
+### Barraca ou quarto (migração `20270101000101`)
+
+- `eventos.alojamentos` diz o que o evento oferece (vale só com `tem_hospedagem`). Com as duas opções, a pessoa escolhe na inscrição (`participantes[].alojamento`).
+- `quartos.tipo` separa quarto de barraca. Quem escolheu um não é colocado no outro. Sem barraca cadastrada, a pessoa leva a dela e não aparece como "sem lugar" na distribuição.
+- Preço diferente por alojamento: criar um tipo de ingresso pra cada.
+
+## Antes da compra e quem comprou
+
+- `antesDeComprar(slug)` (`src/lib/app/eventos.ts`): lotes com preço, situação e vagas que restam, alojamento, cidades de saída, cronograma e infos. Não traz quantidade de ônibus nem de quartos.
+- `evento_informacoes.tipo = 'util'`: infos úteis, além de o que levar, regras, contatos e arquivos.
+- `quemComprou()` (`src/lib/evento-compras.ts`): comprou, falta pagar ou não comprou, sem valores. Líder vê a célula dele, supervisão as dela, `eventos.ver` a igreja. Pra própria pessoa, `eventosDoApp()` já traz os ingressos.
+
 ## Check-in
 
 - O servidor recusa (`bloqueado`) inscrição cancelada, pagamento pendente e menor sem autorização; o celular desfaz e mostra o motivo.

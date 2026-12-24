@@ -25,6 +25,8 @@ const participanteSchema = z.object({
   tipo_ingresso_id: z.guid(),
   onibus_id: z.guid().nullish(),
   restricoes_alimentares: z.string().trim().max(500).nullish(),
+  /** Obrigatório quando o evento oferece quarto e barraca. */
+  alojamento: z.enum(["quarto", "barraca"]).nullish(),
   camiseta: z.string().trim().max(10).nullish(),
   autorizacao: z
     .object({
@@ -186,9 +188,13 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
     if (p.onibus_id && !onibus?.some((o) => o.id === p.onibus_id)) {
       throw new InscricaoError("Ônibus inválido.");
     }
+    const opcoes: string[] = evento.tem_hospedagem ? evento.alojamentos : [];
+    if (p.alojamento && !opcoes.includes(p.alojamento)) throw new InscricaoError(`Este evento não tem ${p.alojamento}.`);
+    if (opcoes.length > 1 && !p.alojamento) throw new InscricaoError(`Escolha quarto ou barraca pra ${p.nome}.`);
+    const alojamento = p.alojamento ?? opcoes[0] ?? null;
     const preco = precos?.find((pr) => pr.tipo_ingresso_id === tipo.id);
     if (!preco) throw new InscricaoError(`Sem preço para "${tipo.nome}" no ${lote.nome}.`);
-    return { p, tipo, valor: preco.valor_centavos as number, menor };
+    return { p, tipo, valor: preco.valor_centavos as number, menor, alojamento };
   });
 
   // Capacidade dos ônibus
@@ -229,7 +235,7 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
   if (ePedido) throw ePedido;
 
   try {
-    for (const { p, tipo, valor } of itens) {
+    for (const { p, tipo, valor, alojamento } of itens) {
       // Comprador que também participa: completa nascimento/sexo no cadastro dele
       if (p.pessoa_id) await completarPessoa(db, p.pessoa_id, { cpf: p.cpf, data_nascimento: p.data_nascimento, sexo: p.sexo });
       const pessoaId = p.pessoa_id ?? await upsertPessoa(db, { nome: p.nome, cpf: p.cpf, data_nascimento: p.data_nascimento, sexo: p.sexo });
@@ -244,6 +250,7 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
           tipo_ingresso_id: tipo.id,
           valor_centavos: valor,
           onibus_id: p.onibus_id ?? null,
+          alojamento,
           restricoes_alimentares: p.restricoes_alimentares ?? null,
           camiseta: p.camiseta ?? null,
         })

@@ -7,10 +7,11 @@ import { useFormulario } from "@/components/usar-formulario";
 import { linkWhats } from "@/lib/format";
 import { apagarItem, salvarInformacao } from "./acoes";
 
-export type TipoInfo = "levar" | "regra" | "contato" | "arquivo";
+export type TipoInfo = "util" | "levar" | "regra" | "contato" | "arquivo";
 export interface Info { id: string; tipo: TipoInfo; titulo: string; texto: string | null; telefone: string | null; url: string | null; so_equipe: boolean }
 
 const TIPOS: Record<TipoInfo, { nome: string; novo: string; icone: NomeIcone }> = {
+  util: { nome: "Infos úteis", novo: "Nova info", icone: "informacoes" },
   levar: { nome: "O que levar", novo: "Novo item", icone: "mochila" },
   regra: { nome: "Regras", novo: "Nova regra", icone: "regra" },
   contato: { nome: "Contatos", novo: "Novo contato", icone: "telefone" },

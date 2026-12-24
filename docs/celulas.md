@@ -69,3 +69,9 @@ Banco e regras prontos (migração `20261228000101`). As telas ainda não usam: 
 
 ## Escola
 Escola, módulo, turma, provas e progressão: ver `docs/escola.md`.
+
+## Nome da célula e o que o integrante vê (migração `20270101000101`)
+- O nome é a rede mais a versão: Continuadores 1.0, 2.0. `criarCelula` sem nome já dá a próxima versão. A versão conta a rede inteira, com as supervisões, e a de célula encerrada não volta.
+- `celulas.versao` preenchida = o nome é do banco: trocar o nome da rede renomeia todas, e trocar a célula de rede dá a próxima versão de lá. Vazia = nome livre.
+- `numerarRede` põe uma rede antiga no padrão: quem já se chama "X 3.0" mantém o 3, as outras entram depois, da mais antiga pra mais nova.
+- `minhaCelula()` (`src/lib/celulas/minha.ts`) devolve só a célula e a rede da pessoa. `estudoVisivel()` barra estudo de outra rede. A busca pública `/encontrar-celula` continua aberta pra visitante.

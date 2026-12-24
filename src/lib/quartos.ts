@@ -10,10 +10,12 @@ import { OperacaoError } from "@/lib/pedidos/operacao";
  */
 
 type Sexo = "M" | "F";
+export type Alojamento = "quarto" | "barraca";
 
 export interface Quarto {
   id: string;
   nome: string;
+  tipo: Alojamento;
   capacidade: number;
   sexo: Sexo | null; // null = misto/família
   bloco: string | null;
@@ -31,26 +33,29 @@ export interface Hospede {
   status: "pendente" | "confirmada";
   tipo: string;
   quarto_id: string | null;
+  /** O que escolheu na inscrição. null = não escolheu. */
+  alojamento: Alojamento | null;
 }
 
 export async function ocupacaoDoEvento(eventoId: string) {
   const db = supabaseAdmin();
   const [{ data: evento }, { data: quartos }, hospedes] = await Promise.all([
     db.from("eventos").select("inicio").eq("id", eventoId).single(),
-    db.from("quartos").select("id, nome, capacidade, sexo, bloco, ordem, reservado_equipe, observacao").eq("evento_id", eventoId).order("ordem").order("nome"),
+    db.from("quartos").select("id, nome, tipo, capacidade, sexo, bloco, ordem, reservado_equipe, observacao").eq("evento_id", eventoId).order("ordem").order("nome"),
     (async () => {
       const linhas: {
         id: string;
         pedido_id: string;
         status: Hospede["status"];
         quarto_id: string | null;
+        alojamento: Alojamento | null;
         pessoas: { nome: string; sexo: Sexo | null; data_nascimento: string | null };
         tipos_ingresso: { nome: string };
       }[] = [];
       for (let de = 0; ; de += 1000) {
         const { data, error } = await db
           .from("inscricoes")
-          .select("id, pedido_id, status, quarto_id, pessoas(nome, sexo, data_nascimento), tipos_ingresso(nome)")
+          .select("id, pedido_id, status, quarto_id, alojamento, pessoas(nome, sexo, data_nascimento), tipos_ingresso(nome)")
           .eq("evento_id", eventoId)
           .neq("status", "cancelada")
           .order("created_at")
@@ -72,6 +77,7 @@ export async function ocupacaoDoEvento(eventoId: string) {
     status: h.status,
     tipo: h.tipos_ingresso.nome,
     quarto_id: h.quarto_id,
+    alojamento: h.alojamento,
   }));
   return {
     quartos: (quartos ?? []).map((q) => ({
@@ -91,6 +97,8 @@ export const quartosSchema = z.object({
       z.object({
         id: z.guid().optional(),
         nome: z.string().trim().min(1).max(60),
+        /** Sem o campo, fica como está. */
+        tipo: z.enum(["quarto", "barraca"]).optional(),
         capacidade: z.number().int().min(1).max(200),
         sexo: z.enum(["M", "F"]).nullable(),
         bloco: z.string().trim().max(60).nullish(),
@@ -125,6 +133,11 @@ export async function salvarQuartos(eventoId: string, input: z.infer<typeof quar
     }
   }
 
+  for (const q of input.quartos) {
+    const a = atuais.find((x) => x.id === q.id);
+    if (a && q.tipo && q.tipo !== a.tipo && a.ocupantes.length) throw new OperacaoError(`"${a.nome}" tem gente: esvazie antes de trocar entre quarto e barraca.`);
+  }
+
   const remover = atuais.filter((a) => !input.quartos.some((q) => q.id === a.id)).map((a) => a.id);
   if (remover.length) {
     const { error } = await db.from("quartos").delete().in("id", remover);
@@ -134,6 +147,7 @@ export async function salvarQuartos(eventoId: string, input: z.infer<typeof quar
     const linha = {
       evento_id: eventoId,
       nome: q.nome,
+      tipo: q.tipo,
       capacidade: q.capacidade,
       sexo: q.sexo,
       bloco: q.bloco ?? null,
@@ -169,12 +183,27 @@ interface Grupo {
  * - Demais pessoas vão para quarto do mesmo sexo; quem veio no mesmo pedido fica junto.
  * - Ordena por idade e enche quarto a quarto, então idades parecidas ficam juntas.
  * - Quarto "reservado equipe" e quem já tem quarto não mexem.
+ * - Quem escolheu barraca só vai pra barraca. Sem barraca cadastrada, leva a própria e não entra na conta.
  * - Sem sexo no cadastro ou sem vaga: fica na lista de não alocados com o motivo.
  */
 export function planejarDistribuicao(
   quartos: (Quarto & { ocupantes: Hospede[] })[],
   candidatos: Hospede[],
   maioridade: number,
+) {
+  const planos = (["quarto", "barraca"] as const).map((tipo) => {
+    const lugares = quartos.filter((q) => q.tipo === tipo);
+    if (tipo === "barraca" && !lugares.length) return { alocacoes: [], nao_alocados: [] };
+    return planejarTipo(lugares, candidatos.filter((c) => (c.alojamento ?? "quarto") === tipo), maioridade, tipo);
+  });
+  return { alocacoes: planos.flatMap((p) => p.alocacoes), nao_alocados: planos.flatMap((p) => p.nao_alocados) };
+}
+
+function planejarTipo(
+  quartos: (Quarto & { ocupantes: Hospede[] })[],
+  candidatos: Hospede[],
+  maioridade: number,
+  tipo: Alojamento,
 ) {
   const livres = new Map(quartos.filter((q) => !q.reservado_equipe).map((q) => [q.id, q.capacidade - q.ocupantes.length]));
   const alocacoes: { inscricao_id: string; quarto_id: string; nome: string; quarto: string }[] = [];
@@ -217,7 +246,7 @@ export function planejarDistribuicao(
     const ordem = [...mistos].sort((a, b) => (livres.get(a.id) ?? 0) - (livres.get(b.id) ?? 0));
     if (!colocar(g, ordem)) {
       for (const m of g.membros) {
-        nao_alocados.push({ inscricao_id: m.inscricao_id, nome: m.nome, motivo: `Família de ${g.membros.length} sem quarto misto com vaga` });
+        nao_alocados.push({ inscricao_id: m.inscricao_id, nome: m.nome, motivo: `Família de ${g.membros.length} sem ${tipo} ${tipo === "quarto" ? "misto" : "mista"} com vaga` });
       }
     }
   }
@@ -227,7 +256,7 @@ export function planejarDistribuicao(
     for (const g of grupos.filter((g) => !g.familia && g.sexo === sexo).sort((a, b) => a.idade - b.idade)) {
       if (!colocar(g, doSexo)) {
         for (const m of g.membros) {
-          nao_alocados.push({ inscricao_id: m.inscricao_id, nome: m.nome, motivo: `Sem vaga em quarto ${sexo === "M" ? "masculino" : "feminino"}` });
+          nao_alocados.push({ inscricao_id: m.inscricao_id, nome: m.nome, motivo: `Sem vaga em ${tipo} ${sexo === "M" ? "masculin" : "feminin"}${tipo === "quarto" ? "o" : "a"}` });
         }
       }
     }

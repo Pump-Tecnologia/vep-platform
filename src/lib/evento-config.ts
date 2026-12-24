@@ -33,6 +33,8 @@ export const configSchema = z
       exige_autorizacao_menor: z.boolean(),
       tem_onibus: z.boolean(),
       tem_hospedagem: z.boolean(),
+      /** Sem o campo, fica como está. */
+      alojamentos: z.array(z.enum(["quarto", "barraca"])).min(1, "Escolha quarto, barraca ou os dois").max(2).optional(),
       tem_inscricao: z.boolean(),
       alcance: z.enum(["igreja", "organizacao"]),
       cor: z.enum(CORES_EVENTO).nullable(),
@@ -123,6 +125,7 @@ export async function carregarConfig(eventoId: string): Promise<ConfigEvento & {
       exige_autorizacao_menor: e.exige_autorizacao_menor,
       tem_onibus: e.tem_onibus,
       tem_hospedagem: e.tem_hospedagem,
+      alojamentos: e.alojamentos,
       tem_inscricao: e.tem_inscricao,
       alcance: e.alcance,
       cor: e.cor,

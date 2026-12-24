@@ -54,7 +54,7 @@ export async function salvarProgramacao(_: Resultado, fd: FormData): Promise<Res
 const infoSchema = z.object({
   id: opcional(40),
   evento_id: z.guid(),
-  tipo: z.enum(["levar", "regra", "contato", "arquivo"]),
+  tipo: z.enum(["util", "levar", "regra", "contato", "arquivo"]),
   titulo: z.string().trim().min(2, "Dê um nome").max(120),
   texto: opcional(2000),
   telefone: z.preprocess((v) => String(v ?? "").replace(/\D/g, "") || null, z.string().regex(/^\d{10,13}$/, "Telefone com DDD").nullable()),

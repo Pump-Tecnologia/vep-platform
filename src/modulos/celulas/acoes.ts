@@ -265,7 +265,8 @@ export async function publicarEstudo(_: Resultado | null, fd: FormData): Promise
 
 const NovaCelula = z.object({
   estruturaId: z.guid(),
-  nome: z.string().trim().min(2).max(120),
+  /** Vazio = nome da rede com a próxima versão (Continuadores 2.0). É o padrão da igreja. */
+  nome: z.string().trim().min(2).max(120).nullable(),
   diaSemana: z.coerce.number().int().min(0).max(6),
   horario: z.string().regex(/^\d{2}:\d{2}$/),
   bairro: z.string().trim().max(120).nullable(),
@@ -284,7 +285,7 @@ export async function criarCelula(_: Resultado | null, fd: FormData): Promise<Re
   if (!u) return { ok: false, erro: "Faça login de novo." };
   const r = NovaCelula.safeParse({
     estruturaId: fd.get("estrutura"),
-    nome: fd.get("nome"),
+    nome: vazio(fd.get("nome")),
     diaSemana: fd.get("dia"),
     horario: fd.get("horario"),
     bairro: vazio(fd.get("bairro")),
@@ -393,4 +394,19 @@ export async function removerPessoa(fd: FormData) {
     .is("ate", null)
     .neq("funcao", "lider");
   refresh();
+}
+
+/** Põe as células da rede no padrão "Rede 1.0, 2.0...". Quem já segue o padrão mantém o número. */
+export async function numerarRede(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  if (!u) return { ok: false, erro: "Faça login de novo." };
+  const rede = (await estruturasGeridas(u)).find((e) => e.id === fd.get("rede"));
+  if (!rede) return { ok: false, erro: "Sem permissão nesta rede." };
+  const { error } = await supabaseAdmin().rpc("numerar_rede", { p_rede: rede.id });
+  if (error) {
+    const regra = error.message.match(/^CELULA: (.+)$/)?.[1];
+    return { ok: false, erro: regra ? regra[0].toUpperCase() + regra.slice(1) : "Não deu pra salvar. Tente de novo." };
+  }
+  refresh();
+  return { ok: true };
 }
