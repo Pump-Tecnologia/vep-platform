@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { eventoDaEquipe, exigirPermissaoApi } from "@/lib/auth";
+import { refIdade } from "@/lib/datas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { naoEncontrado, responderErro } from "@/lib/api";
 import { idadeEm } from "@/lib/inscricao";
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/painel/even
       .eq("evento_id", id)
       .in("id", ids);
     const porId = new Map((inscricoes as unknown as Insc[] | null)?.map((i) => [i.id, i]) ?? []);
-    const ref = new Date(evento.inicio);
+    const ref = refIdade(evento.inicio);
 
     type Status = "ok" | "repetido" | "invalido" | "bloqueado";
     const resultados: { client_id: string; status: Status; motivo?: string }[] = [];

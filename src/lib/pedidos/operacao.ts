@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { refIdade } from "@/lib/datas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { asaas, AsaasError, centavosParaReais, type BillingType } from "@/lib/asaas/client";
 import {
@@ -478,8 +479,8 @@ export async function transferirInscricao(inscricaoId: string, input: z.infer<ty
   if (!insc || insc.status === "cancelada") throw new OperacaoError("Inscrição cancelada não pode ser transferida.");
 
   const tipo = insc.tipos_ingresso as unknown as { nome: string; idade_min: number | null; idade_max: number | null };
-  const ev = insc.eventos as unknown as { inicio: string; idade_maioridade: number };
-  const idade = idadeEm(input.data_nascimento, new Date(ev.inicio));
+  const ev = insc.eventos as unknown as { inicio: string | null; idade_maioridade: number };
+  const idade = idadeEm(input.data_nascimento, refIdade(ev.inicio));
   if ((tipo.idade_min != null && idade < tipo.idade_min) || (tipo.idade_max != null && idade > tipo.idade_max)) {
     throw new OperacaoError(`${input.nome} tem ${idade} anos e não se encaixa em "${tipo.nome}". Cancele e faça nova inscrição.`);
   }

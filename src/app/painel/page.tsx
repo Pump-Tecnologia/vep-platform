@@ -6,8 +6,8 @@ import { MENU } from "@/components/painel/menu";
 import { Carregando, Espaco, Faixa, FaixaVazia, ICONE_ESPACO } from "@/components/ui";
 import type { Usuario } from "@/lib/auth";
 import { filtroCelulas } from "@/lib/celulas/acesso";
-import { daquiADias, diaDe, hojeBR } from "@/lib/datas";
-import { brl, periodo } from "@/lib/format";
+import { daquiADias, hojeBR } from "@/lib/datas";
+import { brl, periodoDoEvento } from "@/lib/format";
 import { ministeriosDoPainel } from "@/lib/ministerios/acesso";
 import { exigirPainel, igrejasDoPainel, igrejasFiltradas } from "@/lib/painel";
 import { pendencias, proximosEventos } from "@/lib/pendencias";
@@ -40,7 +40,7 @@ async function Eventos() {
   const { u, areas } = await exigirPainel();
   const eventos = areas.has("eventos") ? await proximosEventos(u) : [];
   if (!eventos.length) return null;
-  return <div className="cartoes cartoes-cheio">{eventos.map((e) => <CartaoEvento key={e.id} e={e} sobre={periodo(diaDe(e.inicio), diaDe(e.fim))} />)}</div>;
+  return <div className="cartoes cartoes-cheio">{eventos.map((e) => <CartaoEvento key={e.id} e={e} sobre={periodoDoEvento(e)} />)}</div>;
 }
 
 async function Fila() {

@@ -30,12 +30,12 @@ export const proximosEventos = cache(async (u: Usuario) => {
   const { data } = await supabaseAdmin()
     .from("eventos").select("id, nome, inicio, fim, cor, icone, tem_inscricao, igreja_id, inscricoes(count), lotes(vagas)")
     .in("igreja_id", await igrejasFiltradas(u, [...EVENTOS_VER]))
-    .eq("status", "publicado").gte("fim", new Date().toISOString()).eq("inscricoes.status", "confirmada").order("inicio").limit(4);
+    .eq("status", "publicado").or(`fim.is.null,fim.gte.${new Date().toISOString()}`).eq("inscricoes.status", "confirmada").order("inicio").limit(4);
   return (data ?? []).map((e) => ({
-    id: e.id, nome: e.nome, inicio: e.inicio, fim: e.fim, cor: e.cor as string | null, icone: e.icone as string | null, inscreve: e.tem_inscricao as boolean,
+    id: e.id, nome: e.nome, inicio: e.inicio as string | null, fim: e.fim as string | null, cor: e.cor as string | null, icone: e.icone as string | null, inscreve: e.tem_inscricao as boolean,
     confirmados: (e.inscricoes as unknown as { count: number }[])[0]?.count ?? 0,
     vagas: totalVagas(e.lotes as { vagas: number | null }[]),
-    dias: Math.max(0, Math.ceil((Date.parse(e.inicio) - Date.now()) / 864e5)),
+    dias: e.inicio ? Math.max(0, Math.ceil((Date.parse(e.inicio) - Date.now()) / 864e5)) : null,
   }));
 });
 

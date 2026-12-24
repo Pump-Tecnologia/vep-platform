@@ -8,7 +8,7 @@
 #   producao-ministerios.sql      culto único e Louvor completo (migração 20261229)
 #   producao-escolas.sql          Escola > Módulo > Turma, entregas, provas e progressão (migração 20261230)
 #   producao-ligacoes.sql        jornada, encaminhamento, indicação, funil e radar (migração 20261231)
-#   producao-ajustes.sql         nome da célula, barraca, lotes, infos e quem comprou (migração 20270101)
+#   producao-ajustes.sql         nome da célula, barraca, lotes, infos e quem comprou, evento sem data (migrações 20270101)
 #   dados-ficticios-producao.sql  seeds fictícios de todos os módulos, com a igreja buscada pelo slug
 # Uso: scripts/sql-producao.sh [pasta-de-saida]   (padrão: /tmp)
 set -euo pipefail

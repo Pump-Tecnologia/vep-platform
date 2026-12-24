@@ -35,12 +35,12 @@ async function Evento({ params }: { params: PageProps<"/e/[slug]">["params"] }) 
 
   const { lote, opcoes } = await opcoesDoEvento({ ...evento, slug });
 
-  const dias = diasAte(evento.inicio, agoraMs());
+  const dias = evento.inicio ? diasAte(evento.inicio, agoraMs()) : 0;
   const aberto = evento.status === "publicado" && evento.tem_inscricao && !!lote;
 
   return (
     <Espaco area="evento" cor={evento.cor} estreito>
-      <Faixa titulo={evento.nome} sobre={[periodo(diaDe(evento.inicio), diaDe(evento.fim)), evento.local].filter(Boolean).join(", ")} />
+      <Faixa titulo={evento.nome} sobre={[evento.inicio && periodo(diaDe(evento.inicio), diaDe(evento.fim)), evento.local].filter(Boolean).join(", ")} />
       {dias > 0 && <div className="numerao"><strong>{dias}</strong><span>{dias === 1 ? "dia pra" : "dias pra"}<br />começar</span></div>}
       {evento.descricao && <p>{evento.descricao}</p>}
 

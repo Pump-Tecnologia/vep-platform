@@ -24,7 +24,7 @@ async function Novo({ searchParams }: { searchParams: Promise<{ de?: string | st
   const db = supabaseAdmin();
   const [{ data: igrejas }, { data: eventos }] = await Promise.all([
     db.from("igrejas").select("id, nome").in("id", ids).order("nome"),
-    db.from("eventos").select("id, nome, inicio, cor, icone").in("igreja_id", ids).neq("status", "cancelado").order("inicio", { ascending: false }).limit(30),
+    db.from("eventos").select("id, nome, inicio, cor, icone").in("igreja_id", ids).neq("status", "cancelado").not("inicio", "is", null).order("inicio", { ascending: false }).limit(30),
   ]);
   const anteriores = (eventos ?? []).map((e) => ({ id: e.id, nome: e.nome, dia: diaDe(e.inicio), ano: Number(diaDe(e.inicio).slice(0, 4)), cor: e.cor, icone: e.icone }));
 
@@ -35,8 +35,8 @@ async function Novo({ searchParams }: { searchParams: Promise<{ de?: string | st
       slug: "",
       descricao: null,
       local: null,
-      inicio: "",
-      fim: "",
+      inicio: null,
+      fim: null,
       status: "rascunho",
       max_parcelas: 1,
       idade_maioridade: 18,

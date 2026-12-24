@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { refIdade } from "@/lib/datas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { asaas, centavosParaReais, type BillingType } from "@/lib/asaas/client";
 
@@ -172,7 +173,7 @@ export async function criarInscricao(input: InscricaoInput, meta: MetaInscricao 
     db.from("onibus").select("id, capacidade").eq("evento_id", evento.id),
   ]);
 
-  const inicioEvento = new Date(evento.inicio);
+  const inicioEvento = refIdade(evento.inicio);
   const itens = input.participantes.map((p) => {
     const tipo = tipos?.find((t) => t.id === p.tipo_ingresso_id);
     if (!tipo) throw new InscricaoError(`Tipo de ingresso inválido para ${p.nome}.`);

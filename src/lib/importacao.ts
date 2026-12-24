@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { refIdade } from "@/lib/datas";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { cpfValido } from "@/lib/inscricao";
 
@@ -122,7 +123,7 @@ export async function importarVendas(
     db.from("onibus").select("*").eq("evento_id", eventoId),
     db.from("precos").select("*, lotes!inner(evento_id)").eq("lotes.evento_id", eventoId),
   ]);
-  const inicio = new Date(evento.inicio);
+  const inicio = refIdade(evento.inicio);
   const vistos = new Set<string>();
   const { data: loteAtual } = await db.rpc("lote_vigente", { p_evento: eventoId }).maybeSingle<{ id: string | null }>();
 

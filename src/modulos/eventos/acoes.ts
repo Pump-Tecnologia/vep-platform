@@ -38,7 +38,9 @@ export async function salvarProgramacao(_: Resultado, fd: FormData): Promise<Res
   const r = itemSchema.safeParse(Object.fromEntries(fd));
   if (!r.success) return invalido(r.error);
   const { id, dia, hora: h, ate, ...d } = r.data;
-  if (!(await editorDoEvento(d.evento_id))) return SEM;
+  const e = await editorDoEvento(d.evento_id);
+  if (!e) return SEM;
+  if (!e.evento.inicio) return { ok: false, erro: "Defina a data do evento antes do cronograma." };
   const inicio = instante(dia, h);
   // Terminou "antes" de começar = passou da meia-noite
   const fim = ate && new Date(Date.parse(instante(dia, ate)) + (ate <= h ? 864e5 : 0)).toISOString();
@@ -144,6 +146,7 @@ export async function repetirEvento(_: Resultado, fd: FormData): Promise<Resulta
   if (!r.success) return invalido(r.error);
   const e = await editorDoEvento(r.data.evento_id);
   if (!e) return SEM;
+  if (!e.evento.inicio) return { ok: false, erro: "Esse evento não tem data pra repetir." };
   const db = supabaseAdmin();
   const base = slugify(r.data.nome) || "evento";
   const { data: usados } = await db.from("eventos").select("slug").like("slug", `${base}%`);

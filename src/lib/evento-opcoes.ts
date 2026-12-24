@@ -5,7 +5,7 @@ import type { OpcoesEvento } from "@/app/e/[slug]/inscricao-form";
 interface EventoBase {
   id: string;
   slug: string;
-  inicio: string;
+  inicio: string | null;
   max_parcelas: number;
   idade_maioridade: number;
   exige_autorizacao_menor: boolean;
