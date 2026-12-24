@@ -10,14 +10,14 @@ import { GuardarTela } from "@/components/app/offline";
 import { Tela } from "@/components/app/tela";
 import { Icone } from "@/components/icone";
 import { Carregando } from "@/components/ui";
-import { agoraMs, horaDe } from "@/lib/app/datas";
+import { agoraMs, diaDe, horaDe, semanaCheia } from "@/lib/app/datas";
 import { antesDeComprar, eventoDoApp, modoEvento, programaDoEvento, type Informacao } from "@/lib/app/eventos";
 import { exigirLogin } from "@/lib/auth";
 import { eventoPassou } from "@/lib/datas";
 import { quemComprou } from "@/lib/evento-compras";
 import { linkWhats } from "@/lib/format";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { Ingressos, ListaLevar, ModoEvento, Partes, Programa, type Parte } from "./partes";
+import { Ingressos, ListaLevar, ModoEvento, NaMala, Partes, Programa, type Parte } from "./partes";
 
 export const metadata = { title: "Evento" };
 
@@ -74,9 +74,18 @@ async function Evento({ id }: { id: string }) {
     contatoFora && { id: "contato", titulo: "Contato", conteudo: <div className="toques">{contatos.map((i) => <Info key={i.id} i={i} />)}</div> },
   ].filter((p) => !!p);
   const tem = (id: string) => partes.some((p) => p.id === id);
+  const vou = e.ingressos.length > 0;
+  const chegada = vou && !eventoPassou(e, agora) ? programa.find((p) => /^(check-?in|chegada)/i.test(p.titulo) && Date.parse(p.inicio) > agora) : undefined;
+  // Quem ainda não comprou vê primeiro o que está incluído. Dois lugares pra dormir viram "Barraca ou quarto".
+  const incluido: AtalhoApp[] = vou || !aberto ? [] : [
+    e.tem_hospedagem && e.alojamentos.length > 1 && { href: `/app/eventos/${e.id}/inscricao`, nome: "Barraca", icone: "barraca" as const, nota: "ou quarto" },
+    e.tem_hospedagem && e.alojamentos.length === 1 && { href: `/app/eventos/${e.id}/inscricao`, nome: "Alojamento", icone: e.alojamentos[0] === "barraca" ? "barraca" as const : "quartos" as const, nota: "no local" },
+    programa.some((p) => p.tipo === "refeicao") && { href: "#cronograma", nome: "Refeições", icone: "refeicao" as const, nota: "inclusas" },
+  ].filter((a) => !!a);
   const atalhos: AtalhoApp[] = [
+    ...incluido,
     tem("cronograma") && { href: "#cronograma", nome: "Cronograma", icone: "programacao" as const },
-    tem("levar") && { href: "#levar", nome: "O que levar", icone: "mochila" as const },
+    tem("levar") && { href: "#levar", nome: "O que levar", icone: "mochila" as const, nota: vou && <NaMala evento={e.id} ids={levar.map((i) => i.id)} /> },
     e.local && { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.local)}`, nome: "Como chegar", icone: "local" as const, externo: true },
     tem("informacoes") && { href: "#informacoes", nome: "Informações", icone: "informacoes" as const },
     tem("contato") && { href: "#contato", nome: "Contato", icone: "conversa" as const },
@@ -104,6 +113,7 @@ async function Evento({ id }: { id: string }) {
         {semAutorizacao.map((i) => <div key={i.id} className="toque"><span className="ladrilho"><Icone nome="alerta" cheio /></span><div><strong>{i.nome}</strong><small>Falta a autorização do responsável</small></div></div>)}
         {!e.ingressos.length && venda && <Lotes lotes={venda.lotes} />}
         <Atalhos itens={atalhos} />
+        {chegada && <a href="#cronograma" className="toque"><span className="ladrilho"><Icone nome="comunicados" cheio /></span><div><strong>{chegada.titulo}, {horaDe(chegada.inicio)}</strong><small>{semanaCheia(diaDe(chegada.inicio))}</small></div></a>}
       </Partes>
     </Tela>
   );

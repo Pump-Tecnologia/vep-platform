@@ -11,7 +11,6 @@ const nextConfig: NextConfig = {
     return [
       de("/admin/pedidos/:path*", "/painel/financeiro/pedidos/:path*"),
       de("/admin/:path*", "/painel/:path*"),
-      de("/app/ingressos", "/app/eventos"),
       de("/celulas/painel", "/painel/celulas"),
       de("/celulas/nova", "/painel/celulas/nova"),
       de("/celulas/estudos", "/painel/celulas/estudos"),

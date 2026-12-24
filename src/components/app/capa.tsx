@@ -71,16 +71,16 @@ export function Capinha({ href, cor, imagem, nome, titulo, sobre, inicio, fim }:
   );
 }
 
-export interface AtalhoApp { href: string; nome: string; icone: NomeIcone; externo?: boolean }
-/** Grade de atalhos. Todos iguais: ícone e nome, nada mais. */
+export interface AtalhoApp { href: string; nome: string; icone: NomeIcone; externo?: boolean; /** Complemento curto que diz algo novo ("3 de 9"). Nunca repete o nome. */ nota?: ReactNode }
+/** Grade de atalhos: ícone, nome e, só quando acrescenta, um complemento. */
 export const Atalhos = ({ itens }: { itens: AtalhoApp[] }) => itens.length > 0 && (
   <nav className="atalhos">
     {itens.map((i) => {
-      const dentro = <><Icone nome={i.icone} cheio />{i.nome}</>;
+      const dentro = <><Icone nome={i.icone} cheio /><span>{i.nome}{i.nota && <small>{i.nota}</small>}</span></>;
       // "#..." abre uma parte da mesma tela, então precisa ser link comum
       return i.externo || i.href.startsWith("#")
-        ? <a key={i.href} href={i.href} {...(i.externo ? { target: "_blank", rel: "noreferrer" } : {})}>{dentro}</a>
-        : <Link key={i.href} href={i.href}>{dentro}</Link>;
+        ? <a key={i.nome} href={i.href} {...(i.externo ? { target: "_blank", rel: "noreferrer" } : {})}>{dentro}</a>
+        : <Link key={i.nome} href={i.href}>{dentro}</Link>;
     })}
   </nav>
 );

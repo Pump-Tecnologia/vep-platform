@@ -132,9 +132,10 @@
     strong { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; } small { display: block; margin-top: 2px; color: var(--suave); font-size: 13.5px; }
   }
 
-  /* ---- atalhos: SEMPRE só ícone e nome. Valor, estado e contagem não entram aqui. ---- */
+  /* ---- atalhos: ícone e nome. O complemento só entra quando diz algo novo. ---- */
   .atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
     > a, > button { display: flex; align-items: center; gap: 13px; min-height: 76px; min-width: 0; border-radius: 26px; background: var(--superficie); padding: 12px 18px; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; text-align: left; svg { width: 25px; height: 25px; flex-shrink: 0; } }
+    small { display: block; margin-top: 1px; color: var(--suave); font-size: 13.5px; font-weight: 450; letter-spacing: 0; }
     > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
 

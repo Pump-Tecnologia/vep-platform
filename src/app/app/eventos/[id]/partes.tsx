@@ -126,10 +126,17 @@ const MALA: [RegExp, NomeIcone][] = [
 ];
 const iconeDaMala = (titulo: string) => MALA.find(([r]) => r.test(titulo))?.[1] ?? "mochila";
 
+const separados = (evento: string) => localStorage.getItem(`app:levar:${evento}`) ?? "[]";
+/** "3 de 9" no atalho da mala, do que foi marcado neste aparelho. */
+export function NaMala({ evento, ids }: { evento: string; ids: string[] }) {
+  const feitos: string[] = JSON.parse(useSyncExternalStore(escutar, () => separados(evento), () => "[]"));
+  return <>{ids.filter((i) => feitos.includes(i)).length} de {ids.length}</>;
+}
+
 /** Mala: o que já separou fica marcado no aparelho. */
 export function ListaLevar({ evento, itens }: { evento: string; itens: Informacao[] }) {
   const chave = `app:levar:${evento}`;
-  const cru = useSyncExternalStore(escutar, () => localStorage.getItem(chave) ?? "[]", () => "[]");
+  const cru = useSyncExternalStore(escutar, () => separados(evento), () => "[]");
   const feitos: string[] = JSON.parse(cru);
   const marcar = (id: string) => {
     localStorage.setItem(chave, JSON.stringify(feitos.includes(id) ? feitos.filter((f) => f !== id) : [...feitos, id]));
