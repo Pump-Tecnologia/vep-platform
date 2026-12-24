@@ -1,4 +1,5 @@
 import { Acao } from "@/components/acao";
+import { Icone } from "@/components/icone";
 import { AcaoSegura } from "@/components/acao-segura";
 import { Avatar } from "@/components/avatar";
 import { Suspense } from "react";
@@ -43,11 +44,14 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
   const base = painel ? `/painel/ministerios/${c.ministerio_id}/compromissos` : "/app/compromissos";
   const min = c.ministerios as unknown as { id: string; nome: string; usa_repertorio: boolean; controla_presenca: boolean };
   const ensaio = c.tipo === "ensaio";
-  const escalaVisivel = painel || c.escala_status === "publicada";
   const dia = new Date(c.inicio).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 
   // Compromisso cuja escala/repertório vale aqui (ensaio usa o do culto alvo)
   const alvoId: string | null = ensaio ? c.ensaio_para_id : c.id;
+  const { data: alvo } = ensaio && alvoId
+    ? await db.from("compromissos").select("titulo, inicio, escala_status").eq("id", alvoId).maybeSingle()
+    : { data: null };
+  const escalaVisivel = painel || (alvo ?? c).escala_status === "publicada";
 
   const [{ data: funcoes }, { data: escalas }, { data: membrosFuncoes }, { data: indisp }, { data: trocas }] = await Promise.all([
     db.from("ministerio_funcoes").select("id, nome, vagas_padrao").eq("ministerio_id", c.ministerio_id).eq("ativa", true).order("ordem"),
@@ -114,9 +118,16 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
       </p>
 
       {ensaio && c.ensaio_para_id && (
-        <Link href={`${base}/${c.ensaio_para_id}`} className="text-sm text-suave">
-          Ver escala e repertório do culto
-        </Link>
+        painel ? (
+          <Link href={`${base}/${c.ensaio_para_id}`} className="text-sm text-suave">
+            Ver escala e repertório do culto
+          </Link>
+        ) : alvo && (
+          <Link href={`${base}/${c.ensaio_para_id}`} className="pilula preta">
+            <span><strong>{alvo.titulo}</strong><small>{quando(alvo.inicio)}</small></span>
+            <span><Icone nome="ir" /></span>
+          </Link>
+        )
       )}
 
       {/* ---------------- Escala ---------------- */}
@@ -244,6 +255,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
             pessoaId={u.pessoaId}
             editavel={!ensaio && !c.cancelado && (lider || souMinistro)}
             lider={lider}
+            painel={painel}
           />
         </Suspense>
       )}
@@ -258,7 +270,7 @@ export async function Compromisso({ id, ambiente }: { id: string; ambiente: "app
   );
 }
 
-async function Repertorio(props: { compromissoId: string; ministerioId: string; pessoaId: string; editavel: boolean; lider: boolean }) {
+async function Repertorio(props: { compromissoId: string; ministerioId: string; pessoaId: string; editavel: boolean; lider: boolean; painel: boolean }) {
   const db = supabaseAdmin();
   const [{ data: comp }, { data: itens }, { data: musicas }] = await Promise.all([
     db.from("compromissos").select("repertorio_status").eq("id", props.compromissoId).single(),
@@ -274,34 +286,38 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
   const status = comp?.repertorio_status ?? "rascunho";
   const podeEditar = props.editavel && (props.lider || status !== "aprovado");
 
-  return (
-    <Cartao>
-      <div className="mb-3 flex items-center gap-2">
+  // No app cada música é uma linha solta, com o tom na bolinha
+  const app = !props.painel;
+  const botao = app ? "!h-10 !min-w-10 !px-0" : "";
+  const corpo = (
+    <>
+      <div className={app ? "flex items-center gap-2" : "mb-3 flex items-center gap-2"}>
         <h2 className="flex-1 font-semibold">Repertório</h2>
         <Selo s={status} />
       </div>
-      <ol className="flex flex-col gap-2">
+      <ol className={`flex flex-col ${app ? "gap-3.5" : "gap-2"}`}>
         {(itens ?? []).map((i) => {
           const m = i.musicas as unknown as { titulo: string; artista: string | null; bpm: number | null; link_cifra: string | null; link_video: string | null };
           return (
             <li key={i.id} className="flex items-center justify-between gap-2">
-              <span>
+              {app && <span className="avatar !bg-superficie !text-tinta" role="img" aria-label={i.tom ? `Tom ${i.tom}` : "Sem tom"}>{i.tom ?? <Icone nome="musicas" className="h-5 w-5" />}</span>}
+              <span className={app ? "min-w-0 flex-1 pl-1" : ""}>
                 <span className="font-medium">
-                  {i.ordem}. {m.titulo}
+                  {!app && `${i.ordem}. `}{m.titulo}
                 </span>{" "}
-                {i.tom && <span className="rounded bg-cor-leve px-1.5 text-sm font-semibold">{i.tom}</span>}
+                {!app && i.tom && <span className="rounded bg-cor-leve px-1.5 text-sm font-semibold">{i.tom}</span>}
                 <span className="block text-xs text-suave">
-                  {[m.artista, m.bpm && `${m.bpm} bpm`, (i.ministro as unknown as Pessoa | null)?.nome].filter(Boolean).join(", ")}
+                  {[m.artista, m.bpm && `${m.bpm} bpm`, !app && (i.ministro as unknown as Pessoa | null)?.nome].filter(Boolean).join(", ")}
                 </span>
               </span>
               <span className="flex gap-1">
-              {m.link_cifra && <Acao href={m.link_cifra} externo icone="texto" rotulo="Abrir cifra" tom="suave" />}
-              {m.link_video && <Acao href={m.link_video} externo icone="video" rotulo="Abrir vídeo" tom="suave" />}
+              {m.link_cifra && <Acao href={m.link_cifra} externo icone="texto" rotulo="Abrir cifra" tom="suave" className={botao} />}
+              {m.link_video && <Acao href={m.link_video} externo icone="video" rotulo="Abrir vídeo" tom="suave" className={botao} />}
               {podeEditar && (
                 <form action={removerRepertorio}>
                   <input type="hidden" name="compromissoId" value={props.compromissoId} />
                   <input type="hidden" name="itemId" value={i.id} />
-                  <Acao icone="fechar" rotulo="Remover" tom="perigo" />
+                  <Acao icone="fechar" rotulo="Remover" tom="perigo" className={botao} />
                 </form>
               )}
               </span>
@@ -341,8 +357,9 @@ async function Repertorio(props: { compromissoId: string; ministerioId: string; 
           </div>
         </>
       )}
-    </Cartao>
+    </>
   );
+  return app ? <section className="bloco-app">{corpo}</section> : <Cartao>{corpo}</Cartao>;
 }
 
 async function Presenca(props: {

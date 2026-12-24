@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ministerioDoApp, ministerioDoPainel } from "@/lib/ministerios/acesso";
 import { criarMusica, definirMeuTom } from "./acoes";
-import { Cabecalho, campo } from "./ui";
+import { Cabecalho, agoraIso, campo } from "./ui";
 
 /** Biblioteca de músicas: no painel cadastra; no app cada um guarda o próprio tom. */
 export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente: "app" | "painel"; q?: string | string[] }) {
@@ -17,7 +17,7 @@ export async function Musicas({ id, ambiente, q: termo }: { id: string; ambiente
   const [{ data: musicas }, { data: tons }, { data: usos }] = await Promise.all([
     q,
     db.from("musica_tons").select("musica_id, tom").eq("pessoa_id", u.pessoaId),
-    db.from("repertorio_itens").select("musica_id, compromissos!inner(inicio, ministerio_id)").eq("compromissos.ministerio_id", id),
+    db.from("repertorio_itens").select("musica_id, compromissos!inner(inicio, ministerio_id)").eq("compromissos.ministerio_id", id).lte("compromissos.inicio", agoraIso()),
   ]);
   const meuTom = new Map((tons ?? []).map((t) => [t.musica_id, t.tom]));
   const ultimaVez = new Map<string, string>();

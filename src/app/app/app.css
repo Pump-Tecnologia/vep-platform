@@ -31,7 +31,7 @@
   }
 
   .bloco-app { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
-  .bloco-app > h2, .titulo-app h2, .espaco-estreito:not(.painel *) section:not(.superficie) > div:first-child > h2, .espaco-estreito:not(.painel *) section:not(.superficie) > h2 { font-size: 30px; font-weight: 400; letter-spacing: -0.045em; line-height: 1.2; span { color: var(--apagado); } }
+  .bloco-app > h2, .bloco-app > div:first-child > h2, .titulo-app h2, .espaco-estreito:not(.painel *) section:not(.superficie) > div:first-child > h2, .espaco-estreito:not(.painel *) section:not(.superficie) > h2 { font-size: 30px; font-weight: 400; letter-spacing: -0.045em; line-height: 1.2; span { color: var(--apagado); } }
   .titulo-app { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
   /* ---- agenda ---- */
