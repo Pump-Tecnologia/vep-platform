@@ -23,7 +23,7 @@ declare
   r jsonb; rede_id uuid; sup_id uuid; cel_id uuid; pid uuid; lider uuid; lt uuid; enc uuid;
   seq int := 0; ncel int := 0; s int; k int; w int; idade int; sx sexo; nmembros int;
   etapa_enc uuid; etapa_gui uuid; gui uuid[]; etapa_ec1 uuid; etapa_ec2 uuid; etapa_ep uuid;
-  nivel1 uuid; nivel2 uuid; turma uuid; disc uuid;
+  esc uuid; nivel1 uuid; nivel2 uuid; turma uuid; disc uuid;
   membros uuid[];
 
 begin
@@ -49,10 +49,17 @@ begin
     (ig, 'escola-pastores', 'Escola de Pastores / outro ministério', 5, 'Escolha da pessoa após a Escola 2.') returning id into etapa_ep;
 
   -- ---------------- escola ----------------
-  insert into escola_niveis (igreja_id, nome, ordem, total_aulas, frequencia_min, livro)
-    values (ig, 'Escola de Células 1', 1, 40, 75, 'Livro Escola de Células 1') returning id into nivel1;
-  insert into escola_niveis (igreja_id, nome, ordem, total_aulas, frequencia_min, pre_requisito_id, livro)
-    values (ig, 'Escola de Células 2', 2, 40, 75, nivel1, 'Livro Escola de Células 2') returning id into nivel2;
+  insert into escolas (igreja_id, nome, ordem, forma_lider) values (ig, 'Escola de Células', 1, true)
+    on conflict (igreja_id, nome) do update set nome = excluded.nome returning id into esc;
+  insert into escola_niveis (igreja_id, escola_id, nome, ordem, total_aulas, frequencia_min, livro, trilha_etapa_id)
+    values (ig, esc, 'Escola de Células 1', 1, 40, 75, 'Livro Escola de Células 1', etapa_ec1) returning id into nivel1;
+  insert into escola_niveis (igreja_id, escola_id, nome, ordem, total_aulas, frequencia_min, pre_requisito_id, livro, trilha_etapa_id)
+    values (ig, esc, 'Escola de Células 2', 2, 40, 75, nivel1, 'Livro Escola de Células 2', etapa_ec2) returning id into nivel2;
+  -- Escola de Pastores: existe na igreja, mas fica fechada e sem número de aulas até chegar o material
+  insert into escolas (igreja_id, nome, ordem) values (ig, 'Escola de Pastores', 2)
+    on conflict (igreja_id, nome) do update set nome = excluded.nome returning id into esc;
+  insert into escola_niveis (igreja_id, escola_id, nome, ordem, ativo) values (ig, esc, 'Escola de Pastores 1', 1, false) returning id into pid;
+  insert into escola_niveis (igreja_id, escola_id, nome, ordem, ativo, pre_requisito_id) values (ig, esc, 'Escola de Pastores 2', 2, false, pid);
 
   -- ---------------- saúde do líder em treinamento (critérios fictícios) ----------------
   insert into saude_criterios (igreja_id, codigo, nome, descricao, tipo, meta, peso, ordem) values

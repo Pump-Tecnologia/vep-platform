@@ -70,7 +70,10 @@ delete from acompanhamentos where celula_id in (select id from celulas where nom
 delete from celulas where nome like '[teste]%';            -- cascata: participantes, encontros, presenças
 delete from estruturas where nome like '[teste]%' and pai_id is not null;
 delete from estruturas where nome like '[teste]%';
-delete from escola_turmas where nome like '[teste]%';
+delete from escola_turmas where nome like '[teste]%';          -- cascata: aulas, matrículas, presenças, entregas
+delete from escola_atividades where titulo like '[teste]%';    -- cascata: questões
+delete from escola_conteudos where titulo like '[teste]%';
+delete from escola_materiais where titulo like '[teste]%';
 delete from estudos where titulo like '[teste]%';
 -- pessoas de teste: solta/apaga tudo que aponta pra elas antes (avaliações, responsáveis etc.)
 do $$

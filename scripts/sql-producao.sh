@@ -6,6 +6,7 @@
 #   producao-modo-evento.sql      Modo Evento e avisos durante o evento (migração 20261227)
 #   producao-celulas.sql          células: cuidado, supervisão e termômetro (migração 20261228)
 #   producao-ministerios.sql      culto único e Louvor completo (migração 20261229)
+#   producao-escolas.sql          Escola > Módulo > Turma, entregas, provas e progressão (migração 20261230)
 #   dados-ficticios-producao.sql  seeds fictícios de todos os módulos, com a igreja buscada pelo slug
 # Uso: scripts/sql-producao.sh [pasta-de-saida]   (padrão: /tmp)
 set -euo pipefail
@@ -79,16 +80,25 @@ grant execute on all functions in schema public to service_role;"
 } > "$OUT/producao-ministerios.sql"
 
 {
+  echo "-- vep-platform: escolas, módulos, turmas, entregas e progressão. Gerado por scripts/sql-producao.sh em $(date +%F)."
+  echo "-- Rodar UMA vez, DEPOIS do producao-ministerios.sql e ANTES do merge. Se der erro, nada é aplicado."
+  echo; echo "begin;"; echo; echo "$GRANTS"
+  for m in supabase/migrations/20261230*.sql; do echo; echo "-- ===== $(basename "$m") ====="; cat "$m"; done
+  echo; echo "$GRANTS"; echo; echo "commit;"
+  echo "notify pgrst, 'reload schema';"
+} > "$OUT/producao-escolas.sql"
+
+{
   echo "-- vep-platform: DADOS FICTÍCIOS de todos os módulos, pra produção. Gerado por scripts/sql-producao.sh em $(date +%F)."
-  echo "-- Rodar UMA vez DEPOIS do producao-ministerios.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
+  echo "-- Rodar UMA vez DEPOIS do producao-escolas.sql. Pra apagar: supabase/scripts/remover-dados-ficticios.sql"
   echo; echo "begin;"
   echo; echo "-- ===== seeds/celulas.sql ====="; sed "s/'00000000-0000-0000-0000-000000000001'/$SEDE/g" supabase/seeds/celulas.sql
   # Power Camp antes da loja (a loja tem produto ligado ao evento)
   echo; echo "-- ===== scripts/power-camp-ficticio.sql ====="; sed -n '/^do \$\$/,/^end \$\$;/p' supabase/scripts/power-camp-ficticio.sql
-  for f in loja ministerios_demo; do
+  for f in loja ministerios_demo escolas_demo; do
     echo; echo "-- ===== seeds/$f.sql ====="; sed "s/'00000000-0000-0000-0000-000000000001'/$SEDE/g" "supabase/seeds/$f.sql"
   done
   echo; echo "$GRANTS"; echo; echo "commit;"
 } > "$OUT/dados-ficticios-producao.sql"
 
-echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, producao-central.sql, producao-modo-evento.sql, producao-celulas.sql, producao-ministerios.sql, dados-ficticios-producao.sql"
+echo "Gerados em $OUT: producao-dev.sql, producao-painel.sql, producao-central.sql, producao-modo-evento.sql, producao-celulas.sql, producao-ministerios.sql, producao-escolas.sql, dados-ficticios-producao.sql"

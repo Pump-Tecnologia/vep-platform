@@ -21,7 +21,7 @@ async function rodar(req: NextRequest) {
   if (!autorizado(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const db = supabaseAdmin();
   const gerados: Record<string, number> = {};
-  for (const fn of ["gerar_lembretes_celulas", "gerar_lembretes_discipulado", "gerar_lembretes_escola", "gerar_lembretes_eventos", "gerar_avisos_evento"] as const) {
+  for (const fn of ["gerar_lembretes_celulas", "gerar_lembretes_discipulado", "gerar_lembretes_escola", "gerar_lembretes_atividades", "gerar_lembretes_eventos", "gerar_avisos_evento"] as const) {
     const { data, error } = await db.rpc(fn);
     if (error) return NextResponse.json({ error: `${fn}: ${error.message}` }, { status: 500 });
     gerados[fn] = data as number;
