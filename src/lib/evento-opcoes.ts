@@ -10,6 +10,8 @@ interface EventoBase {
   idade_maioridade: number;
   exige_autorizacao_menor: boolean;
   tem_onibus: boolean;
+  tem_hospedagem: boolean;
+  alojamentos: ("barraca" | "quarto")[];
 }
 
 /** Lote vigente + preços + ônibus, no formato do formulário de inscrição. */
@@ -38,6 +40,7 @@ export async function opcoesDoEvento(evento: EventoBase) {
       valor: precos?.find((p) => p.tipo_ingresso_id === t.id)?.valor_centavos ?? null,
     })),
     onibus: evento.tem_onibus ? (onibus ?? []) : [],
+    alojamentos: evento.tem_hospedagem ? evento.alojamentos : [],
   };
   return { lote: lote?.id ? lote : null, opcoes };
 }

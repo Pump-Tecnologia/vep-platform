@@ -2,33 +2,24 @@ import { Numeros } from "@/components/ui";
 import { Acao } from "@/components/acao";
 import { AcaoSegura } from "@/components/acao-segura";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
 import { escopoNaCelula } from "@/lib/celulas/acesso";
 
 import { brl, decimal } from "@/lib/format";
-import { cancelarEncontro, confirmarAnfitriao, removerPessoa } from "./acoes";
+import { confirmarAnfitriao, removerPessoa } from "./acoes";
+import { CancelarEncontro } from "./encontro";
 import { FormAdicionarPessoa } from "./formularios";
-import { Cabecalho, Numero, agoraMs, quando } from "./ui";
+import { Cabecalho, DIAS_SEMANA, FUNCAO, Numero, agoraMs, quando } from "./ui";
 
-const FUNCAO: Record<string, string> = {
-  lider: "Líder",
-  lider_treinamento: "Líder em treinamento",
-  anfitriao: "Anfitrião",
-  membro: "Membro",
-  frequentador: "Frequentador",
-};
-
-/** A célula por dentro: o líder abre no app, a supervisão abre no painel. */
-export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente: "app" | "painel"; relatorio?: string | string[] }) {
+/** A célula no painel, pra supervisão e pastor. A tela do líder é a do app (src/app/app/celula/[id]). */
+export async function Celula({ id, relatorio }: { id: string; relatorio?: string | string[] }) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const u = await exigirLogin();
-  const escopo = await escopoNaCelula(u, id, ambiente);
-  // Notificação de supervisor aponta pro app: leva pro lugar certo
-  if (!escopo && ambiente === "app" && (await escopoNaCelula(u, id, "painel"))) redirect(`/painel/celulas/${id}`);
+  const escopo = await escopoNaCelula(u, id, "painel");
   const edita = escopo !== "leitura";
-  const base = ambiente === "painel" ? "/painel/celulas" : "/app/celula";
+  const base = "/painel/celulas";
   if (!escopo) notFound();
 
   const db = supabaseAdmin();
@@ -47,7 +38,7 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
   const agora = agoraMs();
   const futuros = (encontros ?? []).filter((e) => new Date(e.inicio).getTime() > agora && e.status === "previsto").reverse();
   const passados = (encontros ?? []).filter((e) => new Date(e.inicio).getTime() <= agora || e.status !== "previsto");
-  const dia = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][c.dia_semana];
+  const dia = DIAS_SEMANA[c.dia_semana];
   const estrutura = c.estruturas as unknown as { nome: string } | null;
   type P = { funcao: string; pessoas: { id: string; nome: string; telefone: string | null } };
   const ordem = Object.keys(FUNCAO);
@@ -59,16 +50,9 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
     <>
       <Cabecalho
         titulo={c.nome}
-        sobre={`${dia}, ${c.horario.slice(0, 5)}, ${[c.bairro, c.cidade, ambiente === "painel" && estrutura?.nome].filter(Boolean).join(", ") || "sem endereço"}`}
-        voltar={ambiente === "painel" ? base : undefined}
-      >
-        {ambiente === "app" && (
-          <>
-          <Acao href="/app/celula/acompanhamentos" icone="telefone" rotulo="Pra acompanhar" tom="faixa" />
-          <Acao href="/app/celula/discipulado" icone="lideres" rotulo="Meus discípulos" tom="faixa" />
-        </>
-        )}
-      </Cabecalho>
+        sobre={`${dia}, ${c.horario.slice(0, 5)}, ${[c.bairro, c.cidade, estrutura?.nome].filter(Boolean).join(", ") || "sem endereço"}`}
+        voltar={base}
+      />
       {relatorio === "ok" && <p className="rounded-xl bg-ok-leve p-3 text-ok">Relatório enviado</p>}
 
       <Numeros>
@@ -104,10 +88,7 @@ export async function Celula({ id, ambiente, relatorio }: { id: string; ambiente
               ) : (
                 <span className="rounded-lg bg-ok-leve px-3 py-1.5 text-ok">Anfitrião ok</span>
               )}
-              <form action={cancelarEncontro}>
-                <input type="hidden" name="encontroId" value={e.id} />
-                <AcaoSegura icone="cancelar" rotulo="Não vai ter" tom="suave" />
-              </form>
+              <CancelarEncontro encontroId={e.id} painel />
             </div>}
           </div>
         ))}

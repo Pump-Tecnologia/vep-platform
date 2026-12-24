@@ -1,14 +1,16 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Tela } from "@/components/app/tela";
+import { Capa } from "@/components/app/capa";
 import { Icone } from "@/components/icone";
-import { Cabecalho, Carregando, Situacao, Vazio } from "@/components/ui";
-import { agoraMs, diaDe, horaDe, nomeDoDia } from "@/lib/app/datas";
+import { Cabecalho, Carregando, Vazio } from "@/components/ui";
+import { agoraMs, diaDe, horaDe, semanaCheia } from "@/lib/app/datas";
 import { exigirLogin } from "@/lib/auth";
 import { turmasQueEnsino } from "@/lib/escola/acesso";
+import { minhaEscola } from "@/lib/escola/aluno";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { Curso } from "./curso";
 
-export const metadata = { title: "Escola" };
+export const metadata = { title: "Escolas" };
 
 export default function EscolaPage() {
   return <Suspense fallback={<Carregando />}><Escola /></Suspense>;
@@ -16,59 +18,37 @@ export default function EscolaPage() {
 
 async function Escola() {
   const u = await exigirLogin();
-  const db = supabaseAdmin();
-  const [ensino, { data: boletim }] = await Promise.all([
-    turmasQueEnsino(u.pessoaId),
-    db.from("escola_boletim").select("turma_id, presencas, faltas, frequencia_pct, frequencia_min, total_aulas, status").eq("pessoa_id", u.pessoaId),
-  ]);
-  const agora = agoraMs();
-  const { data: turmas } = await db.from("escola_turmas").select("id, nome, local, online, encerrada, escola_niveis(nome), escola_aulas(numero, inicio, tema)")
-    .in("id", [...new Set([...ensino, ...(boletim ?? []).map((b) => b.turma_id)])]).gte("escola_aulas.inicio", new Date(agora - 2 * 36e5).toISOString()).order("inicio", { ascending: false });
-  const lista = (turmas ?? []).map((t) => ({
-    ...t, nivel: (t.escola_niveis as unknown as { nome: string }).nome, boletim: boletim?.find((b) => b.turma_id === t.id), ensina: ensino.includes(t.id),
-    proxima: [...t.escola_aulas].sort((a, b) => a.inicio.localeCompare(b.inicio))[0],
-  }));
+  const [cursos, ensino] = await Promise.all([minhaEscola(u.pessoaId), turmasQueEnsino(u.pessoaId)]);
+  const { data: turmas } = ensino.length
+    ? await supabaseAdmin().from("escola_turmas").select("id, nome, encerrada, escola_aulas(inicio)").in("id", ensino).gte("escola_aulas.inicio", new Date(agoraMs() - 2 * 36e5).toISOString()).order("inicio", { ascending: false })
+    : { data: [] };
   return (
-    <Tela area="escola">
-      <Cabecalho titulo="Escola" voltar="/app/mais" />
-      {lista.filter((t) => t.boletim).map((t) => {
-        const b = t.boletim!;
-        const feitas = b.presencas + b.faltas;
-        const baixa = b.frequencia_pct !== null && b.frequencia_min !== null && b.frequencia_pct < b.frequencia_min;
-        return (
-          <section key={t.id} className="superficie flex flex-col gap-4 rounded-xl p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div><h2 className="text-xl">{t.nivel}</h2><p className="text-suave">{t.nome}</p></div>
-              {b.status !== "ativa" ? <Situacao s="neutro">{{ pendente: "Aguardando", aprovada: "Aprovado", reprovada: "Encerrada", desistente: "Encerrada" }[b.status as string]}</Situacao> : baixa && <Situacao s="pendente">Presença baixa</Situacao>}
-            </div>
-            {b.status === "ativa" && t.proxima && (
-              <div className="agenda-item !bg-cor-leve">
-                <time>{horaDe(t.proxima.inicio)}</time>
-                <div><strong>{t.proxima.tema ?? `Aula ${t.proxima.numero}`}</strong><span>{[nomeDoDia(diaDe(t.proxima.inicio), agora), t.online ? "On-line" : t.local].filter(Boolean).join(", ")}</span></div>
-              </div>
-            )}
-            <div className="numeros">
-              <div className="numero"><strong>{b.frequencia_pct === null ? "–" : `${Math.round(b.frequencia_pct)}%`}</strong><span>presença</span></div>
-              <div className="numero"><strong>{feitas}</strong><span>de {b.total_aulas} aulas</span></div>
-            </div>
-          </section>
-        );
-      })}
-      {lista.some((t) => t.ensina) && (
+    <>
+      <Cabecalho titulo="Escolas" voltar="/app/mais" />
+      {/* uma escola só: já abre nela */}
+      {cursos.length === 1 ? <Curso c={cursos[0]} pessoaId={u.pessoaId} /> : cursos.map((c) => (
+        <Link key={c.matricula_id} href={`/app/escola/curso/${c.turma_id}`} className="capa-elo">
+          <Capa cor={c.cor} imagem={c.capa_url} topo={<div><h2>{c.escola}</h2><p>{c.modulo}</p></div>}>
+            <div className="lado-a-lado !items-end"><span className="capa-conta porcento"><b>{Math.round(c.progresso_pct ?? 0)}</b><span>%</span></span><span className="redondo claro"><Icone nome="ir" /></span></div>
+          </Capa>
+        </Link>
+      ))}
+      {!!turmas?.length && (
         <section className="bloco-app">
           <h2>Você ensina</h2>
-          <div className="toques">
-            {lista.filter((t) => t.ensina).map((t) => (
+          {turmas.map((t) => {
+            const proxima = t.escola_aulas.map((a) => a.inicio).sort()[0];
+            return (
               <Link key={t.id} href={`/app/escola/turma/${t.id}`} className="toque">
-                <span className="ladrilho"><Icone nome="escola" /></span>
-                <div><strong>{t.nome}</strong><small>{t.encerrada ? "Encerrada" : t.proxima ? `${nomeDoDia(diaDe(t.proxima.inicio), agora)}, ${horaDe(t.proxima.inicio)}` : t.nivel}</small></div>
+                <span className="ladrilho"><Icone nome="escola" cheio /></span>
+                <div><strong>{t.nome}</strong><small>{t.encerrada ? "Encerrada" : proxima && `${semanaCheia(diaDe(proxima))}, ${horaDe(proxima)}`}</small></div>
                 <Icone nome="ir" />
               </Link>
-            ))}
-          </div>
+            );
+          })}
         </section>
       )}
-      {!lista.length && <Vazio>Você não está em nenhuma turma</Vazio>}
-    </Tela>
+      {!cursos.length && !turmas?.length && <Vazio>Você não está em nenhuma turma</Vazio>}
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { usuarioAtual } from "@/lib/auth";
 import { alcanceEstudos, editaCelula, estruturasGeridas, pessoaPorTelefone, supervisionaCelula } from "@/lib/celulas/acesso";
+import { minhaCelula } from "@/lib/celulas/minha";
 import { hojeBR } from "@/lib/datas";
 
 const Relatorio = z.object({
@@ -61,17 +62,35 @@ export async function enviarRelatorio(dados: z.input<typeof Relatorio>): Promise
   redirect(`${r.data.ambiente === "painel" ? "/painel/celulas" : "/app/celula"}/${acesso.celulaId}?relatorio=ok`);
 }
 
-export async function cancelarEncontro(formData: FormData) {
-  const id = z.guid().parse(formData.get("encontroId"));
-  const motivo = String(formData.get("motivo") ?? "").slice(0, 300) || null;
-  const acesso = await encontroAutorizado(id);
-  if ("erro" in acesso) throw new Error(acesso.erro);
-  await supabaseAdmin()
+/** Desmarca o encontro. O motivo é obrigatório: supervisão e pastor leem depois. */
+export async function cancelarEncontro(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const r = z.object({ encontroId: z.guid(), motivo: z.string().trim().min(3, "Conte o motivo.").max(300) }).safeParse(Object.fromEntries(fd));
+  if (!r.success) return { ok: false, erro: r.error.issues[0].message };
+  const acesso = await encontroAutorizado(r.data.encontroId);
+  if ("erro" in acesso) return { ok: false, erro: acesso.erro! };
+  const { error } = await supabaseAdmin()
     .from("encontros")
-    .update({ status: "cancelado", motivo_cancelamento: motivo })
-    .eq("id", id)
+    .update({ status: "cancelado", motivo_cancelamento: r.data.motivo })
+    .eq("id", r.data.encontroId)
     .eq("status", "previsto");
+  if (error) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
   refresh();
+  return { ok: true };
+}
+
+/** "Eu vou" do integrante no próximo encontro da célula dele. */
+export async function confirmarPresenca(_: Resultado | null, fd: FormData): Promise<Resultado> {
+  const r = z.object({ encontroId: z.guid(), vai: z.enum(["1", "0"]) }).safeParse(Object.fromEntries(fd));
+  const u = await usuarioAtual();
+  if (!r.success || !u) return { ok: false, erro: "Faça login de novo." };
+  const db = supabaseAdmin();
+  const { data: e } = await db.from("encontros").select("celula_id, inicio, status").eq("id", r.data.encontroId).maybeSingle();
+  if (!e || e.status !== "previsto" || Date.parse(e.inicio) < Date.now()) return { ok: false, erro: "Esse encontro não aceita mais resposta." };
+  if ((await minhaCelula(u.pessoaId))?.celula.id !== e.celula_id) return { ok: false, erro: "Essa não é a sua célula." };
+  const { error } = await db.from("encontro_confirmacoes").upsert({ encontro_id: r.data.encontroId, pessoa_id: u.pessoaId, vai: r.data.vai === "1", updated_at: new Date().toISOString() });
+  if (error) return { ok: false, erro: "Não deu pra salvar. Tente de novo." };
+  refresh();
+  return { ok: true };
 }
 
 export async function confirmarAnfitriao(formData: FormData) {

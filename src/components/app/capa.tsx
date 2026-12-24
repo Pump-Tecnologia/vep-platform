@@ -28,7 +28,7 @@ export function Capa({ cor, imagem, nome, topo, children, className = "" }: {
     <section className={`capa ${className}`} style={corEvento(cor)}>
       {imagem && <img src={imagem} alt={nome ?? ""} />}
       <div className="capa-topo">{topo}</div>
-      {!imagem && nome && <strong className="capa-nome">{nome}</strong>}
+      <div className="capa-meio">{!imagem && nome && <strong className="capa-nome">{nome}</strong>}</div>
       {children && <div className="capa-base">{children}</div>}
     </section>
   );
@@ -47,7 +47,11 @@ export const TopoEvento = ({ e }: { e: EventoCapa }) => (
   </>
 );
 
-export const CapaEvento = ({ e, children }: { e: EventoCapa; children?: ReactNode }) => <Capa cor={e.cor} imagem={e.capa_url} nome={e.nome} topo={<TopoEvento e={e} />}>{children}</Capa>;
+/** href deixa a capa inteira tocável (aí não pode ter outro link dentro). */
+export function CapaEvento({ e, href, children }: { e: EventoCapa; href?: string; children?: ReactNode }) {
+  const capa = <Capa cor={e.cor} imagem={e.capa_url} nome={e.nome} topo={<TopoEvento e={e} />}>{children}</Capa>;
+  return href ? <Link href={href} className="capa-elo">{capa}</Link> : capa;
+}
 
 /** Capa pequena, duas por linha. */
 export function Capinha({ href, cor, imagem, nome, titulo, sobre, inicio, fim }: {

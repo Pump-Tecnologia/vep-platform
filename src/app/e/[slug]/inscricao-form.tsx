@@ -2,6 +2,8 @@
 
 import { refIdade } from "@/lib/datas";
 import { Acao } from "@/components/acao";
+import { Avatar } from "@/components/avatar";
+import { Icone } from "@/components/icone";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { brl } from "@/lib/format";
@@ -14,7 +16,10 @@ export interface OpcoesEvento {
   exigeAutorizacao: boolean;
   tipos: { id: string; nome: string; idade_min: number | null; idade_max: number | null; valor: number | null }[];
   onibus: { id: string; nome: string; cidade_saida: string }[];
+  /** Onde dá pra dormir. Com duas opções a pessoa escolhe. */
+  alojamentos: Alojamento[];
 }
+type Alojamento = "barraca" | "quarto";
 
 /** Quem está logado no app: já vem preenchido e inscreve a família com um toque. */
 export interface ContaInscricao {
@@ -31,6 +36,7 @@ interface Participante {
   data_nascimento: string;
   sexo: "" | "M" | "F";
   onibus_id: string;
+  alojamento: "" | Alojamento;
   restricoes_alimentares: string;
   resp_nome: string;
   resp_cpf: string;
@@ -45,6 +51,7 @@ const vazio = (): Participante => ({
   data_nascimento: "",
   sexo: "",
   onibus_id: "",
+  alojamento: "",
   restricoes_alimentares: "",
   resp_nome: "",
   resp_cpf: "",
@@ -65,7 +72,7 @@ function idadeEm(nasc: string, ref: Date) {
 }
 
 const input = "campo w-full";
-const label = "flex flex-col gap-1 text-sm text-suave";
+const label = "rotulado text-sm text-suave flex flex-col gap-1";
 
 type Forma = "PIX" | "CREDIT_CARD" | "BOLETO" | "DINHEIRO" | "MAQUININHA";
 
@@ -151,6 +158,7 @@ export function InscricaoForm({
             sexo: p.sexo,
             tipo_ingresso_id: calc[i].tipo!.id,
             onibus_id: p.onibus_id || null,
+            alojamento: p.alojamento || null,
             restricoes_alimentares: p.restricoes_alimentares || null,
             autorizacao:
               calc[i].menor && opcoes.exigeAutorizacao
@@ -174,169 +182,212 @@ export function InscricaoForm({
     }
   }
 
-  return (
-    <form onSubmit={enviar} className="flex flex-col gap-6">
-      <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">
-        <legend className="contents"><span className="block text-lg font-semibold">{balcao ? "Comprador" : "Seus dados"}</span></legend>
-        <label className={label}>
-          Nome completo
-          <input className={input} required value={comprador.nome} onChange={(e) => setComprador({ ...comprador, nome: e.target.value })} />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className={label}>
-            CPF
-            <input className={input} required inputMode="numeric" value={comprador.cpf} onChange={(e) => setComprador({ ...comprador, cpf: e.target.value })} />
-          </label>
-          <label className={label}>
-            WhatsApp
-            <input className={input} required inputMode="tel" value={comprador.telefone} onChange={(e) => setComprador({ ...comprador, telefone: e.target.value })} />
-          </label>
-        </div>
-        <label className={label}>
-          E-mail (opcional)
-          <input className={input} type="email" value={comprador.email} onChange={(e) => setComprador({ ...comprador, email: e.target.value })} />
-        </label>
-        {!conta?.jaVou && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={euVou} onChange={(e) => trocarEuVou(e.target.checked)} />
-            {balcao ? "O comprador também vai participar" : "Eu também vou participar"}
-          </label>
-        )}
-      </fieldset>
+  const recebeNaHora = balcao && (forma === "DINHEIRO" || forma === "MAQUININHA");
+  const naLista = (id: string) => parts.findIndex((p) => p.pessoa_id === id);
+  // Quem já tem tudo no cadastro não vê ficha aberta: só confere se quiser
+  const completo = (p: Participante, i: number) => !!(conta && p.pessoa_id && p.nome && p.data_nascimento && p.sexo && (p.cpf || calc[i].menor) && !(calc[i].menor && opcoes.exigeAutorizacao));
 
-      {lista.map((p, i) => (
-        <fieldset key={i} className="flex flex-col gap-3 rounded-xl superficie p-4">
-          <legend className="contents"><span className="block text-lg font-semibold">
-            Participante {i + 1}
-            {calc[i].tipo && (
-              <span className="ml-2 text-sm font-normal text-suave">
-                {calc[i].tipo!.nome}, {calc[i].tipo!.valor ? brl(calc[i].tipo!.valor!) : "Isento"}
-              </span>
-            )}
-          </span></legend>
-          {!(i === 0 && euVou) && (
-            <>
-              <label className={label}>
-                Nome completo
-                <input className={input} required value={p.nome} onChange={(e) => set(i, { nome: e.target.value })} />
-              </label>
-              <label className={label}>
-                CPF {calc[i].menor ? "(opcional para menores)" : ""}
-                <input className={input} inputMode="numeric" required={!calc[i].menor} value={p.cpf} onChange={(e) => set(i, { cpf: e.target.value })} />
-              </label>
-            </>
-          )}
+  const ficha = (p: Participante, i: number) => (
+    <>
+      {!(i === 0 && euVou) && (
+        <>
+          <label className={label}>
+            Nome completo
+            <input className={input} required value={p.nome} onChange={(e) => set(i, { nome: e.target.value })} />
+          </label>
+          <label className={label}>
+            CPF {calc[i].menor ? "(opcional pra menor)" : ""}
+            <input className={input} inputMode="numeric" required={!calc[i].menor} value={p.cpf} onChange={(e) => set(i, { cpf: e.target.value })} />
+          </label>
+        </>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <label className={label}>
+          Nascimento
+          <input className={input} type="date" required value={p.data_nascimento} onChange={(e) => set(i, { data_nascimento: e.target.value })} />
+        </label>
+        <label className={label}>
+          Sexo
+          <select className={input} required value={p.sexo} onChange={(e) => set(i, { sexo: e.target.value as Participante["sexo"] })}>
+            <option value=""></option>
+            <option value="F">Feminino</option>
+            <option value="M">Masculino</option>
+          </select>
+        </label>
+      </div>
+      {opcoes.onibus.length > 0 && (
+        <label className={label}>
+          Transporte
+          <select className={input} value={p.onibus_id} onChange={(e) => set(i, { onibus_id: e.target.value })}>
+            <option value="">Por conta própria</option>
+            {opcoes.onibus.map((o) => <option key={o.id} value={o.id}>{o.nome}, saída de {o.cidade_saida}</option>)}
+          </select>
+        </label>
+      )}
+      <label className={label}>
+        Alergia ou restrição alimentar
+        <input className={input} value={p.restricoes_alimentares} onChange={(e) => set(i, { restricoes_alimentares: e.target.value })} />
+      </label>
+      {calc[i].menor && opcoes.exigeAutorizacao && (
+        <div className="mt-2 flex flex-col gap-3">
+          <strong>Autorização do responsável</strong>
+          <label className={label}>
+            Nome
+            <input className={input} required value={p.resp_nome} onChange={(e) => set(i, { resp_nome: e.target.value })} />
+          </label>
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>
-              Nascimento
-              <input className={input} type="date" required value={p.data_nascimento} onChange={(e) => set(i, { data_nascimento: e.target.value })} />
+              CPF
+              <input className={input} required inputMode="numeric" value={p.resp_cpf} onChange={(e) => set(i, { resp_cpf: e.target.value })} />
             </label>
             <label className={label}>
-              Sexo
-              <select className={input} required value={p.sexo} onChange={(e) => set(i, { sexo: e.target.value as Participante["sexo"] })}>
-                <option value="">Selecione</option>
-                <option value="F">Feminino</option>
-                <option value="M">Masculino</option>
-              </select>
+              Telefone
+              <input className={input} required inputMode="tel" value={p.resp_telefone} onChange={(e) => set(i, { resp_telefone: e.target.value })} />
             </label>
           </div>
-          {opcoes.onibus.length > 0 && (
-            <label className={label}>
-              Transporte
-              <select className={input} value={p.onibus_id} onChange={(e) => set(i, { onibus_id: e.target.value })}>
-                <option value="">Vou por conta própria</option>
-                {opcoes.onibus.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.nome}, saída de {o.cidade_saida}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <label className={label}>
-            Alergias ou restrições alimentares
-            <input className={input} value={p.restricoes_alimentares} onChange={(e) => set(i, { restricoes_alimentares: e.target.value })} />
+            Parentesco
+            <input className={input} required placeholder="Mãe, pai, tio" value={p.resp_parentesco} onChange={(e) => set(i, { resp_parentesco: e.target.value })} />
           </label>
-
-          {calc[i].menor && opcoes.exigeAutorizacao && (
-            <div className="flex flex-col gap-3 rounded-lg bg-atencao-leve p-3">
-              <p className="text-sm font-semibold text-atencao">Autorização do responsável (menor de idade)</p>
-              <label className={label}>
-                Nome do responsável
-                <input className={input} required value={p.resp_nome} onChange={(e) => set(i, { resp_nome: e.target.value })} />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className={label}>
-                  CPF do responsável
-                  <input className={input} required inputMode="numeric" value={p.resp_cpf} onChange={(e) => set(i, { resp_cpf: e.target.value })} />
-                </label>
-                <label className={label}>
-                  Telefone
-                  <input className={input} required inputMode="tel" value={p.resp_telefone} onChange={(e) => set(i, { resp_telefone: e.target.value })} />
-                </label>
-              </div>
-              <label className={label}>
-                Parentesco
-                <input className={input} required placeholder="Mãe, pai, tio…" value={p.resp_parentesco} onChange={(e) => set(i, { resp_parentesco: e.target.value })} />
-              </label>
-              <label className="flex items-start gap-2 text-sm text-atencao">
-                <input type="checkbox" required checked={p.aceite} onChange={(e) => set(i, { aceite: e.target.checked })} className="mt-1" />
-                Autorizo a participação do menor no evento, declaro ser seu responsável legal e que as informações são verdadeiras.
-              </label>
-            </div>
-          )}
-
-          {(i > 0 || (conta && !euVou)) && (
-            <Acao type="button" onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))} icone="remover" rotulo="Remover participante" tom="perigo" />
-          )}
-        </fieldset>
-      ))}
-
-      {conta && conta.familia.some((f) => !lista.some((p) => p.pessoa_id === f.id)) && (
-        <div className="flex flex-wrap gap-2">
-          {conta.familia.filter((f) => !lista.some((p) => p.pessoa_id === f.id)).map((f) => (
-            <button key={f.id} type="button" className="escolha" onClick={() => setParts((ps) => [...ps, { ...daConta(f), resp_nome: comprador.nome, resp_cpf: comprador.cpf, resp_telefone: comprador.telefone, resp_parentesco: f.parentesco }])}>+ {f.nome.split(" ")[0]}</button>
-          ))}
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" required checked={p.aceite} onChange={(e) => set(i, { aceite: e.target.checked })} />
+            Autorizo a participação do menor no evento, declaro ser seu responsável legal e que as informações são verdadeiras.
+          </label>
         </div>
       )}
-      <Acao type="button" onClick={() => setParts((ps) => [...ps, vazio()])} icone="mais" rotulo="Adicionar participante (família, filhos)" tom="suave" />
+    </>
+  );
 
-      <fieldset className="flex flex-col gap-3 rounded-xl superficie p-4">
-        <legend className="contents"><span className="block text-lg font-semibold">Pagamento</span></legend>
+  const dormir = (p: Participante, i: number) => opcoes.alojamentos.length > 1 && (
+    <div className="par grid grid-cols-2 gap-2" role="radiogroup" aria-label="Onde dorme">
+      {(["barraca", "quarto"] as const).map((a) => (
+        <label key={a} className={balcao ? "escolha flex items-center gap-2 has-checked:bg-cor has-checked:text-sobre" : "opcao"}>
+          <Icone nome={a === "barraca" ? "barraca" : "quartos"} cheio />
+          {a === "barraca" ? "Barraca" : "Quarto"}
+          <input type="radio" required name={`alojamento-${i}`} checked={p.alojamento === a} onChange={() => set(i, { alojamento: a })} className={balcao ? "sr-only" : ""} />
+        </label>
+      ))}
+    </div>
+  );
+
+  const remover = (i: number) => (i > 0 || (conta && !euVou)) && (
+    <Acao type="button" onClick={() => setParts((ps) => ps.filter((_, j) => j !== i))} icone="remover" rotulo="Tirar da inscrição" tom="perigo" />
+  );
+  const bloco = balcao ? "superficie flex flex-col gap-3 rounded-xl p-4" : "bloco flex flex-col gap-3";
+  const contaCompleta = !!(conta?.eu.cpf && conta.eu.telefone && conta.eu.nome);
+
+  return (
+    <form onSubmit={enviar} className={`flex flex-col ${balcao ? "gap-6" : "gap-2"}`}>
+      {!contaCompleta && (
+        <fieldset className={bloco}>
+          <legend className="contents"><span className="block text-lg font-semibold">{balcao ? "Comprador" : "Seus dados"}</span></legend>
+          <label className={label}>
+            Nome completo
+            <input className={input} required value={comprador.nome} onChange={(e) => setComprador({ ...comprador, nome: e.target.value })} />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={label}>
+              CPF
+              <input className={input} required inputMode="numeric" value={comprador.cpf} onChange={(e) => setComprador({ ...comprador, cpf: e.target.value })} />
+            </label>
+            <label className={label}>
+              WhatsApp
+              <input className={input} required inputMode="tel" value={comprador.telefone} onChange={(e) => setComprador({ ...comprador, telefone: e.target.value })} />
+            </label>
+          </div>
+          <label className={label}>
+            E-mail (opcional)
+            <input className={input} type="email" value={comprador.email} onChange={(e) => setComprador({ ...comprador, email: e.target.value })} />
+          </label>
+          {!conta && (
+            <label className="flex items-center gap-3">
+              <input type="checkbox" checked={euVou} onChange={(e) => trocarEuVou(e.target.checked)} />
+              {balcao ? "O comprador também vai" : "Eu também vou"}
+            </label>
+          )}
+        </fieldset>
+      )}
+
+      {/* no app, a família entra e sai com um toque */}
+      {conta && (
+        <section className="bloco-app">
+          <h2>Quem vai</h2>
+          {!conta.jaVou && <Pessoa nome={conta.eu.nome} sobre="Você" vai={euVou} aoTocar={() => trocarEuVou(!euVou)} />}
+          {conta.familia.map((f) => {
+            const i = naLista(f.id);
+            return (
+              <Pessoa key={f.id} nome={f.nome} sobre={f.parentesco} vai={i >= 0}
+                aoTocar={() => setParts((ps) => (i >= 0 ? ps.filter((_, j) => j !== i) : [...ps, { ...daConta(f), resp_nome: comprador.nome, resp_cpf: comprador.cpf, resp_telefone: comprador.telefone, resp_parentesco: f.parentesco }]))} />
+            );
+          })}
+        </section>
+      )}
+
+      {lista.map((p, i) => {
+        const nome = p.nome.trim().split(" ")[0] || `Participante ${i + 1}`;
+        const preco = calc[i].tipo && `${calc[i].tipo!.nome}, ${calc[i].tipo!.valor ? brl(calc[i].tipo!.valor!) : "Isento"}`;
+        if (balcao)
+          return (
+            <fieldset key={i} className={bloco}>
+              <legend className="contents"><span className="block text-lg font-semibold">Participante {i + 1}{preco && <span className="ml-2 text-sm font-normal text-suave">{preco}</span>}</span></legend>
+              {ficha(p, i)}
+              {dormir(p, i)}
+              {remover(i)}
+            </fieldset>
+          );
+        const pronto = completo(p, i);
+        return (
+          <fieldset key={p.pessoa_id ?? i} className="bloco flex flex-col gap-3">
+            <legend className="contents"><span className="bloco-titulo !mb-0">{nome}{preco && <small>{preco}</small>}</span></legend>
+            {dormir(p, i)}
+            {pronto ? (
+              <details className="group">
+                <summary className="flex items-center justify-between px-1 font-semibold">Dados<Icone nome="seta" className="icone transition-transform group-open:rotate-180" /></summary>
+                <div className="mt-3 flex flex-col gap-3">{ficha(p, i)}</div>
+              </details>
+            ) : ficha(p, i)}
+            {!p.pessoa_id && remover(i)}
+          </fieldset>
+        );
+      })}
+
+      {balcao
+        ? <Acao type="button" onClick={() => setParts((ps) => [...ps, vazio()])} icone="mais" rotulo="Adicionar participante" tom="suave" />
+        : <button type="button" className="toque" onClick={() => setParts((ps) => [...ps, vazio()])}><span className="ladrilho"><Icone nome="pessoaMais" cheio /></span><span className="toque-meio"><strong>Mais alguém</strong></span><span className="redondo claro"><Icone nome="mais" /></span></button>}
+
+      <section className={balcao ? bloco : "bloco-app"}>
+        <h2 className={balcao ? "text-lg font-semibold" : ""}>Pagamento</h2>
         <div className="grid grid-cols-3 gap-2">
-          {formas.map((v) => [v, ROTULO[v]] as const).map(([v, t]) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setForma(v)}
-              aria-pressed={forma === v}
-              className="escolha"
-            >
-              {t}
-            </button>
-          ))}
+          {formas.map((v) => <button key={v} type="button" onClick={() => setForma(v)} aria-pressed={forma === v} className={balcao ? "escolha" : "escolha !rounded-full !bg-superficie !py-3.5 !font-semibold aria-pressed:!bg-cor"}>{ROTULO[v]}</button>)}
         </div>
         {forma === "CREDIT_CARD" && opcoes.maxParcelas > 1 && (
-          <label className={label}>
-            Parcelas
-            <select className={input} value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))}>
-              {Array.from({ length: opcoes.maxParcelas }, (_, k) => k + 1).map((n) => (
-                <option key={n} value={n}>
-                  {n}x de {brl(Math.ceil(total / n))}
-                </option>
-              ))}
-            </select>
-          </label>
+          <select aria-label="Parcelas" className={input} value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))}>
+            {Array.from({ length: opcoes.maxParcelas }, (_, k) => k + 1).map((n) => <option key={n} value={n}>{n}x de {brl(Math.ceil(total / n))}</option>)}
+          </select>
         )}
-        <p className="flex justify-between text-lg">
-          <span>Total</span>
-          <strong>{brl(total)}</strong>
-        </p>
-      </fieldset>
+        {balcao && <p className="flex justify-between text-lg"><span>Total</span><strong>{brl(total)}</strong></p>}
+      </section>
 
-      {erro && <p className="rounded-lg bg-erro-leve p-3 text-erro">{erro}</p>}
+      {erro && <p role="alert" className="rounded-[22px] bg-erro-leve px-5 py-4 text-erro">{erro}</p>}
 
-      <Acao type="submit" disabled={enviando} icone={balcao && (forma === "DINHEIRO" || forma === "MAQUININHA") ? "receber" : "confirmar"} rotulo={balcao && (forma === "DINHEIRO" || forma === "MAQUININHA") ? "Registrar venda paga" : "Confirmar inscrição"} className="acao-grande">{brl(total)}</Acao>
+      {balcao ? (
+        <Acao type="submit" disabled={enviando} icone={recebeNaHora ? "receber" : "confirmar"} rotulo={recebeNaHora ? "Registrar venda paga" : "Confirmar inscrição"} className="acao-grande">{brl(total)}</Acao>
+      ) : (
+        <div className="preto !flex-row !items-center !p-3.5 !pl-6">
+          <div><strong className="block text-[25px] leading-tight tracking-[-0.04em]">{total ? brl(total).replace(/,00$/, "") : "Grátis"}</strong>{forma === "CREDIT_CARD" && parcelas > 1 && <small>{parcelas}x de {brl(Math.ceil(total / parcelas))}</small>}</div>
+          <button type="submit" disabled={enviando} className="pilula !flex-none !gap-4"><span>{total ? "Pagar" : "Confirmar"}</span><span><Icone nome="ir" /></span></button>
+        </div>
+      )}
     </form>
+  );
+}
+
+function Pessoa({ nome, sobre, vai, aoTocar }: { nome: string; sobre: string; vai: boolean; aoTocar: () => void }) {
+  return (
+    <button type="button" className="toque" aria-pressed={vai} onClick={aoTocar}>
+      <Avatar nome={nome} />
+      <span className="toque-meio"><strong>{nome}</strong><small className="first-letter:uppercase">{sobre}</small></span>
+      <span className={`redondo ${vai ? "" : "claro"}`}><Icone nome={vai ? "salvar" : "mais"} /></span>
+    </button>
   );
 }

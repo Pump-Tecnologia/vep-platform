@@ -1,24 +1,26 @@
 import Link from "next/link";
+import { Dia, diasDaSemana } from "@/components/app/capa";
+import { Responder } from "@/components/app/responder";
 import { Icone } from "@/components/icone";
-import { diaDe, horaDe, mesCurto, numeroDoDia, periodo, semanaCurta } from "@/lib/app/datas";
+import { diaDe, horaDe, semanaCheia } from "@/lib/app/datas";
 import type { ItemAgenda } from "@/lib/app/agenda";
 import { corEvento } from "@/lib/evento-visual";
+import { responderConvocacao } from "@/modulos/ministerios/acoes-culto";
 
-/** Um compromisso. comDia mostra o dia no lugar da hora (lista curta, sem título de dia). */
+/** Um compromisso. comDia mostra a folha do dia no lugar da hora (lista curta, sem título de dia). */
 export function LinhaAgenda({ i, comDia }: { i: ItemAgenda; comDia?: boolean }) {
-  const dia = diaDe(i.inicio);
+  const folha = comDia || i.longo;
+  const titulo = i.escala ? i.escala.funcao : i.titulo;
+  const sobre = [folha && (i.longo ? diasDaSemana(i.inicio, i.fim!) : `${semanaCheia(diaDe(i.inicio))}, ${horaDe(i.inicio)}`), i.escala ? i.titulo : i.sobre];
   const dentro = (
     <>
-      <time dateTime={i.inicio} className={comDia || i.longo ? undefined : "hora"}>
-        {comDia || i.longo ? <>{Number(numeroDoDia(dia))}<small>{i.longo ? mesCurto(dia) : semanaCurta(dia)}</small></> : horaDe(i.inicio)}
-      </time>
-      <div>
-        <strong>{i.titulo}</strong>
-        <span>{[i.longo ? periodo(i.inicio, i.fim!) : comDia && horaDe(i.inicio), i.sobre].filter(Boolean).join(", ")}</span>
-      </div>
-      {i.pendente ? <Icone nome="alerta" cheio /> : i.href && <Icone nome="ir" />}
+      {folha ? <Dia data={i.inicio} /> : <time className="hora" dateTime={i.inicio}>{horaDe(i.inicio)}</time>}
+      <div><strong>{titulo}</strong><small>{sobre.filter(Boolean).join(", ")}</small></div>
     </>
   );
-  const comum = { className: "agenda-item", "data-espaco": i.area, "data-pendente": i.pendente || undefined, style: corEvento(i.cor) };
-  return i.href ? <Link href={i.href} {...comum}>{dentro}</Link> : <div {...comum}>{dentro}</div>;
+  // Escala sem resposta: responde aqui mesmo
+  if (i.pendente && i.escala)
+    return <div className="toque"><Link href={i.href!} className="toque-meio flex items-center gap-[13px] [&>div:last-child]:min-w-0">{dentro}</Link><Responder acao={responderConvocacao} id={i.escala.id} resposta={null} /></div>;
+  const cor = i.cor && <span className="marca" style={corEvento(i.cor)} />;
+  return i.href ? <Link href={i.href} className="toque">{dentro}{cor}<Icone nome="ir" /></Link> : <div className="toque">{dentro}{cor}</div>;
 }

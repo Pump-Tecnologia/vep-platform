@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { InscricaoForm } from "@/app/e/[slug]/inscricao-form";
+import { ultimoDia } from "@/components/app/lotes";
 import { Tela } from "@/components/app/tela";
 import { Cabecalho, Carregando, Vazio } from "@/components/ui";
-import { dataBR } from "@/lib/format";
 import { eventoDoApp } from "@/lib/app/eventos";
 import { dependentes } from "@/lib/app/membro";
 import { exigirLogin } from "@/lib/auth";
@@ -28,7 +28,8 @@ async function Inscricao({ id }: { id: string }) {
   const inscritos = new Set(e.ingressos.map((i) => i.pessoa_id));
   return (
     <Tela area="evento" cor={e.cor}>
-      <Cabecalho titulo={e.nome} sobre={lote ? `${lote.nome}, até ${dataBR(lote.fim)}` : undefined} voltar={`/app/eventos/${e.id}`} />
+      <Cabecalho titulo="Garantir vaga" voltar={`/app/eventos/${e.id}`} />
+      {lote && <div className="toque agora !pl-6"><div><strong className="!text-xl">{lote.nome}</strong><small>até {ultimoDia(lote.fim)}</small></div></div>}
       {lote && p ? <InscricaoForm opcoes={opcoes} conta={{ eu: p, jaVou: inscritos.has(p.id), familia: filhos.filter((f) => !inscritos.has(f.id)) }} /> : <Vazio>Inscrições encerradas</Vazio>}
     </Tela>
   );

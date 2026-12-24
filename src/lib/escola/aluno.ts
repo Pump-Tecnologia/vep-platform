@@ -4,8 +4,11 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /* Leituras do aluno, sempre pela pessoa logada. O gabarito nunca sai daqui. */
 
-type Nivel = { id: string; nome: string; escolas: { nome: string } };
+type Nivel = { id: string; nome: string; escolas: { nome: string; cor: string | null; capa_url: string | null } };
 type Turma = { id: string; nome: string; local: string | null; online: boolean; encerrada: boolean; igreja_id: string; nivel_id: string; escola_niveis: Nivel };
+
+/** "Escola de Células 1" dentro da Escola de Células vira "Módulo 1". */
+const nomeDoModulo = (n: Nivel) => (n.nome.startsWith(n.escolas.nome) ? `Módulo ${n.nome.slice(n.escolas.nome.length).trim() || 1}` : n.nome);
 
 async function minhaMatricula(pessoaId: string, turmaId: string) {
   const { data, error } = await supabaseAdmin().from("escola_matriculas").select("id, status").eq("turma_id", turmaId).eq("pessoa_id", pessoaId).neq("status", "desistente").maybeSingle();
@@ -26,7 +29,7 @@ export async function minhaEscola(pessoaId: string) {
   const turmas = diario.map((d) => d.turma_id);
   const agora = new Date().toISOString();
   const [t, a, at, e] = await Promise.all([
-    db.from("escola_turmas").select("id, nome, local, online, encerrada, igreja_id, nivel_id, escola_niveis(id, nome, escolas(nome))").in("id", turmas),
+    db.from("escola_turmas").select("id, nome, local, online, encerrada, igreja_id, nivel_id, escola_niveis(id, nome, escolas(nome, cor, capa_url))").in("id", turmas),
     db.from("escola_aulas").select("id, turma_id, numero, inicio, tema").in("turma_id", turmas).gte("inicio", new Date(Date.now() - 2 * 36e5).toISOString()).order("inicio"),
     db.from("escola_atividades_turma").select("turma_id, atividade_id, tipo, titulo, obrigatoria, libera_em, prazo_em").in("turma_id", turmas).lte("libera_em", agora).order("prazo_em", { nullsFirst: false }),
     db.from("escola_entregas").select("atividade_id, matricula_id, status, nota").in("matricula_id", diario.map((d) => d.matricula_id)),
@@ -41,7 +44,10 @@ export async function minhaEscola(pessoaId: string) {
       // fechou com aprovação manual e a decisão ainda não saiu
       aguardandoResultado: d.status === "ativa" && d.encerrada,
       escola: turma.escola_niveis.escolas.nome,
-      modulo: turma.escola_niveis.nome,
+      cor: turma.escola_niveis.escolas.cor,
+      capa_url: turma.escola_niveis.escolas.capa_url,
+      modulo: nomeDoModulo(turma.escola_niveis),
+      igrejaId: turma.igreja_id,
       nivelId: turma.nivel_id,
       turma: { nome: turma.nome, local: turma.local, online: turma.online },
       proximas: a.data!.filter((x) => x.turma_id === d.turma_id).slice(0, 3),

@@ -1,5 +1,8 @@
 import { Carregando, Vazio } from "@/components/ui";
-import { Acao } from "@/components/acao";
+import { Avatar } from "@/components/avatar";
+import { Icone } from "@/components/icone";
+import { diaDe, diaEMes } from "@/lib/app/datas";
+import { linkWhats } from "@/lib/format";
 import { Suspense } from "react";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { exigirLogin } from "@/lib/auth";
@@ -11,7 +14,7 @@ export const metadata = { title: "Acompanhamentos" };
 export default function AcompanhamentosPage() {
   return (
     <>
-      <Cabecalho titulo="Pra acompanhar" voltar="/app/celula" />
+      <Cabecalho titulo="Pessoas pra ligar" voltar="/app/celula" />
       <Suspense fallback={<Carregando />}>
         <Lista />
       </Suspense>
@@ -32,31 +35,21 @@ async function Lista() {
   if (!lista.length) return <Vazio>Tudo em dia</Vazio>;
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="toques">
       {lista.map((a) => {
         const atrasado = !a.ultimo_contato && new Date(a.prazo).getTime() < agoraMs();
+        const dia = (iso: string) => diaEMes(diaDe(iso));
         return (
-          <li key={a.id} className={`rounded-xl superficie p-5 text-sm`}>
-            <div className="mb-1 flex flex-col">
-              <span className="text-lg font-medium">{a.pessoas.nome}</span>
-              <span className="text-suave">{a.motivo === "visitante" ? "Visitante" : a.motivo}{a.celulas && `, ${a.celulas.nome}`}</span>
+          <li key={a.id} className="bloco flex flex-col gap-4">
+            <div className="flex items-center gap-3">
+              <Avatar nome={a.pessoas.nome} />
+              <div className="min-w-0 flex-1"><strong className="block text-[17px]">{a.pessoas.nome}</strong><span className="block text-sm text-suave first-letter:uppercase">{a.motivo}</span></div>
+              <span className={`etiqueta ${atrasado ? "!text-erro" : ""}`}>{a.ultimo_contato ? `Falou ${dia(a.ultimo_contato)}` : atrasado ? "Atrasado" : `Até ${dia(a.prazo)}`}</span>
             </div>
-            <p className={atrasado ? "text-erro" : "text-suave"}>
-              {a.ultimo_contato ? `Último contato ${new Date(a.ultimo_contato).toLocaleDateString("pt-BR")}` : atrasado ? "Contato atrasado" : "Ligar até " + new Date(a.prazo).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {a.pessoas.telefone && (
-                <Acao href={`https://wa.me/55${a.pessoas.telefone}`} externo icone="whatsapp" rotulo="Chamar no WhatsApp" />
-              )}
-              <form action={registrarContato}>
-                <input type="hidden" name="acompanhamentoId" value={a.id} />
-                <Acao icone="telefone" rotulo="Falei com ele(a)" tom="suave" />
-              </form>
-              <form action={registrarContato}>
-                <input type="hidden" name="acompanhamentoId" value={a.id} />
-                <input type="hidden" name="concluir" value="1" />
-                <Acao icone="feito" rotulo="Concluir" tom="suave" />
-              </form>
+            <div className="flex gap-2">
+              {a.pessoas.telefone && <a href={linkWhats(a.pessoas.telefone)} target="_blank" rel="noreferrer" className="pilula preta"><span>Chamar</span><span><Icone nome="whatsapp" cheio /></span></a>}
+              <form action={registrarContato}><input type="hidden" name="acompanhamentoId" value={a.id} /><button className="redondo claro !h-[54px] !w-[54px]" aria-label="Já falei"><Icone nome="telefone" /></button></form>
+              <form action={registrarContato}><input type="hidden" name="acompanhamentoId" value={a.id} /><input type="hidden" name="concluir" value="1" /><button className="redondo claro !h-[54px] !w-[54px]" aria-label="Concluir"><Icone nome="salvar" /></button></form>
             </div>
           </li>
         );

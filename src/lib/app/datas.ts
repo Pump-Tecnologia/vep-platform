@@ -18,6 +18,9 @@ export const semanaCurta = (dia: string) => meioDia(dia).toLocaleDateString("pt-
 export const numeroDoDia = (dia: string) => dia.slice(8);
 export const mesCurto = (dia: string) => meioDia(dia).toLocaleDateString("pt-BR", { timeZone: TZ, month: "short" }).replace(".", "");
 
+/** "Fevereiro", de 2027-02 */
+export const mesCheio = (mes: string) => { const s = meioDia(`${mes}-01`).toLocaleDateString("pt-BR", { timeZone: TZ, month: "long" }); return s[0].toUpperCase() + s.slice(1); };
+
 /** "6 a 9 de fev" ou "6 de fev" */
 /** Vazio enquanto o evento não tem data. */
 export function periodo(inicio: string | null, fim: string | null) {
